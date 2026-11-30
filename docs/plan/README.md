@@ -18,9 +18,9 @@ into sequenced implementation work and verifiable exit criteria.
 
 ## Proposed follow-up work
 
-- [Datasheet editor improvements](datasheet-editor-improvements.md) — proposed
-  existing-row removal, defaults from the latest matching datasheet, and related UX
-  ideas. These are backlog proposals, not implemented behavior.
+- [Datasheet editor improvements](datasheet-editor-improvements.md) — catalog BOM row
+  removal and latest matching datasheet preloads are implemented; the additional UX
+  ideas remain future work.
 
 ## Cross-phase requirements
 

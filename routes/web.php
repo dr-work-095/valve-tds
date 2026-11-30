@@ -58,6 +58,8 @@ Route::middleware(['auth:web', 'tenant.initialize'])->group(function () {
         ->name('tenant.datasheets.prepare');
     Route::get('/datasheets/editor/{draft}', [DatasheetController::class, 'editor'])
         ->name('tenant.datasheets.editor');
+    Route::post('/datasheets/editor/{draft}/preview', [DatasheetController::class, 'preview'])
+        ->name('tenant.datasheets.preview');
     Route::post('/datasheets/editor/{draft}/back', [DatasheetController::class, 'backToSetup'])
         ->name('tenant.datasheets.editor.back');
     Route::post('/datasheets/{datasheet}/revision', [DatasheetController::class, 'revision'])

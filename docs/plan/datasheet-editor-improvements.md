@@ -1,4 +1,4 @@
-# Datasheet Editor Improvement Proposals
+# Datasheet Editor Improvements
 
 ## Status
 
@@ -12,7 +12,7 @@ same tenant, model, and dimension.
 Allow users to remove rows that were preloaded from reusable valve data, especially
 existing BOM items, in addition to the current add/remove controls for custom rows.
 
-### Proposed behavior
+### Implemented behavior
 
 - Show a remove control on eligible existing data rows in the editor.
 - Removing a row affects only the current datasheet draft and its eventual snapshot
@@ -43,7 +43,7 @@ When a user configures the same valve model and dimension again, use the most re
 generated datasheet for that exact model/dimension pair as a starting point for
 engineering values.
 
-### Proposed behavior
+### Implemented behavior
 
 - Resolve the prior datasheet within the authenticated tenant, matching both the
   selected `valve_model_id` and `dimension_id`. Never use a datasheet from another

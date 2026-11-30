@@ -47,6 +47,9 @@ revision history.
    Model; prefill selected size values from Valve Dimensions and BOM values from
    Valve BOM. Allow edits to these prefills in the datasheet snapshot without
    modifying the reusable catalog records.
+8. When the same model and dimension have a prior generated datasheet, preload its
+   engineering values and applicable custom rows into the editor; keep project and
+   document-identifying fields blank and show the source document/revision as context.
 
 ### 3. Quota and snapshot creation
 
@@ -113,6 +116,11 @@ The Phase 5 datasheet implementation is complete for the current MVP surface:
 - Datasheet creation uses a compact setup step followed by an editable,
   PDF-template-style datasheet editor. The Next action only prepares the editor;
   final submission creates the immutable snapshot and queues PDF generation.
+- The Preview toggle submits current editor values asynchronously and renders the
+  shared PDF Blade layout in a sandboxed iframe in the editor's Preview section.
+  This replaces the former simplified in-editor preview; it does not create a
+  datasheet or queue a PDF job. Validation errors appear in the section, blank client
+  and revision metadata remain previewable, and Edit returns to the form.
 - Prefilled model, dimension, and BOM values can be edited per datasheet and are
   saved only in its snapshot, leaving reusable catalog records unchanged.
 - The nominal-size cell uses one combined text override for body and line sizing;
@@ -132,6 +140,13 @@ The Phase 5 datasheet implementation is complete for the current MVP surface:
   specification and value (with units included in the value), BOM rows use one
   combined material-details input, and additional Section H planning rows contain
   only an item and requirement/notes (no extra date field).
+- Catalog BOM rows can be removed from the current draft with the same Lucide minus
+  icon used by additional rows. The last catalog BOM item remains required; removal
+  can be undone and only affects the new snapshot/PDF, never the reusable catalog.
+- The editor preloads values from the latest generated datasheet matching the
+  authenticated tenant, model, and dimension. Queued/failed and non-matching
+  records are ignored; project/document identifiers, status/date/revision details,
+  sign-off names, quality planning, and project/vendor notes stay blank.
 - End Connections is one editable, datasheet-specific value combining the selected
   dimension connection and model standard by default; custom BOM, mechanical, and
   connection edits do not change reusable catalog records.
@@ -151,13 +166,14 @@ The Phase 5 datasheet implementation is complete for the current MVP surface:
 - Creation and revision quota checks use tenant-specific values and database
   transactions/locks for the configured boundaries.
 
-Focused configurator and PDF suites pass for dynamic quota boundaries, snapshot
-immutability, cross-model validation, revision linkage, quality-planning and
-repeatable-row validation/persistence, and editor/PDF rendering (15 tests, 351
-assertions). Browser interaction checks also confirmed add/remove behavior and
-unique indexes across Sections B–H, and that reaching 20 rows disables Add until a
-row is removed. A manual PDF render with the maximum rows produced five pages with
-dynamic page numbering.
+The focused configurator feature file passes with 19 tests and 440 assertions,
+covering dynamic quota boundaries, snapshot immutability, row removal, matching
+preload selection, tenant isolation, cross-model validation, revisions, and editor
+and PDF-template rendering. Browser interaction checks confirmed add/remove
+behavior and unique indexes across Sections B–H, and that reaching 20 rows disables
+Add until a row is removed. Client-side catalog-row undo and sequence renumbering
+remain on the manual browser QA checklist. A manual PDF render with the maximum
+custom rows produced five pages with dynamic page numbering.
 
 ### QA checklist
 
@@ -172,6 +188,9 @@ dynamic page numbering.
 - Confirm the second step presents compact editable fields in the datasheet layout,
   prefilled values can be changed, Back preserves the setup values, and edits affect
   only the new datasheet snapshot rather than catalog records.
+- Click Preview after editing values; confirm the editor section displays the shared
+  PDF layout with current values, validation feedback appears when needed, Edit
+  returns to the form, and previewing creates neither a datasheet record nor a PDF job.
 - Confirm datasheets source model construction and BOM component details from the
   catalog, while line size and operating/actuation values remain project-specific.
 - Enter values for ITP, TPI, witness/hold points, required quality documents, and
@@ -182,6 +201,15 @@ dynamic page numbering.
 - Add and remove rows in each Section B–H group; confirm remaining field names stay
   unique after deletion, the 20-row limit disables Add, and removing a row enables it
   again. Confirm the server rejects excess rows and unrecognized fields.
+- Remove a catalog BOM row; confirm the row uses the same minus icon, Undo restores
+  its values and position, sequence numbers update, and the final catalog row cannot
+  be removed. Create the datasheet and confirm the removed row is absent from its
+  snapshot and PDF while the source template, material, model, and dimension remain
+  unchanged.
+- Create datasheets for the same tenant/model/dimension and confirm the latest
+  generated snapshot supplies engineering defaults. Confirm queued/failed,
+  different-dimension/model, and other-tenant records are ignored; identifying and
+  project-specific fields stay blank; edits affect only the new snapshot.
 - Submit added rows in Sections B–H and confirm they persist in the datasheet snapshot
   without changing the reusable valve model. Confirm extra control cases are rejected
   for non-modulating models.

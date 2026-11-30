@@ -701,8 +701,16 @@ class TenantConfiguratorTest extends TestCase
             ->assertSee('data-mode="edit"', false)
             ->assertSee('id="editor-mode-edit"', false)
             ->assertSee('id="editor-mode-preview"', false)
-            ->assertSee('id="datasheet-section-nav"', false)
-            ->assertSee('href="#section-h"', false)
+            ->assertSee('<button id="editor-mode-preview" type="button" class="editor-mode-button" aria-pressed="false" data-preview-url="'.route('tenant.datasheets.preview', $draftId).'">Preview</button>', false)
+            ->assertSee('id="datasheet-preview-section"', false)
+            ->assertSee('id="datasheet-editor-body"', false)
+            ->assertSee('data-preview-url="'.route('tenant.datasheets.preview', $draftId).'"', false)
+            ->assertSee('id="datasheet-preview-frame"', false)
+            ->assertSee('sandbox hidden', false)
+            ->assertDontSee('datasheet-preview-dialog', false)
+            ->assertDontSee('PDF Preview')
+            ->assertDontSee('id="datasheet-section-nav"', false)
+            ->assertDontSee('href="#section-h"', false)
             ->assertSee('class="datasheet-table editor-section document-details-section"', false)
             ->assertSee('>DOCUMENT DETAILS</th>', false)
             ->assertSee('name="document_revision"', false)
@@ -710,11 +718,10 @@ class TenantConfiguratorTest extends TestCase
             ->assertSee('name="datasheet_fields[revision][date]"', false)
             ->assertSee('type="date" name="datasheet_fields[revision][date]"', false)
             ->assertSee('document-project-reference-input', false)
-            ->assertSee('document-detail-edit-label">Revision', false)
-            ->assertSee('document-detail-edit-label">Date', false)
-            ->assertSee('document-detail-preview-label">Project Reference:', false)
-            ->assertSee('document-detail-edit-label">Document Status', false)
-            ->assertSee('document-detail-edit-label">Project Reference', false)
+            ->assertSee('>Revision</td>', false)
+            ->assertSee('>Date</td>', false)
+            ->assertSee('>Document Status</td>', false)
+            ->assertSee('>Project Reference</td>', false)
             ->assertSee('class="document-brand-cell w-[55%]"', false)
             ->assertSee('class="datasheet-table editor-section identification-section"', false)
             ->assertSee('class="datasheet-table editor-section process-conditions-section"', false)
@@ -747,18 +754,16 @@ class TenantConfiguratorTest extends TestCase
             ->assertSee('name="datasheet_fields[process_conditions][flow_rate][minimum]"', false)
             ->assertSee('type="text" name="datasheet_fields[process_conditions][flow_rate][minimum]"', false)
             ->assertSee('class="control-performance-edit-row"', false)
-            ->assertSee('class="control-performance-preview-row"', false)
+            ->assertDontSee('control-performance-preview-row', false)
             ->assertSee('name="datasheet_fields[control_performance][valve_travel][minimum]"', false)
             ->assertSee('name="datasheet_fields[control_performance][required_capacity][units]"', false)
             ->assertSee('name="datasheet_fields[control_performance][selected_rated_cv]"', false)
-            ->assertSee('data-performance-preview="datasheet_fields[control_performance][valve_travel][minimum]"', false)
             ->assertSee('placeholder="Min"', false)
             ->assertSee('placeholder="Flow Rate"', false)
             ->assertSee('placeholder="Inlet Pressure"', false)
             ->assertSee('placeholder="Specific Gravity"', false)
             ->assertSee('class="process-condition-edit-row"', false)
-            ->assertSee('data-condition-preview="density.minimum"', false)
-            ->assertSee('Density / Specific Gravity / MW', false)
+            ->assertDontSee('process-condition-preview-row', false)
             ->assertSee('Vapor Pressure (Pv)', false)
             ->assertDontSee('type="number"', false)
             ->assertSee('placeholder="Custom Fire-safe Standard"', false)
@@ -823,6 +828,93 @@ class TenantConfiguratorTest extends TestCase
         $this->assertSame(0, GeneratedDatasheet::count());
         $this->assertSame(0, Queue::pushed(GenerateDatasheetPdfJob::class)->count());
         tenancy()->end();
+    }
+
+    public function test_datasheet_preview_renders_current_values_with_the_pdf_layout_without_persisting(): void
+    {
+        Queue::fake();
+        [$tenant, $sales] = $this->createTenantUser('sales');
+        $this->prepareTenantDatabase($tenant);
+        [$model, $dimension, $bom] = $this->createReadyModel($tenant);
+        $draft = '3a58efc3-74ea-4c7a-badc-3fcb7f789c11';
+        $payload = [
+            'draft_id' => $draft,
+            'client_name' => '',
+            'document_number' => '',
+            'document_revision' => '',
+            'valve_model_id' => $model->id,
+            'dimension_id' => $dimension->id,
+            'bom_materials' => [[
+                'bom_template_id' => $bom->id,
+                'material_id' => $bom->standard_material_id,
+            ]],
+            'snapshot_edits' => [
+                'model' => ['name' => '<script>alert(1)</script>'],
+                'bom' => [0 => ['part_name' => 'Project Body']],
+            ],
+        ];
+
+        $response = $this->actingAs($sales, 'web')
+            ->withSession([
+                'tenant_datasheet_drafts' => [
+                    $draft => [
+                        'valve_model_id' => $model->id,
+                        'dimension_id' => $dimension->id,
+                    ],
+                ],
+            ])
+            ->postJson(route('tenant.datasheets.preview', $draft), $payload);
+
+        $response->assertOk()
+            ->assertSee('<title>PREVIEW — Industrial Valve Engineering Datasheet</title>', false)
+            ->assertSee('Project Body')
+            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
+            ->assertDontSee('<script>alert(1)</script>', false)
+            ->assertSee('A. IDENTIFICATION &amp; GENERAL DATA', false);
+
+        tenancy()->initialize($tenant);
+        $this->assertSame(0, GeneratedDatasheet::count());
+        tenancy()->end();
+        $this->assertSame(0, Queue::pushed(GenerateDatasheetPdfJob::class)->count());
+    }
+
+    public function test_datasheet_preview_returns_validation_errors_for_an_invalid_revision(): void
+    {
+        Queue::fake();
+        [$tenant, $sales] = $this->createTenantUser('sales');
+        $this->prepareTenantDatabase($tenant);
+        [$model, $dimension, $bom] = $this->createReadyModel($tenant);
+        $draft = '3a58efc3-74ea-4c7a-badc-3fcb7f789c11';
+
+        $response = $this->actingAs($sales, 'web')
+            ->withSession([
+                'tenant_datasheet_drafts' => [
+                    $draft => [
+                        'valve_model_id' => $model->id,
+                        'dimension_id' => $dimension->id,
+                    ],
+                ],
+            ])
+            ->postJson(route('tenant.datasheets.preview', $draft), [
+                'draft_id' => $draft,
+                'client_name' => '',
+                'document_revision' => 'Revision A',
+                'valve_model_id' => $model->id,
+                'dimension_id' => $dimension->id,
+                'bom_materials' => [[
+                    'bom_template_id' => $bom->id,
+                    'material_id' => $bom->standard_material_id,
+                ]],
+            ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors('document_revision')
+            ->assertJsonPath('errors.document_revision.0', 'The document revision field format is invalid.');
+
+        tenancy()->initialize($tenant);
+        $this->assertSame(0, GeneratedDatasheet::count());
+        tenancy()->end();
+        $this->assertSame(0, Queue::pushed(GenerateDatasheetPdfJob::class)->count());
     }
 
     public function test_datasheet_editor_displays_bom_serial_number_without_quantity_column(): void

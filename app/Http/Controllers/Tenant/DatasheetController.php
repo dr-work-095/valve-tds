@@ -9,6 +9,7 @@ use App\Enums\ValveCategory;
 use App\Enums\ValveType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\PrepareGeneratedDatasheetRequest;
+use App\Http\Requests\Tenant\PreviewGeneratedDatasheetRequest;
 use App\Http\Requests\Tenant\StoreGeneratedDatasheetRequest;
 use App\Jobs\GenerateDatasheetPdfJob;
 use App\Models\GeneratedDatasheet;
@@ -193,6 +194,29 @@ class DatasheetController extends Controller
         ]);
     }
 
+    public function preview(
+        string $draft,
+        PreviewGeneratedDatasheetRequest $request,
+        DatasheetSnapshotBuilder $snapshotBuilder,
+    ): View {
+        $selection = session()->get('tenant_datasheet_drafts.'.$draft);
+        abort_unless(is_array($selection), 404);
+
+        $validated = $request->validated();
+        $snapshot = $this->buildSnapshot($validated, $snapshotBuilder);
+        $datasheet = new GeneratedDatasheet;
+        $datasheet->document_number = filled($validated['document_number'] ?? null)
+            ? trim($validated['document_number'])
+            : 'PREVIEW';
+        $datasheet->revision = $validated['document_revision'] ?? null;
+        $datasheet->client_name = $validated['client_name'] ?? null;
+
+        return view('tenant.datasheets.pdf', [
+            'datasheet' => $datasheet,
+            'snapshot' => $snapshot,
+        ]);
+    }
+
     public function backToSetup(string $draft): RedirectResponse
     {
         $selection = session()->get('tenant_datasheet_drafts.'.$draft);
@@ -230,22 +254,7 @@ class DatasheetController extends Controller
     ): RedirectResponse {
         $tenant = tenancy()->tenant;
         $validated = $request->validated();
-        $model = ValveModel::findOrFail($validated['valve_model_id']);
-        $dimension = ValveDimension::find($validated['dimension_id']);
-        if (! $dimension || $dimension->valve_model_id !== $model->id) {
-            throw ValidationException::withMessages([
-                'dimension_id' => 'The selected dimension does not belong to the valve model.',
-            ]);
-        }
-        $company = (array) (DB::connection('tenant')->table('company_settings')->where('id', 1)->first() ?? []);
-
-        $snapshot = $snapshotBuilder->build(
-            $model,
-            $dimension,
-            $validated['bom_materials'],
-            $company,
-            $validated,
-        );
+        $snapshot = $this->buildSnapshot($validated, $snapshotBuilder);
 
         $datasheet = DB::connection('tenant')->transaction(function () use (
             $tenant,
@@ -402,6 +411,28 @@ class DatasheetController extends Controller
         );
 
         return redirect()->route('tenant.datasheets.index')->with('status', 'PDF generation retry queued.');
+    }
+
+    private function buildSnapshot(array $validated, DatasheetSnapshotBuilder $snapshotBuilder): array
+    {
+        $model = ValveModel::findOrFail($validated['valve_model_id']);
+        $dimension = ValveDimension::find($validated['dimension_id']);
+        if (! $dimension || $dimension->valve_model_id !== $model->id) {
+            throw ValidationException::withMessages([
+                'dimension_id' => 'The selected dimension does not belong to the valve model.',
+            ]);
+        }
+        $company = (array) (DB::connection('tenant')->table('company_settings')->where('id', 1)->first() ?? []);
+        $input = $validated;
+        $input['client_name'] = $validated['client_name'] ?? null;
+
+        return $snapshotBuilder->build(
+            $model,
+            $dimension,
+            $validated['bom_materials'],
+            $company,
+            $input,
+        );
     }
 
     private function preloadEngineeringValues(array $snapshot, array $sourceSnapshot): array

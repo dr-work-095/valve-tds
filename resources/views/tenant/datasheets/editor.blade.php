@@ -153,12 +153,6 @@
         ? $mechanical['end_connections']
         : $defaultEndConnections;
     $maximumOutletPressure = data_get($process, 'outlet_pressure.maximum');
-    $processValueOrDash = fn (string $key, string $point) => filled($metricValue($key, $point))
-        ? $metricValue($key, $point)
-        : '—';
-    $processUnitOrDash = fn (string $key, string $default) => filled($metricUnit($key, $default))
-        ? $metricUnit($key, $default)
-        : '—';
 @endphp
 
 <x-layouts.dashboard :page-title="'Edit datasheet'" :admin-mode="false" :tenant="$tenant" :user="$user" :focus-editor="true">
@@ -260,18 +254,10 @@
             #datasheet-editor[data-mode="edit"] .datasheet-table.editor-section td[colspan="2"] { grid-column: span 2; }
             #datasheet-editor[data-mode="edit"] .datasheet-table.editor-section td[colspan="4"] { grid-column: span 4; }
             #datasheet-editor[data-mode="edit"] .datasheet-table.editor-section td[colspan="5"] { grid-column: span 5; }
-            #datasheet-editor[data-mode="preview"] [data-repeatable-add-row],
-            #datasheet-editor[data-mode="preview"] [data-repeatable-remove],
-            #datasheet-editor[data-mode="preview"] [data-bom-remove],
-            #datasheet-editor[data-mode="preview"] [data-bom-removal-status] { display: none; }
             #datasheet-editor .datasheet-table.editor-section tr[hidden] { display: none !important; }
             #datasheet-editor[data-mode="edit"] .datasheet-table.process-conditions-section tr {
                 grid-template-columns: minmax(150px, 1.3fr) minmax(90px, .7fr) repeat(3, minmax(95px, 1fr));
             }
-            #datasheet-editor[data-mode="edit"] .datasheet-table.process-conditions-section tr.process-condition-preview-row,
-            #datasheet-editor[data-mode="preview"] .datasheet-table.process-conditions-section tr.process-condition-edit-row { display: none; }
-            #datasheet-editor[data-mode="edit"] .datasheet-table.control-performance-section tr.control-performance-preview-row,
-            #datasheet-editor[data-mode="preview"] .datasheet-table.control-performance-section tr.control-performance-edit-row { display: none; }
             #datasheet-editor[data-mode="edit"] .control-performance-range-fields {
                 display: grid;
                 grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -342,18 +328,10 @@
                 border: 0;
                 padding: 0;
             }
-            #datasheet-editor[data-mode="edit"] .document-detail-preview-label { display: none; }
             #datasheet-editor[data-mode="edit"] .document-project-reference-fields {
                 width: 100%;
             }
             #datasheet-editor[data-mode="edit"] .document-details-section { margin-bottom: 16px; }
-            #datasheet-editor[data-mode="preview"] .document-details-section .datasheet-title,
-            #datasheet-editor[data-mode="preview"] .document-detail-edit-label { display: none; }
-            #datasheet-editor[data-mode="preview"] .document-detail-preview-label { display: inline; }
-            #datasheet-editor[data-mode="preview"] .sheet-input { min-height: 0; border-color: transparent; border-radius: 0; background: transparent; color: inherit; padding: 2px 3px; }
-            #datasheet-editor[data-mode="preview"] select.sheet-input { appearance: none; }
-            #datasheet-editor[data-mode="preview"] textarea.sheet-input { resize: none; }
-            #datasheet-editor[data-mode="preview"] .sheet-input::placeholder { color: transparent; }
             .datasheet-page-container { max-width: 1200px; }
             @media (max-width: 767px) {
                 .datasheet-page-container { padding: 10px; }
@@ -398,7 +376,7 @@
                     </div>
                     <div class="flex items-center gap-2" role="group" aria-label="Editor mode">
                         <button id="editor-mode-edit" type="button" class="editor-mode-button" aria-pressed="true">Edit</button>
-                        <button id="editor-mode-preview" type="button" class="editor-mode-button" aria-pressed="false">Preview</button>
+                        <button id="editor-mode-preview" type="button" class="editor-mode-button" aria-pressed="false" data-preview-url="{{ route('tenant.datasheets.preview', $draft) }}">Preview</button>
                     </div>
                     <div class="flex items-center gap-2">
                         <button form="back-to-datasheet-setup" type="submit" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700">Back</button>
@@ -407,18 +385,13 @@
                 </div>
                 <p id="editor-mode-status" class="sr-only" aria-live="polite">Edit mode. Datasheet fields are editable.</p>
 
-                <nav id="datasheet-section-nav" aria-label="Datasheet sections" class="mb-4 flex flex-wrap gap-x-4 gap-y-2 border-b border-slate-200 pb-3 text-sm dark:border-slate-700">
-                    <a class="font-medium text-slate-600 underline-offset-4 hover:text-blue-700 hover:underline dark:text-slate-300 dark:hover:text-blue-300" href="#section-a">A. Identification</a>
-                    <a class="font-medium text-slate-600 underline-offset-4 hover:text-blue-700 hover:underline dark:text-slate-300 dark:hover:text-blue-300" href="#section-b">B. Process conditions</a>
-                    <a class="font-medium text-slate-600 underline-offset-4 hover:text-blue-700 hover:underline dark:text-slate-300 dark:hover:text-blue-300" href="#section-c">C. Mechanical</a>
-                    <a class="font-medium text-slate-600 underline-offset-4 hover:text-blue-700 hover:underline dark:text-slate-300 dark:hover:text-blue-300" href="#section-d">D. BOM</a>
-                    <a id="control-performance-nav" class="font-medium text-slate-600 underline-offset-4 hover:text-blue-700 hover:underline dark:text-slate-300 dark:hover:text-blue-300" href="#section-e" @if ($category !== 'Control / Modulating') hidden @endif>E. Performance</a>
-                    <a class="font-medium text-slate-600 underline-offset-4 hover:text-blue-700 hover:underline dark:text-slate-300 dark:hover:text-blue-300" href="#section-f">F. Actuation</a>
-                    <a class="font-medium text-slate-600 underline-offset-4 hover:text-blue-700 hover:underline dark:text-slate-300 dark:hover:text-blue-300" href="#section-g">G. Testing</a>
-                    <a class="font-medium text-slate-600 underline-offset-4 hover:text-blue-700 hover:underline dark:text-slate-300 dark:hover:text-blue-300" href="#section-h">H. Quality &amp; Planning</a>
-                </nav>
+                <section id="datasheet-preview-section" class="mb-5 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800" aria-label="PDF layout preview" hidden>
+                    <p id="datasheet-preview-status" class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300" role="status" aria-live="polite"></p>
+                    <p id="datasheet-preview-error" class="mx-4 mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-200" role="alert" hidden></p>
+                    <iframe id="datasheet-preview-frame" class="h-[80vh] min-h-[600px] w-full border-0 bg-white" title="Industrial valve datasheet preview" sandbox hidden></iframe>
+                </section>
 
-                <div class="grid gap-5">
+                <div id="datasheet-editor-body" class="grid gap-5">
                     <div id="datasheet-sections" class="grid gap-5">
                     <section class="datasheet-page-container p-3 sm:p-5">
                         <div class="datasheet-scroll">
@@ -434,21 +407,21 @@
                                                 <colgroup><col style="width:20%"><col style="width:30%"><col style="width:20%"><col style="width:30%"></colgroup>
                                                 <tr class="datasheet-title"><th colspan="4">DOCUMENT DETAILS</th></tr>
                                                 <tr>
-                                                    <td class="datasheet-label"><span class="document-detail-edit-label">Document No.</span><span class="document-detail-preview-label">Document No.:</span></td>
+                                                    <td class="datasheet-label">Document No.</td>
                                                     <td>{{ $topInput('document_number', $selection['document_number'] ?? '') }}</td>
-                                                    <td class="datasheet-label"><span class="document-detail-edit-label">Client Name</span><span class="document-detail-preview-label">Client:</span></td>
+                                                    <td class="datasheet-label">Client Name</td>
                                                     <td>{{ $topInput('client_name', $selection['client_name']) }}</td>
                                                 </tr>
                                                 <tr>
-                                                    <td class="datasheet-label"><span class="document-detail-edit-label">Revision</span><span class="document-detail-preview-label">Revision:</span></td>
+                                                    <td class="datasheet-label">Revision</td>
                                                     <td><input id="document-revision-input" type="text" name="document_revision" value="{{ $documentRevision }}" aria-label="Revision" maxlength="10" required placeholder="Rev 0" class="sheet-input" @if ($errors->has('document_revision')) aria-invalid="true" @endif></td>
-                                                    <td class="datasheet-label"><span class="document-detail-edit-label">Document Status</span><span class="document-detail-preview-label">Document Status:</span></td>
+                                                    <td class="datasheet-label">Document Status</td>
                                                     <td>{{ $fieldInput('document_status', $fields['document_status'] ?? ($preloadSource ? '' : 'Issued for Inquiry')) }}</td>
                                                 </tr>
                                                 <tr>
-                                                    <td class="datasheet-label"><span class="document-detail-edit-label">Date</span><span class="document-detail-preview-label">Date:</span></td>
+                                                    <td class="datasheet-label">Date</td>
                                                     <td>{{ $fieldInput('revision.date', $revisionDate, 'date') }}</td>
-                                                    <td class="datasheet-label"><span class="document-detail-edit-label">Project Reference</span><span class="document-detail-preview-label">Project Reference:</span></td>
+                                                    <td class="datasheet-label">Project Reference</td>
                                                     <td><div class="document-project-reference-fields">{{ $topInput('project_reference', $selection['project_reference'] ?? '', 'document-project-reference-input') }}</div></td>
                                                 </tr>
                                             </table>
@@ -543,38 +516,6 @@
                                             @endforeach
                                         </tr>
                                     @endforeach
-                                    <tr class="process-condition-preview-row">
-                                        <td class="datasheet-label">Density / Specific Gravity / MW</td>
-                                        <td class="text-center">
-                                            <span data-condition-preview="density.units">{{ $processUnitOrDash('density', 'kg/m³') }}</span>
-                                            / —
-                                            <span data-condition-preview="molecular_weight.units">{{ $processUnitOrDash('molecular_weight', 'g/mol') }}</span>
-                                        </td>
-                                        @foreach (['minimum', 'normal', 'maximum'] as $point)
-                                            <td class="text-center">
-                                                <span data-condition-preview="density.{{ $point }}">{{ $processValueOrDash('density', $point) }}</span>
-                                                /
-                                                <span data-condition-preview="specific_gravity.{{ $point }}">{{ $processValueOrDash('specific_gravity', $point) }}</span>
-                                                /
-                                                <span data-condition-preview="molecular_weight.{{ $point }}">{{ $processValueOrDash('molecular_weight', $point) }}</span>
-                                            </td>
-                                        @endforeach
-                                    </tr>
-                                    <tr class="process-condition-preview-row">
-                                        <td class="datasheet-label">Viscosity / Vapor Pressure (Pv)</td>
-                                        <td class="text-center">
-                                            <span data-condition-preview="viscosity.units">{{ $processUnitOrDash('viscosity', 'cP') }}</span>
-                                            /
-                                            <span data-condition-preview="vapor_pressure.units">{{ $processUnitOrDash('vapor_pressure', 'bar(a)') }}</span>
-                                        </td>
-                                        @foreach (['minimum', 'normal', 'maximum'] as $point)
-                                            <td class="text-center">
-                                                <span data-condition-preview="viscosity.{{ $point }}">{{ $processValueOrDash('viscosity', $point) }}</span>
-                                                /
-                                                <span data-condition-preview="vapor_pressure.{{ $point }}">{{ $processValueOrDash('vapor_pressure', $point) }}</span>
-                                            </td>
-                                        @endforeach
-                                    </tr>
                                     <tr><td class="datasheet-label">Design Pressure / Temp.</td><td class="text-center">—</td><td colspan="3"><div class="inline-fields">{{ $fieldInput('process_conditions.design_pressure', $process['design_pressure'] ?? '', 'text', 'sheet-inline sheet-flex') }} @ {{ $fieldInput('process_conditions.design_temperature', $process['design_temperature'] ?? '', 'text', 'sheet-inline sheet-flex') }}</div></td></tr>
                                     @foreach ($repeatableRows['additional_process_conditions'] as $index => $row)
                                         <tr data-repeatable-row="additional_process_conditions" data-row-index="{{ $index }}">
@@ -782,29 +723,6 @@
                                     <tr class="control-performance-edit-row">
                                         <td class="datasheet-label">Cavitation / Flashing Status</td>
                                         <td colspan="3">{{ $fieldInput('control_performance.cavitation_status', $performance['cavitation_status'] ?? '') }}</td>
-                                    </tr>
-                                    <tr class="control-performance-preview-row">
-                                        <td class="datasheet-label">Flow Characteristic</td>
-                                        <td><span data-performance-preview="snapshot_edits[model][flow_characteristic]">—</span></td>
-                                        <td class="datasheet-label">Valve Travel (% Open)</td>
-                                        <td>Min: <span data-performance-preview="datasheet_fields[control_performance][valve_travel][minimum]" data-suffix="%">—</span> &nbsp; Norm: <span data-performance-preview="datasheet_fields[control_performance][valve_travel][normal]" data-suffix="%">—</span> &nbsp; Max: <span data-performance-preview="datasheet_fields[control_performance][valve_travel][maximum]" data-suffix="%">—</span></td>
-                                    </tr>
-                                    <tr class="control-performance-preview-row">
-                                        <td class="datasheet-label">Required Cv / Kv (Min/Norm/Max)</td>
-                                        <td>
-                                            <span data-performance-preview="datasheet_fields[control_performance][required_capacity][minimum]">—</span> /
-                                            <span data-performance-preview="datasheet_fields[control_performance][required_capacity][normal]">—</span> /
-                                            <span data-performance-preview="datasheet_fields[control_performance][required_capacity][maximum]">—</span>
-                                            (<span data-performance-preview="datasheet_fields[control_performance][required_capacity][units]">—</span>)
-                                        </td>
-                                        <td class="datasheet-label">Predicted Noise (dBA)</td>
-                                        <td><span data-performance-preview="datasheet_fields[control_performance][predicted_noise]">—</span></td>
-                                    </tr>
-                                    <tr class="control-performance-preview-row">
-                                        <td class="datasheet-label">Selected Rated Cv / Kv</td>
-                                        <td><span data-performance-preview="datasheet_fields[control_performance][selected_rated_cv]">—</span> Cv (<span data-performance-preview="datasheet_fields[control_performance][selected_rated_kv]">—</span> Kv)</td>
-                                        <td class="datasheet-label">Cavitation / Flashing Status</td>
-                                        <td><span data-performance-preview="datasheet_fields[control_performance][cavitation_status]">—</span></td>
                                     </tr>
                                     @foreach ($repeatableRows['additional_control_cases'] as $index => $row)
                                         <tr data-repeatable-row="additional_control_cases" data-row-index="{{ $index }}">
@@ -1037,7 +955,6 @@
         <script>
             const categorySelect = document.getElementById('snapshot-valve-category');
             const controlSection = document.getElementById('control-performance-section');
-            const controlPerformanceNav = document.getElementById('control-performance-nav');
             const documentRevisionInput = document.getElementById('document-revision-input');
             const revisionNumberDisplay = document.getElementById('revision-number-display');
             const revisionDateInput = document.querySelector('input[name="datasheet_fields[revision][date]"]');
@@ -1056,7 +973,6 @@
             function updateControlPerformanceFields() {
                 const isModulating = categorySelect.value === 'Control / Modulating';
                 controlSection.classList.toggle('hidden', !isModulating);
-                controlPerformanceNav.hidden = !isModulating;
                 controlSection.querySelectorAll('input, select, textarea').forEach((field) => {
                     field.disabled = !isModulating;
                 });
@@ -1080,12 +996,14 @@
             updateFireSafeStandardFields();
 
             const editorForm = document.getElementById('datasheet-editor');
-            const datasheetSections = document.getElementById('datasheet-sections');
+            const datasheetEditorBody = document.getElementById('datasheet-editor-body');
             const editModeButton = document.getElementById('editor-mode-edit');
             const previewModeButton = document.getElementById('editor-mode-preview');
             const editorModeStatus = document.getElementById('editor-mode-status');
-            const conditionPreviewFields = editorForm.querySelectorAll('[data-condition-preview]');
-            const controlPerformancePreviewFields = editorForm.querySelectorAll('[data-performance-preview]');
+            const datasheetPreviewSection = document.getElementById('datasheet-preview-section');
+            const previewFrame = document.getElementById('datasheet-preview-frame');
+            const previewStatus = document.getElementById('datasheet-preview-status');
+            const previewError = document.getElementById('datasheet-preview-error');
             const repeatableGroupUpdates = new Map();
             const removedBomRows = [];
             const bomRemovalStatus = editorForm.querySelector('[data-bom-removal-status]');
@@ -1236,52 +1154,83 @@
 
             updateBomPresentation();
 
-            function updateConditionPreview() {
-                conditionPreviewFields.forEach((previewField) => {
-                    const [parameter, property] = previewField.dataset.conditionPreview.split('.');
-                    const fieldName = `datasheet_fields[process_conditions][${parameter}][${property}]`;
-                    const input = editorForm.querySelector(`[name="${fieldName}"]`);
-                    previewField.textContent = input && input.value.trim() ? input.value : '—';
-                });
-            }
-
-            editorForm.querySelectorAll('.process-condition-edit-row input').forEach((input) => {
-                input.addEventListener('input', updateConditionPreview);
-            });
-            updateConditionPreview();
-
-            function updateControlPerformancePreview() {
-                controlPerformancePreviewFields.forEach((previewField) => {
-                    const inputName = previewField.dataset.performancePreview;
-                    const input = editorForm.querySelector(`[name="${inputName}"]`);
-                    const value = input && input.value.trim() ? input.value : '';
-                    previewField.textContent = value
-                        ? value + (previewField.dataset.suffix || '')
-                        : '—';
-                });
-            }
-
-            editorForm.querySelectorAll('.control-performance-edit-row input, .control-performance-edit-row select, .control-performance-edit-row textarea').forEach((input) => {
-                input.addEventListener('input', updateControlPerformancePreview);
-            });
-            updateControlPerformancePreview();
-
             function setEditorMode(mode) {
                 const isEditMode = mode === 'edit';
 
                 editorForm.dataset.mode = mode;
-                updateConditionPreview();
-                updateControlPerformancePreview();
-                datasheetSections.inert = !isEditMode;
+                datasheetEditorBody.hidden = !isEditMode;
+                datasheetEditorBody.inert = !isEditMode;
+                datasheetPreviewSection.hidden = isEditMode;
                 editModeButton.setAttribute('aria-pressed', String(isEditMode));
                 previewModeButton.setAttribute('aria-pressed', String(!isEditMode));
                 editorModeStatus.textContent = isEditMode
                     ? 'Edit mode. Datasheet fields are editable.'
-                    : 'Preview mode. Datasheet fields are read-only.';
+                    : 'Preview mode. Showing the generated PDF layout.';
+
+                if (isEditMode) {
+                    previewFrame.hidden = true;
+                    previewFrame.removeAttribute('srcdoc');
+                    previewError.hidden = true;
+                    previewStatus.textContent = '';
+                }
+            }
+
+            async function loadDatasheetPreview() {
+                const formData = new FormData(editorForm);
+                previewModeButton.disabled = true;
+                previewModeButton.setAttribute('aria-busy', 'true');
+                previewError.hidden = true;
+                previewFrame.hidden = true;
+                previewFrame.removeAttribute('srcdoc');
+                setEditorMode('preview');
+                previewStatus.textContent = 'Generating preview…';
+
+                try {
+                    const response = await fetch(previewModeButton.dataset.previewUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: formData,
+                        credentials: 'same-origin',
+                        cache: 'no-store',
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 422) {
+                            const result = await response.json();
+                            const messages = Object.values(result.errors || {}).flat();
+                            previewError.textContent = messages.length > 0
+                                ? messages.join(' ')
+                                : (result.message || 'Please correct the datasheet values and try again.');
+                        } else {
+                            previewError.textContent = response.status === 419
+                                ? 'Your session has expired. Refresh the page and try again.'
+                                : `Preview could not be generated (HTTP ${response.status}). Please try again.`;
+                        }
+
+                        previewError.hidden = false;
+                        previewStatus.textContent = 'Preview unavailable.';
+
+                        return;
+                    }
+
+                    previewFrame.srcdoc = await response.text();
+                    previewFrame.hidden = false;
+                    previewStatus.textContent = 'Preview ready.';
+                } catch {
+                    previewError.textContent = 'A network error interrupted preview generation. Please try again.';
+                    previewError.hidden = false;
+                    previewStatus.textContent = 'Preview unavailable.';
+                } finally {
+                    previewModeButton.disabled = false;
+                    previewModeButton.removeAttribute('aria-busy');
+                }
             }
 
             editModeButton.addEventListener('click', () => setEditorMode('edit'));
-            previewModeButton.addEventListener('click', () => setEditorMode('preview'));
+            previewModeButton.addEventListener('click', loadDatasheetPreview);
         </script>
     @endpush
 </x-layouts.dashboard>
