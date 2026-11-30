@@ -16,6 +16,12 @@ into sequenced implementation work and verifiable exit criteria.
 | 6 | [PDF generation and priority queues](06-pdf-generation-and-queues.md) | Datasheets render asynchronously and can be securely downloaded or retried. |
 | 7 | [Production VPS deployment and operations](07-production-deployment.md) | The application is deployed with workers, scheduler, and backups. |
 
+## Proposed follow-up work
+
+- [Datasheet editor improvements](datasheet-editor-improvements.md) — proposed
+  existing-row removal, defaults from the latest matching datasheet, and related UX
+  ideas. These are backlog proposals, not implemented behavior.
+
 ## Cross-phase requirements
 
 - Use the locked stack and database-per-tenant architecture from the source plan. Do

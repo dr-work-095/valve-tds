@@ -426,7 +426,7 @@ class TenantConfiguratorTest extends TestCase
         tenancy()->end();
     }
 
-    public function test_rejects_cross_model_dimension_and_inactive_material(): void
+    public function test_rejects_cross_model_datasheet_references_and_inactive_materials(): void
     {
         [$tenant, $sales] = $this->createTenantUser('sales');
         $this->prepareTenantDatabase($tenant);
@@ -447,6 +447,16 @@ class TenantConfiguratorTest extends TestCase
             'pressure_class' => 'Class 300',
             'end_connection' => 'RTJ',
         ]);
+        $otherBom = ValveBomTemplate::create([
+            'valve_model_id' => $otherModel->id,
+            'part_number' => 1,
+            'part_name' => 'Other Model Body',
+            'component_group' => 'Body / Bonnet',
+            'quantity_per_valve' => 1,
+            'unit' => 'ea',
+            'notes' => null,
+            'standard_material_id' => $bom->standard_material_id,
+        ]);
         $inactive = Material::create([
             'code' => 'INACTIVE-X',
             'name' => 'Inactive',
@@ -464,6 +474,37 @@ class TenantConfiguratorTest extends TestCase
                 'material_id' => $inactive->id,
             ]],
         ])->assertSessionHasErrors('dimension_id');
+
+        $this->actingAs($sales, 'web')->post(route('tenant.datasheets.store'), [
+            'client_name' => 'Inactive BOM Material',
+            'valve_model_id' => $model->id,
+            'dimension_id' => $dimension->id,
+            'bom_materials' => [[
+                'bom_template_id' => $bom->id,
+                'material_id' => $inactive->id,
+            ]],
+        ])->assertSessionHasErrors('bom_materials');
+
+        $this->actingAs($sales, 'web')->post(route('tenant.datasheets.store'), [
+            'client_name' => 'Cross-model BOM Template',
+            'valve_model_id' => $model->id,
+            'dimension_id' => $dimension->id,
+            'bom_materials' => [[
+                'bom_template_id' => $otherBom->id,
+                'material_id' => $bom->standard_material_id,
+            ]],
+        ])->assertSessionHasErrors('bom_materials');
+
+        $this->actingAs($sales, 'web')->post(route('tenant.datasheets.store'), [
+            'client_name' => 'Empty BOM',
+            'valve_model_id' => $model->id,
+            'dimension_id' => $dimension->id,
+            'bom_materials' => [],
+        ])->assertSessionHasErrors('bom_materials');
+
+        tenancy()->initialize($tenant);
+        $this->assertSame(0, GeneratedDatasheet::count());
+        tenancy()->end();
     }
 
     public function test_datasheet_rejects_invalid_revision_and_date_values(): void
@@ -682,6 +723,10 @@ class TenantConfiguratorTest extends TestCase
             ->assertSee('data-repeatable-add="additional_process_conditions"', false)
             ->assertSee('data-repeatable-add="additional_mechanical_specs"', false)
             ->assertSee('data-repeatable-add="additional_bom_items"', false)
+            ->assertSee('data-bom-row', false)
+            ->assertSee('data-bom-remove', false)
+            ->assertSee('data-bom-undo', false)
+            ->assertSee('data-lucide="minus" class="h-4 w-4" aria-hidden="true"', false)
             ->assertSee('data-repeatable-add="additional_control_cases"', false)
             ->assertSee('data-repeatable-add="additional_accessories"', false)
             ->assertSee('data-repeatable-add="additional_compliance"', false)
@@ -810,6 +855,303 @@ class TenantConfiguratorTest extends TestCase
             ->assertDontSee('>Qty / Unit</td>', false)
             ->assertDontSee('>Quantity</td>', false)
             ->assertDontSee('>Unit</td>', false);
+    }
+
+    public function test_removing_a_catalog_bom_row_only_changes_the_new_datasheet_snapshot(): void
+    {
+        Queue::fake();
+        [$tenant, $sales] = $this->createTenantUser('sales');
+        $this->prepareTenantDatabase($tenant);
+        [$model, $dimension, $bom] = $this->createReadyModel($tenant);
+
+        tenancy()->initialize($tenant);
+        $originalMaterialId = $bom->standard_material_id;
+        $bom->update(['part_name' => 'Removed Catalog Part']);
+        $removedMaterial = Material::create([
+            'code' => 'REMOVE-ME',
+            'name' => 'Material for removed row',
+            'category' => 'Trim/Stem',
+            'is_active' => true,
+        ]);
+        $bom->update(['standard_material_id' => $removedMaterial->id]);
+        $remainingBom = ValveBomTemplate::create([
+            'valve_model_id' => $model->id,
+            'part_number' => 2,
+            'part_name' => 'Remaining Catalog Part',
+            'component_group' => 'Trim',
+            'quantity_per_valve' => 1,
+            'unit' => 'ea',
+            'notes' => null,
+            'standard_material_id' => $originalMaterialId,
+        ]);
+        tenancy()->end();
+
+        $this->actingAs($sales, 'web')->post(route('tenant.datasheets.store'), [
+            'client_name' => 'BOM Removal Project',
+            'valve_model_id' => $model->id,
+            'dimension_id' => $dimension->id,
+            'bom_materials' => [[
+                'bom_template_id' => $remainingBom->id,
+                'material_id' => $remainingBom->standard_material_id,
+            ]],
+        ])->assertRedirect(route('tenant.datasheets.index'));
+
+        tenancy()->initialize($tenant);
+        $datasheet = GeneratedDatasheet::firstOrFail();
+        $snapshot = $datasheet->selected_specs;
+        $pdfHtml = view('tenant.datasheets.pdf', [
+            'datasheet' => $datasheet,
+            'snapshot' => $snapshot,
+        ])->render();
+
+        $this->assertCount(1, $snapshot['bom']);
+        $this->assertSame(2, $snapshot['bom'][0]['part_number']);
+        $this->assertSame('Remaining Catalog Part', $snapshot['bom'][0]['part_name']);
+        $this->assertStringContainsString('Remaining Catalog Part', $pdfHtml);
+        $this->assertStringNotContainsString('Removed Catalog Part', $pdfHtml);
+        $this->assertStringNotContainsString('REMOVE-ME', $pdfHtml);
+        $this->assertSame('Gate Ready', ValveModel::findOrFail($model->id)->name);
+        $this->assertSame('4"', ValveDimension::findOrFail($dimension->id)->size_inch);
+        $this->assertSame('Removed Catalog Part', $bom->fresh()->part_name);
+        $this->assertSame($removedMaterial->id, $bom->fresh()->standard_material_id);
+        $this->assertSame('Remaining Catalog Part', $remainingBom->fresh()->part_name);
+        $this->assertSame('Material for removed row', $removedMaterial->fresh()->name);
+        $this->assertSame(1, Queue::pushed(GenerateDatasheetPdfJob::class)->count());
+        tenancy()->end();
+    }
+
+    public function test_datasheet_editor_preloads_the_latest_generated_match_and_blanks_project_details(): void
+    {
+        Queue::fake();
+        [$tenant, $sales] = $this->createTenantUser('sales');
+        $this->prepareTenantDatabase($tenant);
+        [$model, $dimension, $bom] = $this->createReadyModel($tenant);
+
+        tenancy()->initialize($tenant);
+        $otherDimension = ValveDimension::create([
+            'valve_model_id' => $model->id,
+            'size_inch' => '6"',
+            'pressure_class' => 'Class 300',
+            'end_connection' => 'Flanged RF',
+        ]);
+        $preloadedMaterial = Material::create([
+            'code' => 'PRELOAD-SS316',
+            'name' => 'Preloaded stainless steel',
+            'category' => 'Trim/Stem',
+            'is_active' => true,
+        ]);
+        $bom->update(['optional_material_ids' => [$preloadedMaterial->id]]);
+
+        $createDatasheet = function (
+            string $documentNumber,
+            string $revision,
+            string $status,
+            array $snapshot,
+        ) use ($model, $sales): void {
+            GeneratedDatasheet::create([
+                'created_by_user_id' => $sales->id,
+                'valve_model_id' => $model->id,
+                'document_number' => $documentNumber,
+                'revision' => $revision,
+                'client_name' => 'Previous client',
+                'project_reference' => 'PREVIOUS-PROJECT',
+                'selected_specs' => $snapshot,
+                'status' => $status,
+            ]);
+        };
+        $latestSnapshot = [
+            'model' => [
+                'name' => 'Latest Project Valve',
+                'design_standard' => 'Latest Project Standard',
+            ],
+            'dimension' => [
+                'id' => $dimension->id,
+                'size_inch' => 'Latest Size Override',
+                'pressure_class' => 'Latest Pressure Override',
+            ],
+            'bom' => [[
+                'part_number' => $bom->part_number,
+                'part_name' => 'Latest Body Override',
+                'material_code' => $preloadedMaterial->code,
+                'material_details' => 'Latest custom material detail',
+            ]],
+            'client_name' => 'Previous client',
+            'project_reference' => 'PREVIOUS-PROJECT',
+            'notes' => 'Previous project vendor notes',
+            'datasheet_fields' => [
+                'document_status' => 'Previous document status',
+                'identification' => [
+                    'equipment_tag' => 'PREVIOUS-TAG',
+                    'pid_drawing_number' => 'PREVIOUS-PID',
+                    'piping_line_spec' => 'PREVIOUS-LINE',
+                    'service_fluid_name' => 'Latest process fluid',
+                    'quantity_required' => '8',
+                    'installation_location' => 'Previous location',
+                ],
+                'process_conditions' => [
+                    'fluid_phase_state' => 'Latest engineering fluid',
+                    'flow_rate' => ['units' => 'm³/h', 'normal' => 88],
+                ],
+                'additional_mechanical_specs' => [[
+                    'specification' => 'Coating',
+                    'value' => 'Latest coating value',
+                ]],
+                'quality_planning' => ['witness_hold_points' => 'Previous project hold point'],
+                'revision' => [
+                    'date' => '2025-01-02',
+                    'description' => 'Previous revision description',
+                    'prepared_by' => 'Previous preparer',
+                    'checked_by' => 'Previous checker',
+                    'approved_by' => 'Previous approver',
+                ],
+            ],
+        ];
+
+        $createDatasheet('TDS-OLDER', 'Rev 1', 'generated', [
+            'dimension' => ['id' => $dimension->id],
+            'model' => ['name' => 'Older Project Valve'],
+        ]);
+        $createDatasheet('TDS-LATEST', 'Rev 7', 'generated', $latestSnapshot);
+        $createDatasheet('TDS-QUEUED', 'Rev 1', 'queued', [
+            'dimension' => ['id' => $dimension->id],
+            'model' => ['name' => 'Queued project leak'],
+        ]);
+        $createDatasheet('TDS-FAILED', 'Rev 1', 'failed', [
+            'dimension' => ['id' => $dimension->id],
+            'model' => ['name' => 'Failed project leak'],
+        ]);
+        $createDatasheet('TDS-OTHER-DIMENSION', 'Rev 1', 'generated', [
+            'dimension' => ['id' => $otherDimension->id],
+            'model' => ['name' => 'Wrong dimension leak'],
+        ]);
+        tenancy()->end();
+
+        $setup = $this->actingAs($sales, 'web')->post(route('tenant.datasheets.prepare'), [
+            'client_name' => 'Setup Client',
+            'project_reference' => 'SETUP-PROJECT',
+            'document_number' => 'TDS-SETUP',
+            'valve_model_id' => $model->id,
+            'dimension_id' => $dimension->id,
+        ]);
+        $draftId = basename((string) parse_url((string) $setup->headers->get('Location'), PHP_URL_PATH));
+
+        $this->actingAs($sales, 'web')->get(route('tenant.datasheets.editor', $draftId))
+            ->assertOk()
+            ->assertSee('Engineering values preloaded from TDS-LATEST (Rev 7).')
+            ->assertSee('value="Latest Project Valve"', false)
+            ->assertSee('value="Latest Project Standard"', false)
+            ->assertSee('value="(Latest Size Override) Body"', false)
+            ->assertSee('value="Latest Pressure Override"', false)
+            ->assertSee('value="Latest Body Override"', false)
+            ->assertSee('value="Latest custom material detail"', false)
+            ->assertSee('value="Latest engineering fluid"', false)
+            ->assertSee('value="Latest coating value"', false)
+            ->assertSee('name="datasheet_fields[identification][service_fluid_name]" value="Latest process fluid"', false)
+            ->assertSee('name="bom_materials[0][material_id]" value="'.$preloadedMaterial->id.'"', false)
+            ->assertSee('name="document_number" value=""', false)
+            ->assertSee('name="client_name" value=""', false)
+            ->assertSee('name="project_reference" value=""', false)
+            ->assertSee('name="document_revision" value=""', false)
+            ->assertSee('type="date" name="datasheet_fields[revision][date]" value=""', false)
+            ->assertSee('name="datasheet_fields[document_status]" value=""', false)
+            ->assertSee('name="datasheet_fields[identification][equipment_tag]" value=""', false)
+            ->assertSee('name="datasheet_fields[identification][pid_drawing_number]" value=""', false)
+            ->assertSee('name="datasheet_fields[identification][piping_line_spec]" value=""', false)
+            ->assertSee('name="datasheet_fields[identification][quantity_required]" value=""', false)
+            ->assertSee('name="datasheet_fields[identification][installation_location]" value=""', false)
+            ->assertSee('name="datasheet_fields[revision][prepared_by]" value=""', false)
+            ->assertDontSee('Previous project vendor notes')
+            ->assertDontSee('PREVIOUS-TAG')
+            ->assertDontSee('Previous project hold point')
+            ->assertDontSee('Previous revision description')
+            ->assertDontSee('Queued project leak')
+            ->assertDontSee('Failed project leak')
+            ->assertDontSee('Wrong dimension leak')
+            ->assertDontSee('Older Project Valve');
+
+        $this->actingAs($sales, 'web')->post(route('tenant.datasheets.store'), [
+            'draft_id' => $draftId,
+            'client_name' => 'New Datasheet Client',
+            'project_reference' => 'NEW-PROJECT',
+            'document_number' => 'TDS-NEW',
+            'document_revision' => 'Rev 0',
+            'valve_model_id' => $model->id,
+            'dimension_id' => $dimension->id,
+            'bom_materials' => [[
+                'bom_template_id' => $bom->id,
+                'material_id' => $preloadedMaterial->id,
+            ]],
+            'snapshot_edits' => [
+                'model' => ['name' => 'Edited New Valve'],
+                'dimension' => ['pressure_class' => 'Edited Pressure Class'],
+                'bom' => [[
+                    'part_name' => 'Edited New Body',
+                    'material_details' => 'Edited new material detail',
+                ]],
+            ],
+            'notes' => 'New project vendor notes',
+            'datasheet_fields' => [
+                'identification' => ['service_fluid_name' => 'Edited process fluid'],
+                'process_conditions' => ['fluid_phase_state' => 'Edited process phase'],
+            ],
+        ])->assertRedirect(route('tenant.datasheets.index'));
+
+        tenancy()->initialize($tenant);
+        $newDatasheet = GeneratedDatasheet::where('document_number', 'TDS-NEW')->firstOrFail();
+        $sourceDatasheet = GeneratedDatasheet::where('document_number', 'TDS-LATEST')->firstOrFail();
+
+        $this->assertSame('Edited New Valve', $newDatasheet->selected_specs['model']['name']);
+        $this->assertSame('Edited Pressure Class', $newDatasheet->selected_specs['dimension']['pressure_class']);
+        $this->assertSame('Edited New Body', $newDatasheet->selected_specs['bom'][0]['part_name']);
+        $this->assertSame('Edited new material detail', $newDatasheet->selected_specs['bom'][0]['material_details']);
+        $this->assertSame('Edited process fluid', $newDatasheet->selected_specs['datasheet_fields']['identification']['service_fluid_name']);
+        $this->assertSame('Edited process phase', $newDatasheet->selected_specs['datasheet_fields']['process_conditions']['fluid_phase_state']);
+        $this->assertSame('New project vendor notes', $newDatasheet->selected_specs['notes']);
+        $this->assertSame($latestSnapshot, $sourceDatasheet->selected_specs);
+        $this->assertSame(1, Queue::pushed(GenerateDatasheetPdfJob::class)->count());
+        tenancy()->end();
+    }
+
+    public function test_datasheet_editor_does_not_preload_another_tenants_datasheet(): void
+    {
+        [$tenant, $sales] = $this->createTenantUser('sales');
+        $this->prepareTenantDatabase($tenant);
+        [$model, $dimension] = $this->createReadyModel($tenant);
+
+        [$otherTenant, $otherSales] = $this->createTenantUser('sales');
+        $this->prepareTenantDatabase($otherTenant);
+        [$otherModel, $otherDimension] = $this->createReadyModel($otherTenant);
+
+        tenancy()->initialize($otherTenant);
+        GeneratedDatasheet::create([
+            'created_by_user_id' => $otherSales->id,
+            'valve_model_id' => $otherModel->id,
+            'document_number' => 'TDS-OTHER-TENANT',
+            'revision' => 'Rev 1',
+            'client_name' => 'Other tenant client',
+            'selected_specs' => [
+                'model' => ['name' => 'Other Tenant Valve'],
+                'dimension' => ['id' => $otherDimension->id],
+                'bom' => [],
+                'datasheet_fields' => [],
+            ],
+            'status' => 'generated',
+        ]);
+        tenancy()->end();
+
+        $setup = $this->actingAs($sales, 'web')->post(route('tenant.datasheets.prepare'), [
+            'client_name' => 'Setup Client',
+            'valve_model_id' => $model->id,
+            'dimension_id' => $dimension->id,
+        ]);
+        $draftId = basename((string) parse_url((string) $setup->headers->get('Location'), PHP_URL_PATH));
+
+        $this->actingAs($sales, 'web')->get(route('tenant.datasheets.editor', $draftId))
+            ->assertOk()
+            ->assertSee('value="Gate Ready"', false)
+            ->assertDontSee('Engineering values preloaded from')
+            ->assertDontSee('TDS-OTHER-TENANT')
+            ->assertDontSee('Other Tenant Valve');
     }
 
     public function test_datasheet_editor_persists_edits_only_in_snapshot(): void

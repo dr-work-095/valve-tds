@@ -50,7 +50,7 @@
     );
     $fireSafeOtherSelected = $fireSafeTestStandard === \App\Enums\FireSafeTestStandard::Other->value;
     $revision = $fields['revision'] ?? [];
-    $documentRevision = old('document_revision', 'Rev 0');
+    $documentRevision = old('document_revision', $preloadSource ? '' : 'Rev 0');
     $documentRevision = is_string($documentRevision) ? $documentRevision : '';
     $submittedRevisionDate = old('datasheet_fields.revision.date', $revision['date'] ?? $revisionDate);
     $revisionDate = is_string($submittedRevisionDate) ? $submittedRevisionDate : '';
@@ -196,6 +196,7 @@
             .repeatable-add-button:disabled { cursor: not-allowed; opacity: .55; }
             .repeatable-remove-button { display: inline-flex; width: 30px; height: 30px; flex: 0 0 30px; align-items: center; justify-content: center; padding: 0; border: 1px solid #fca5a5; border-radius: 50%; background: #fee2e2; color: #b91c1c; font: inherit; font-weight: 700; }
             .repeatable-remove-button:hover { border-color: #f87171; background: #fecaca; }
+            .repeatable-remove-button:disabled { cursor: not-allowed; opacity: .55; }
             .repeatable-remove-button:focus-visible { outline: 2px solid #991b1b; outline-offset: 2px; }
             .editor-mode-button { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; color: #475569; font-size: 14px; font-weight: 600; }
             .editor-mode-button[aria-pressed="true"] { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
@@ -260,7 +261,10 @@
             #datasheet-editor[data-mode="edit"] .datasheet-table.editor-section td[colspan="4"] { grid-column: span 4; }
             #datasheet-editor[data-mode="edit"] .datasheet-table.editor-section td[colspan="5"] { grid-column: span 5; }
             #datasheet-editor[data-mode="preview"] [data-repeatable-add-row],
-            #datasheet-editor[data-mode="preview"] [data-repeatable-remove] { display: none; }
+            #datasheet-editor[data-mode="preview"] [data-repeatable-remove],
+            #datasheet-editor[data-mode="preview"] [data-bom-remove],
+            #datasheet-editor[data-mode="preview"] [data-bom-removal-status] { display: none; }
+            #datasheet-editor .datasheet-table.editor-section tr[hidden] { display: none !important; }
             #datasheet-editor[data-mode="edit"] .datasheet-table.process-conditions-section tr {
                 grid-template-columns: minmax(150px, 1.3fr) minmax(90px, .7fr) repeat(3, minmax(95px, 1fr));
             }
@@ -374,15 +378,18 @@
                 </div>
             @endif
 
+            @if ($preloadSource)
+                <div class="mb-5 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100">
+                    <p class="font-semibold">Engineering values preloaded from {{ $preloadSource['document_number'] }} ({{ $preloadSource['revision'] }}).</p>
+                    <p class="mt-1">Client, project, document, and revision sign-off details are left blank for this datasheet.</p>
+                </div>
+            @endif
+
             <form id="datasheet-editor" method="POST" action="{{ route('tenant.datasheets.store') }}" data-mode="edit">
                 @csrf
                 <input type="hidden" name="draft_id" value="{{ $draft }}">
                 <input type="hidden" name="valve_model_id" value="{{ $selection['valve_model_id'] }}">
                 <input type="hidden" name="dimension_id" value="{{ $selection['dimension_id'] }}">
-                @foreach ($bomSelections as $index => $bomSelection)
-                    <input type="hidden" name="bom_materials[{{ $index }}][bom_template_id]" value="{{ $bomSelection['bom_template_id'] }}">
-                    <input type="hidden" name="bom_materials[{{ $index }}][material_id]" value="{{ $bomSelection['material_id'] }}">
-                @endforeach
 
                 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -436,7 +443,7 @@
                                                     <td class="datasheet-label"><span class="document-detail-edit-label">Revision</span><span class="document-detail-preview-label">Revision:</span></td>
                                                     <td><input id="document-revision-input" type="text" name="document_revision" value="{{ $documentRevision }}" aria-label="Revision" maxlength="10" required placeholder="Rev 0" class="sheet-input" @if ($errors->has('document_revision')) aria-invalid="true" @endif></td>
                                                     <td class="datasheet-label"><span class="document-detail-edit-label">Document Status</span><span class="document-detail-preview-label">Document Status:</span></td>
-                                                    <td>{{ $fieldInput('document_status', $fields['document_status'] ?? 'Issued for Inquiry') }}</td>
+                                                    <td>{{ $fieldInput('document_status', $fields['document_status'] ?? ($preloadSource ? '' : 'Issued for Inquiry')) }}</td>
                                                 </tr>
                                                 <tr>
                                                     <td class="datasheet-label"><span class="document-detail-edit-label">Date</span><span class="document-detail-preview-label">Date:</span></td>
@@ -658,10 +665,19 @@
                                                 ? $row['material_details']
                                                 : $combineMaterialDetails($row['material_code'] ?? null, $row['material_name'] ?? null);
                                         @endphp
-                                        <tr>
+                                        <tr data-bom-row data-row-index="{{ $index }}">
                                             <td class="text-center">{{ $loop->iteration }}</td>
-                                            <td class="datasheet-label">{{ $snapshotInput('bom.'.$index.'.part_name', $row['part_name'] ?? '') }}</td>
-                                            <td>{{ $snapshotInput('bom.'.$index.'.material_details', $materialDetails) }}</td>
+                                            <td class="datasheet-label">
+                                                <input type="hidden" name="bom_materials[{{ $index }}][bom_template_id]" value="{{ $bomSelections[$index]['bom_template_id'] }}">
+                                                <input type="hidden" name="bom_materials[{{ $index }}][material_id]" value="{{ $bomSelections[$index]['material_id'] }}">
+                                                {{ $snapshotInput('bom.'.$index.'.part_name', $row['part_name'] ?? '') }}
+                                            </td>
+                                            <td>
+                                                <div class="inline-fields">
+                                                    {{ $snapshotInput('bom.'.$index.'.material_details', $materialDetails, 'text', 'sheet-inline sheet-flex') }}
+                                                    <button type="button" class="repeatable-remove-button" data-bom-remove aria-label="Remove catalog BOM item" title="Keep at least one catalog BOM item in the datasheet" @disabled(count($bom) <= 1)><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                                </div>
+                                            </td>
                                         </tr>
                                     @empty
                                         <tr><td colspan="3" class="text-center">No BOM materials configured</td></tr>
@@ -681,6 +697,14 @@
                                             </td>
                                         </tr>
                                     @endforeach
+                                    <tr data-bom-removal-status hidden>
+                                        <td colspan="3">
+                                            <div class="flex items-center justify-between gap-3">
+                                                <span role="status" aria-live="polite">A catalog BOM item was removed from this draft.</span>
+                                                <button type="button" data-bom-undo class="repeatable-add-button">Undo removal</button>
+                                            </div>
+                                        </td>
+                                    </tr>
                                     <tr data-repeatable-add-row>
                                         <td colspan="3"><button type="button" class="repeatable-add-button" data-repeatable-add="additional_bom_items" data-repeatable-max="20">+ Add BOM item</button></td>
                                     </tr>
@@ -986,7 +1010,7 @@
                                     <tr>
                                         <td id="revision-number-display" class="text-center">{{ $revisionNumber }}</td>
                                         <td class="text-center"><span id="revision-date-display">{{ $revisionDate }}</span></td>
-                                        <td>{{ $fieldInput('revision.description', $revision['description'] ?? 'Issued for Design / Inquiry') }}</td>
+                                        <td>{{ $fieldInput('revision.description', $revision['description'] ?? ($preloadSource ? '' : 'Issued for Design / Inquiry')) }}</td>
                                         <td>{{ $fieldInput('revision.prepared_by', $revision['prepared_by'] ?? '') }}</td>
                                         <td>{{ $fieldInput('revision.checked_by', $revision['checked_by'] ?? '') }}</td>
                                         <td>{{ $fieldInput('revision.approved_by', $revision['approved_by'] ?? '') }}</td>
@@ -1063,6 +1087,45 @@
             const conditionPreviewFields = editorForm.querySelectorAll('[data-condition-preview]');
             const controlPerformancePreviewFields = editorForm.querySelectorAll('[data-performance-preview]');
             const repeatableGroupUpdates = new Map();
+            const removedBomRows = [];
+            const bomRemovalStatus = editorForm.querySelector('[data-bom-removal-status]');
+
+            function updateBomPresentation() {
+                const bomSection = editorForm.querySelector('.bom-section');
+                const catalogRows = [...bomSection.querySelectorAll('[data-bom-row]')];
+                const activeCatalogRows = catalogRows.filter((row) => !row.hidden);
+
+                activeCatalogRows.forEach((row, index) => {
+                    row.dataset.rowIndex = String(index);
+                    row.querySelectorAll('[name]').forEach((field) => {
+                        field.name = field.name
+                            .replace(/bom_materials\[\d+\]/, `bom_materials[${index}]`)
+                            .replace(/snapshot_edits\[bom\]\[\d+\]/, `snapshot_edits[bom][${index}]`);
+                    });
+                });
+
+                const canRemoveCatalogRow = activeCatalogRows.length > 1;
+                catalogRows.forEach((row) => {
+                    const removeButton = row.querySelector('[data-bom-remove]');
+                    removeButton.disabled = !canRemoveCatalogRow;
+                    removeButton.setAttribute('aria-disabled', String(removeButton.disabled));
+                });
+
+                let sequence = 1;
+                bomSection.querySelectorAll('[data-bom-row], [data-repeatable-row="additional_bom_items"]').forEach((row) => {
+                    if (row.hidden) {
+                        return;
+                    }
+
+                    const sequenceCell = row.querySelector('td');
+                    if (sequenceCell) {
+                        sequenceCell.textContent = String(sequence);
+                        sequence += 1;
+                    }
+                });
+
+                bomRemovalStatus.hidden = removedBomRows.length === 0;
+            }
 
             editorForm.querySelectorAll('[data-repeatable-add]').forEach((addButton) => {
                 const group = addButton.dataset.repeatableAdd;
@@ -1104,6 +1167,9 @@
                     nextIndex += 1;
                     container.insertBefore(row, addRow);
                     updateAddButton();
+                    if (group === 'additional_bom_items') {
+                        updateBomPresentation();
+                    }
                     row.querySelector('input, select, textarea')?.focus();
                 });
 
@@ -1112,6 +1178,39 @@
 
             editorForm.addEventListener('click', (event) => {
                 if (!(event.target instanceof Element)) {
+                    return;
+                }
+
+                const removeBomButton = event.target.closest('[data-bom-remove]');
+                if (removeBomButton) {
+                    const row = removeBomButton.closest('[data-bom-row]');
+                    if (!row || removeBomButton.disabled) {
+                        return;
+                    }
+
+                    row.hidden = true;
+                    row.querySelectorAll('[name]').forEach((field) => {
+                        field.disabled = true;
+                    });
+                    removedBomRows.push(row);
+                    updateBomPresentation();
+
+                    return;
+                }
+
+                const undoBomButton = event.target.closest('[data-bom-undo]');
+                if (undoBomButton) {
+                    const row = removedBomRows.pop();
+                    if (!row) {
+                        throw new Error('No removed catalog BOM row is available to restore.');
+                    }
+
+                    row.hidden = false;
+                    row.querySelectorAll('[name]').forEach((field) => {
+                        field.disabled = false;
+                    });
+                    updateBomPresentation();
+
                     return;
                 }
 
@@ -1130,7 +1229,12 @@
 
                 row.remove();
                 updateAddButton();
+                if (group === 'additional_bom_items') {
+                    updateBomPresentation();
+                }
             });
+
+            updateBomPresentation();
 
             function updateConditionPreview() {
                 conditionPreviewFields.forEach((previewField) => {

@@ -66,6 +66,30 @@ class DatasheetController extends Controller
         $dimension = $model->dimensions()->find($selection['dimension_id']);
         abort_unless($dimension, 404);
 
+        $preloadSource = GeneratedDatasheet::query()
+            ->where('valve_model_id', $model->id)
+            ->where('status', 'generated')
+            ->where('selected_specs->dimension->id', $dimension->getKey())
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->first(['document_number', 'revision', 'selected_specs']);
+        $preloadSnapshot = $preloadSource?->selected_specs ?? [];
+        $preloadedBomRows = [];
+        foreach ((array) ($preloadSnapshot['bom'] ?? []) as $preloadedBomRow) {
+            if (is_array($preloadedBomRow) && array_key_exists('part_number', $preloadedBomRow)) {
+                $preloadedBomRows[(string) $preloadedBomRow['part_number']] = $preloadedBomRow;
+            }
+        }
+
+        $editorSelection = $selection;
+        if ($preloadSource) {
+            $editorSelection = array_replace($selection, [
+                'client_name' => '',
+                'project_reference' => '',
+                'document_number' => '',
+            ]);
+        }
+
         $bomMaterials = [];
         $bomTemplates = $model->bomTemplates()
             ->with('standardMaterial')
@@ -82,8 +106,13 @@ class DatasheetController extends Controller
                 ->whereIn('id', $allowedMaterialIds)
                 ->orderBy('code')
                 ->get();
-            $material = $allowedMaterials->firstWhere('id', (int) $bomTemplate->standard_material_id)
+            $defaultMaterial = $allowedMaterials->firstWhere('id', (int) $bomTemplate->standard_material_id)
                 ?? $allowedMaterials->first();
+            $preloadedBomRow = $preloadedBomRows[(string) $bomTemplate->part_number] ?? [];
+            $preloadedMaterial = filled($preloadedBomRow['material_code'] ?? null)
+                ? $allowedMaterials->firstWhere('code', $preloadedBomRow['material_code'])
+                : null;
+            $material = $preloadedMaterial ?? $defaultMaterial;
 
             if (! $material) {
                 throw ValidationException::withMessages([
@@ -101,7 +130,7 @@ class DatasheetController extends Controller
         $defaultNotes = json_decode((string) ($company['default_notes'] ?? '[]'), true);
         $notes = implode("\n", array_filter((array) $defaultNotes, 'is_string'));
         $datasheetFields = [
-            'document_status' => 'Issued for Inquiry',
+            'document_status' => $preloadSource ? '' : 'Issued for Inquiry',
             'identification' => [],
             'process_conditions' => [
                 'flow_rate' => ['units' => 'm³/h'],
@@ -124,7 +153,7 @@ class DatasheetController extends Controller
             ],
             'quality_planning' => [],
             'revision' => [
-                'description' => 'Issued for Design / Inquiry',
+                'description' => $preloadSource ? '' : 'Issued for Design / Inquiry',
             ],
         ];
         $snapshot = $snapshotBuilder->build(
@@ -133,26 +162,34 @@ class DatasheetController extends Controller
             $bomMaterials,
             $company,
             [
-                ...$selection,
+                ...$editorSelection,
                 'bom_materials' => $bomMaterials,
-                'notes' => $notes,
+                'notes' => $preloadSource ? '' : $notes,
                 'datasheet_fields' => $datasheetFields,
             ],
         );
+
+        if ($preloadSource) {
+            $snapshot = $this->preloadEngineeringValues($snapshot, $preloadSnapshot);
+        }
 
         return view('tenant.datasheets.editor', [
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
             'draft' => $draft,
-            'selection' => $selection,
+            'selection' => $editorSelection,
             'snapshot' => $snapshot,
             'bomSelections' => $bomMaterials,
+            'preloadSource' => $preloadSource ? [
+                'document_number' => $preloadSource->document_number,
+                'revision' => $preloadSource->revision,
+            ] : null,
             'accessories' => DatasheetAccessory::cases(),
             'complianceOptions' => DatasheetCompliance::cases(),
             'fireSafeTestStandards' => FireSafeTestStandard::cases(),
             'valveCategories' => ValveCategory::cases(),
             'valveTypes' => ValveType::cases(),
-            'revisionDate' => now()->toDateString(),
+            'revisionDate' => $preloadSource ? '' : now()->toDateString(),
         ]);
     }
 
@@ -365,5 +402,99 @@ class DatasheetController extends Controller
         );
 
         return redirect()->route('tenant.datasheets.index')->with('status', 'PDF generation retry queued.');
+    }
+
+    private function preloadEngineeringValues(array $snapshot, array $sourceSnapshot): array
+    {
+        $editableFields = [
+            'model' => [
+                'name',
+                'valve_category',
+                'valve_type',
+                'design_standard',
+                'testing_standard',
+                'face_to_face_standard',
+                'end_connection_standard',
+                'flange_facing_finish',
+                'bonnet_cover_type',
+                'bore_port_configuration',
+                'flow_characteristic',
+                'seat_leakage_class',
+            ],
+            'dimension' => [
+                'size_inch',
+                'size_dn',
+                'pressure_class',
+                'end_connection',
+                'face_to_face_mm',
+                'end_to_end_mm',
+                'flange_od_mm',
+                'center_to_top_mm',
+                'weight_kg',
+            ],
+        ];
+
+        foreach ($editableFields as $section => $fields) {
+            $sourceValues = $sourceSnapshot[$section] ?? [];
+            if (! is_array($sourceValues)) {
+                continue;
+            }
+
+            $snapshot[$section] = array_replace(
+                $snapshot[$section],
+                array_intersect_key($sourceValues, array_flip($fields)),
+            );
+        }
+
+        $sourceBomRows = [];
+        foreach ((array) ($sourceSnapshot['bom'] ?? []) as $sourceBomRow) {
+            if (is_array($sourceBomRow) && array_key_exists('part_number', $sourceBomRow)) {
+                $sourceBomRows[(string) $sourceBomRow['part_number']] = $sourceBomRow;
+            }
+        }
+
+        foreach ($snapshot['bom'] as $index => $bomRow) {
+            $sourceBomRow = $sourceBomRows[(string) $bomRow['part_number']] ?? [];
+            $snapshot['bom'][$index] = array_replace(
+                $bomRow,
+                array_intersect_key($sourceBomRow, array_flip(['part_name', 'material_details'])),
+            );
+        }
+
+        $preloadableDatasheetFields = [
+            'process_conditions',
+            'mechanical',
+            'additional_process_conditions',
+            'additional_mechanical_specs',
+            'additional_bom_items',
+            'control_performance',
+            'additional_control_cases',
+            'actuation',
+            'additional_accessories',
+            'testing_compliance',
+            'additional_compliance',
+        ];
+        $sourceDatasheetFields = $sourceSnapshot['datasheet_fields'] ?? [];
+
+        if (is_array($sourceDatasheetFields)) {
+            $sourceIdentification = $sourceDatasheetFields['identification'] ?? [];
+            if (is_array($sourceIdentification)) {
+                $snapshot['datasheet_fields']['identification'] = array_replace(
+                    $snapshot['datasheet_fields']['identification'],
+                    array_intersect_key($sourceIdentification, array_flip(['service_fluid_name'])),
+                );
+            }
+
+            foreach ($preloadableDatasheetFields as $field) {
+                if (is_array($sourceDatasheetFields[$field] ?? null)) {
+                    $snapshot['datasheet_fields'][$field] = array_replace_recursive(
+                        $snapshot['datasheet_fields'][$field] ?? [],
+                        $sourceDatasheetFields[$field],
+                    );
+                }
+            }
+        }
+
+        return $snapshot;
     }
 }
