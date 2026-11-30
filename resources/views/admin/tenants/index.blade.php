@@ -79,8 +79,8 @@
         <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-700/60 sm:px-6">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h2 class="text-base font-medium text-slate-900 dark:text-white">All tenants</h2>
-                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Search and filter tenant records from the central database.</p>
+                    <h2 class="text-base font-medium text-slate-900 dark:text-white">{{ $isAdmin ? 'All tenants' : 'My tenants' }}</h2>
+                    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ $isAdmin ? 'Search and filter tenant records from the central database.' : 'Search and filter tenants you created.' }}</p>
                 </div>
                 <div class="flex items-center gap-3">
                     <label class="sr-only" for="tenantSearch">Search tenants</label>
@@ -97,7 +97,7 @@
                 <select id="tenantPlan" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <option value="">All plans</option>
                     @foreach ($plans as $plan)
-                        <option value="{{ $plan }}">{{ ucfirst($plan) }}</option>
+                        <option value="{{ $plan }}">{{ \App\Enums\TenantPlan::tryFrom($plan)?->label() ?? 'Legacy '.ucfirst($plan) }}</option>
                     @endforeach
                 </select>
                 <label class="sr-only" for="tenantStatus">Filter by status</label>

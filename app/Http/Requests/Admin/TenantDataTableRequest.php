@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\TenantPlan;
 use App\Models\Tenant;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -22,7 +23,7 @@ class TenantDataTableRequest extends FormRequest
             'search' => ['sometimes', 'array'],
             'search.value' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::in(Tenant::STATUSES)],
-            'plan' => ['nullable', Rule::in(Tenant::PLANS)],
+            'plan' => ['nullable', Rule::in([...TenantPlan::values(), ...Tenant::LEGACY_PLANS])],
             'order' => ['sometimes', 'array'],
             'order.0.column' => ['nullable', 'integer', Rule::in([0, 1, 2, 3])],
             'order.0.dir' => ['nullable', Rule::in(['asc', 'desc'])],

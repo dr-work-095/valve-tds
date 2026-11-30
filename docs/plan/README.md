@@ -21,6 +21,9 @@ into sequenced implementation work and verifiable exit criteria.
 - [Datasheet editor improvements](datasheet-editor-improvements.md) — catalog BOM row
   removal and latest matching datasheet preloads are implemented; the additional UX
   ideas remain future work.
+- [Super Admin users, Sales access, and tenant plan history](super-admin-users-and-tenant-plan-history.md) —
+  add Admin/Sales account management, Sales tenant operations, and auditable plan
+  price history as a follow-up to Phase 2.
 
 ## Cross-phase requirements
 

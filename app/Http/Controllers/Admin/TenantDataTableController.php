@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\TenantPlan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\TenantDataTableRequest;
+use App\Models\Admin;
 use App\Models\Tenant;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class TenantDataTableController extends Controller
 {
@@ -18,8 +22,13 @@ class TenantDataTableController extends Controller
 
     public function __invoke(TenantDataTableRequest $request): JsonResponse
     {
+        Gate::authorize('viewAny', Tenant::class);
+
         $validated = $request->validated();
-        $query = Tenant::on('central');
+        $admin = Auth::guard('admin')->user();
+        abort_unless($admin instanceof Admin, 403);
+
+        $query = Tenant::on('central')->visibleToAdmin($admin);
         $recordsTotal = (clone $query)->count();
         $search = trim((string) data_get($validated, 'search.value', ''));
 
@@ -61,7 +70,7 @@ class TenantDataTableController extends Controller
             'data' => $tenants->map(fn (Tenant $tenant): array => [
                 'id' => $tenant->tenant_uid,
                 'company_name' => $tenant->company_name,
-                'plan' => $tenant->plan,
+                'plan' => TenantPlan::tryFrom($tenant->plan)?->label() ?? 'Legacy '.ucfirst($tenant->plan),
                 'status' => $tenant->status,
                 'subscription_ends_at' => $tenant->subscription_ends_at?->format('M j, Y') ?? 'No end date',
                 'provisioning_status' => $tenant->provisioningStatus(),

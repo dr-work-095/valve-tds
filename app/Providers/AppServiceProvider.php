@@ -2,6 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\Admin;
+use App\Models\Tenant;
+use App\Policies\AdminPolicy;
+use App\Policies\TenantPolicy;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Gate::policy(Admin::class, AdminPolicy::class);
+        Gate::policy(Tenant::class, TenantPolicy::class);
     }
 }

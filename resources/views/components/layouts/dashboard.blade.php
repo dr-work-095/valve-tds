@@ -46,6 +46,16 @@
                             </svg>
                             <span class="nav-label">Tenants</span>
                         </a>
+                        @if ($user->isSuperAdmin())
+                            <a href="{{ route('admin.admin-users.index') }}"
+                                @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('admin.admin-users.*')])
+                                @if (request()->routeIs('admin.admin-users.*')) aria-current="page" @endif>
+                                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 11a3 3 0 1 0-2-5.2M18 14a5 5 0 0 1 3 4.6V20"/>
+                                </svg>
+                                <span class="nav-label">Admin users</span>
+                            </a>
+                        @endif
                     @else
                         @if ($user->role === 'admin')
                             <a href="{{ route('tenant.settings.edit') }}"
@@ -112,7 +122,7 @@
                 <div class="flex shrink-0 items-center gap-3">
                     <div class="hidden text-right sm:block">
                         <p class="text-sm font-medium text-slate-800 dark:text-slate-100">{{ $user->name }}</p>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">{{ $adminMode ? 'Super Admin' : ucfirst($user->role) }}</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">{{ $adminMode ? ($user->isSuperAdmin() ? 'Super Admin' : 'Sales') : ucfirst($user->role) }}</p>
                     </div>
                     <span class="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-700 ring-1 ring-blue-200" aria-hidden="true">
                         {{ collect(explode(' ', $user->name))->map(fn ($part) => mb_substr($part, 0, 1))->take(2)->join('') }}

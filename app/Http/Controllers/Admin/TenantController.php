@@ -2,16 +2,20 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\TenantPlan;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTenantRequest;
 use App\Http\Requests\Admin\UpdateTenantRequest;
+use App\Models\Admin;
 use App\Models\Tenant;
+use App\Support\TenantPlanHistoryManager;
 use App\Support\TenantPlanLimits;
 use App\Support\TenantProvisioningDispatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use LogicException;
 
@@ -19,31 +23,41 @@ class TenantController extends Controller
 {
     public function index(): View
     {
+        Gate::authorize('viewAny', Tenant::class);
+
         return view('admin.tenants.index', [
-            'plans' => Tenant::PLANS,
+            'plans' => [...TenantPlan::values(), ...Tenant::LEGACY_PLANS],
+            'isAdmin' => Auth::guard('admin')->user()->isSuperAdmin(),
         ]);
     }
 
     public function create(): View
     {
+        Gate::authorize('create', Tenant::class);
+
         return view('admin.tenants.create', [
-            'plans' => Tenant::PLANS,
+            'plans' => TenantPlan::cases(),
             'statuses' => ['trial', 'active', 'suspended'],
+            'isAdmin' => Auth::guard('admin')->user()->isSuperAdmin(),
         ]);
     }
 
     public function store(
         StoreTenantRequest $request,
         TenantPlanLimits $planLimits,
+        TenantPlanHistoryManager $planHistory,
         TenantProvisioningDispatcher $provisioningDispatcher,
     ): RedirectResponse {
         $validated = $request->validated();
+        $actor = Auth::guard('admin')->user();
+        abort_unless($actor instanceof Admin, 403);
 
-        $tenant = DB::connection('central')->transaction(function () use ($validated, $planLimits): Tenant {
+        $tenant = DB::connection('central')->transaction(function () use ($validated, $planLimits, $planHistory, $actor): Tenant {
             $tenant = Tenant::create([
                 'company_name' => $validated['company_name'],
                 'plan' => $validated['plan'],
-                'status' => $validated['status'],
+                'created_by_admin_id' => $actor->getKey(),
+                'status' => $validated['status'] ?? 'trial',
                 'subscription_ends_at' => $validated['subscription_ends_at'] ?? null,
                 'admin_notes' => $validated['admin_notes'] ?? null,
             ]);
@@ -64,6 +78,12 @@ class TenantController extends Controller
             $tenant->save();
 
             $planLimits->setLimits($tenant, $validated);
+            $planHistory->recordInitialAssignment(
+                $tenant,
+                TenantPlan::from($validated['plan']),
+                (string) $validated['price'],
+                $actor,
+            );
 
             $planLimits->assertCanAddActiveUser($tenant);
 
@@ -92,10 +112,17 @@ class TenantController extends Controller
 
     public function edit(Tenant $tenant): View
     {
+        Gate::authorize('view', $tenant);
+        $planHistories = $tenant->planHistories()->get();
+        $currentPlanHistory = $planHistories->first(fn ($history): bool => $history->effective_to === null);
+
         return view('admin.tenants.edit', [
             'tenant' => $tenant,
-            'plans' => Tenant::PLANS,
+            'plans' => TenantPlan::cases(),
             'statuses' => Tenant::STATUSES,
+            'planHistories' => $planHistories,
+            'currentPlanHistory' => $currentPlanHistory,
+            'isAdmin' => Auth::guard('admin')->user()->isSuperAdmin(),
         ]);
     }
 
@@ -107,7 +134,6 @@ class TenantController extends Controller
             $lockedTenant = Tenant::on('central')->whereKey($tenant->getKey())->lockForUpdate()->firstOrFail();
             $lockedTenant->fill(Arr::only($validated, [
                 'company_name',
-                'plan',
                 'status',
                 'subscription_ends_at',
             ]));
@@ -136,6 +162,8 @@ class TenantController extends Controller
         Tenant $tenant,
         TenantProvisioningDispatcher $provisioningDispatcher,
     ): RedirectResponse {
+        Gate::authorize('retryProvisioning', $tenant);
+
         $lockedTenant = DB::connection('central')->transaction(function () use ($tenant): ?Tenant {
             $lockedTenant = Tenant::on('central')->whereKey($tenant->getKey())->lockForUpdate()->firstOrFail();
 

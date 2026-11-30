@@ -10,14 +10,16 @@ class UpdateTenantRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $tenant = $this->route('tenant');
+
+        return $tenant instanceof Tenant
+            && ($this->user('admin')?->can('update', $tenant) ?? false);
     }
 
     public function rules(): array
     {
         return [
             'company_name' => ['required', 'string', 'max:255'],
-            'plan' => ['required', Rule::in(Tenant::PLANS)],
             'status' => ['required', Rule::in(Tenant::STATUSES)],
             'subscription_ends_at' => ['nullable', 'date'],
             'payment_note' => ['nullable', 'string', 'max:2000'],

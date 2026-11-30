@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\AdminRole;
 use Database\Factories\TenantFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
@@ -12,7 +15,7 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
 
 class Tenant extends BaseTenant implements TenantWithDatabase
 {
-    public const PLANS = ['starter', 'growth', 'pro'];
+    public const LEGACY_PLANS = ['starter', 'growth', 'pro'];
 
     public const STATUSES = ['trial', 'active', 'expired', 'suspended'];
 
@@ -24,8 +27,11 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     use HasFactory;
 
     protected $connection = 'central';
+
     protected $primaryKey = 'id';
+
     public $incrementing = true;
+
     protected $keyType = 'int';
 
     protected static function booted(): void
@@ -41,6 +47,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     {
         return [
             'id',
+            'created_by_admin_id',
             'tenant_uid',
             'company_name',
             'plan',
@@ -64,6 +71,25 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function users(): HasMany
     {
         return $this->hasMany(User::class, 'tenant_id', 'tenant_uid');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(Admin::class, 'created_by_admin_id')->withTrashed();
+    }
+
+    public function scopeVisibleToAdmin(Builder $query, Admin $admin): Builder
+    {
+        if ($admin->role === AdminRole::Sales) {
+            $query->where('created_by_admin_id', $admin->getKey());
+        }
+
+        return $query;
+    }
+
+    public function planHistories(): HasMany
+    {
+        return $this->hasMany(TenantPlanHistory::class)->orderByDesc('effective_from')->orderByDesc('id');
     }
 
     public function getTenantKeyName(): string

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Admin;
 use App\Models\Tenant;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -19,17 +20,20 @@ class DashboardController extends Controller
     public function admin(): View
     {
         $now = now();
+        $admin = Auth::guard('admin')->user();
+        abort_unless($admin instanceof Admin, 403);
+        $tenants = Tenant::on('central')->visibleToAdmin($admin);
 
         return view('dashboard.admin', [
-            'totalTenants' => Tenant::on('central')->count(),
-            'activeTenants' => Tenant::on('central')->where('status', 'active')->count(),
-            'expiringTenants' => Tenant::on('central')
+            'totalTenants' => (clone $tenants)->count(),
+            'activeTenants' => (clone $tenants)->where('status', 'active')->count(),
+            'expiringTenants' => (clone $tenants)
                 ->whereIn('status', ['active', 'trial'])
                 ->whereNotNull('subscription_ends_at')
                 ->whereBetween('subscription_ends_at', [$now, $now->copy()->addDays(7)])
                 ->count(),
-            'tenants' => Tenant::on('central')->latest()->limit(5)->get(),
-            'user' => Auth::guard('admin')->user(),
+            'tenants' => (clone $tenants)->latest()->limit(5)->get(),
+            'user' => $admin,
         ]);
     }
 }

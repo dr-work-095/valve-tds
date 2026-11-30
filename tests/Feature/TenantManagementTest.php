@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AdminRole;
+use App\Enums\TenantPlanHistoryAction;
 use App\Jobs\ProvisionTenantDatabase;
 use App\Models\Admin;
 use App\Models\Tenant;
+use App\Models\TenantPlanHistory;
 use App\Models\User;
 use App\Support\TenantPlanLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -86,7 +89,8 @@ class TenantManagementTest extends TestCase
         $this->get(route('admin.tenants.create'))
             ->assertOk()
             ->assertSee('Initial Company Admin')
-            ->assertSee('temporary_password');
+            ->assertSee('temporary_password')
+            ->assertSee('Monthly');
     }
 
     public function test_admin_can_create_tenant_and_company_admin_then_queue_provisioning(): void
@@ -96,7 +100,8 @@ class TenantManagementTest extends TestCase
 
         $response = $this->actingAs($admin, 'admin')->post(route('admin.tenants.store'), [
             'company_name' => 'North Plant',
-            'plan' => 'starter',
+            'plan' => 'monthly',
+            'price' => '750.00',
             'status' => 'trial',
             'subscription_ends_at' => '2027-01-15T12:00',
             'admin_notes' => 'Introduced by the engineering team.',
@@ -116,6 +121,15 @@ class TenantManagementTest extends TestCase
         $this->assertSame('admin', $user->role);
         $this->assertTrue(Hash::check('first-login-password', $user->password));
         $this->assertSame('pending', $tenant->provisioningStatus());
+        $this->assertSame($admin->getKey(), $tenant->created_by_admin_id);
+        $this->assertDatabaseHas('tenant_plan_histories', [
+            'tenant_id' => $tenant->getKey(),
+            'plan' => 'monthly',
+            'price' => '750.00',
+            'currency' => 'INR',
+            'action' => 'assigned',
+            'action_by_admin_id' => $admin->getKey(),
+        ]);
         Queue::assertPushed(ProvisionTenantDatabase::class, fn (ProvisionTenantDatabase $job): bool => $job->tenantId === $tenant->getKey());
     }
 
@@ -133,7 +147,7 @@ class TenantManagementTest extends TestCase
                 'admin_email' => 'not-an-email',
                 'temporary_password' => 'short',
             ])
-            ->assertSessionHasErrors(['company_name', 'plan', 'admin_name', 'admin_email', 'temporary_password']);
+            ->assertSessionHasErrors(['company_name', 'plan', 'price', 'admin_name', 'admin_email', 'temporary_password']);
 
         $this->assertDatabaseCount('tenants', 0);
         $this->assertDatabaseCount('users', 0);
@@ -189,18 +203,210 @@ class TenantManagementTest extends TestCase
 
         $this->actingAs($admin, 'admin')->put(route('admin.tenants.update', $tenant), [
             'company_name' => 'North Plant',
-            'plan' => 'growth',
+            'plan' => 'annual',
             'status' => 'active',
             'subscription_ends_at' => '2027-12-01T10:30',
             'payment_note' => 'Invoice INV-102 paid.',
         ])->assertRedirect(route('admin.tenants.edit', $tenant));
 
         $tenant->refresh();
-        $this->assertSame('growth', $tenant->plan);
+        $this->assertSame('starter', $tenant->plan);
         $this->assertSame('active', $tenant->status);
         $this->assertStringContainsString('Initial account created.', $tenant->admin_notes);
         $this->assertStringContainsString('2026-12-01 10:30:00', $tenant->admin_notes);
         $this->assertStringContainsString('Central Operator: Invoice INV-102 paid.', $tenant->admin_notes);
+    }
+
+    public function test_sales_can_create_a_tenant_with_an_initial_plan_history_and_queue_provisioning(): void
+    {
+        $sales = Admin::create([
+            'name' => 'Sales Operator',
+            'email' => 'sales-operator@example.test',
+            'password' => 'secure-password',
+            'role' => AdminRole::Sales,
+        ]);
+        Queue::fake([ProvisionTenantDatabase::class]);
+
+        $response = $this->actingAs($sales, 'admin')->post(route('admin.tenants.store'), [
+            'company_name' => 'South Plant',
+            'plan' => 'six_month',
+            'price' => '1234.50',
+            'admin_name' => 'Plant Administrator',
+            'admin_email' => 'south-admin@example.test',
+            'temporary_password' => 'first-login-password',
+        ]);
+
+        $tenant = Tenant::where('company_name', 'South Plant')->firstOrFail();
+        $history = $tenant->planHistories()->firstOrFail();
+
+        $response->assertRedirect(route('admin.tenants.edit', $tenant))
+            ->assertSessionHas('status');
+        $this->assertSame($sales->getKey(), $tenant->created_by_admin_id);
+        $this->assertSame('trial', $tenant->status);
+        $this->assertSame('six_month', $history->plan);
+        $this->assertSame('1234.50', $history->price);
+        $this->assertSame('INR', $history->currency);
+        $this->assertSame(TenantPlanHistoryAction::Assigned, $history->action);
+        $this->assertSame($sales->getKey(), $history->action_by_admin_id);
+        $this->assertSame($sales->name, $history->action_by_name);
+        Queue::assertPushed(ProvisionTenantDatabase::class, fn (ProvisionTenantDatabase $job): bool => $job->tenantId === $tenant->getKey());
+    }
+
+    public function test_sales_can_change_an_owned_tenant_plan_but_cannot_access_other_tenants_or_admin_controls(): void
+    {
+        $sales = Admin::create([
+            'name' => 'Sales Operator',
+            'email' => 'sales-operator@example.test',
+            'password' => 'secure-password',
+            'role' => AdminRole::Sales,
+        ]);
+        $otherSales = Admin::create([
+            'name' => 'Other Sales Operator',
+            'email' => 'other-sales@example.test',
+            'password' => 'secure-password',
+            'role' => AdminRole::Sales,
+        ]);
+        $ownedTenant = Tenant::create([
+            'company_name' => 'Owned Plant',
+            'created_by_admin_id' => $sales->getKey(),
+            'plan' => 'monthly',
+            'status' => 'trial',
+            'subscription_ends_at' => '2027-01-15 12:00:00',
+        ]);
+        $otherTenant = Tenant::create([
+            'company_name' => 'Other Plant',
+            'created_by_admin_id' => $otherSales->getKey(),
+            'plan' => 'monthly',
+            'status' => 'trial',
+        ]);
+        $currentHistory = TenantPlanHistory::create([
+            'tenant_id' => $ownedTenant->getKey(),
+            'plan' => 'monthly',
+            'price' => '500.00',
+            'currency' => 'INR',
+            'effective_from' => now()->subMonth(),
+            'action' => TenantPlanHistoryAction::Assigned,
+            'action_by_admin_id' => $sales->getKey(),
+            'action_by_name' => $sales->name,
+        ]);
+        $this->travelTo('2026-12-01 10:30:00');
+
+        $this->actingAs($sales, 'admin')
+            ->post(route('admin.tenants.plan-history.store', $ownedTenant), [
+                'plan' => 'annual',
+                'price' => '2500.00',
+            ])
+            ->assertRedirect(route('admin.tenants.edit', $ownedTenant))
+            ->assertSessionHas('status', 'Tenant plan updated.');
+
+        $ownedTenant->refresh();
+        $currentHistory->refresh();
+        $newHistory = $ownedTenant->planHistories()->firstOrFail();
+        $this->assertSame('annual', $ownedTenant->plan);
+        $this->assertSame('2027-01-15 12:00:00', $ownedTenant->subscription_ends_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-12-01 10:30:00', $currentHistory->effective_to->format('Y-m-d H:i:s'));
+        $this->assertSame('annual', $newHistory->plan);
+        $this->assertSame('2500.00', $newHistory->price);
+        $this->assertSame(TenantPlanHistoryAction::Changed, $newHistory->action);
+        $this->assertSame($sales->getKey(), $newHistory->action_by_admin_id);
+        $this->assertSame($sales->name, $newHistory->action_by_name);
+
+        $this->get(route('admin.tenants.edit', $ownedTenant))
+            ->assertOk()
+            ->assertSee('Plan history')
+            ->assertSee('Annual')
+            ->assertSee('2,500.00')
+            ->assertSee('Sales Operator');
+
+        $this->get(route('admin.tenants.edit', $otherTenant))->assertNotFound();
+        $this->post(route('admin.tenants.plan-history.store', $otherTenant), [
+            'plan' => 'annual',
+            'price' => '2500.00',
+        ])->assertNotFound();
+        $this->put(route('admin.tenants.update', $ownedTenant), [
+            'company_name' => 'Changed Plant',
+            'status' => 'active',
+        ])->assertForbidden();
+        $this->post(route('admin.tenants.provisioning.retry', $ownedTenant))->assertForbidden();
+
+        $this->getJson(route('admin.tenants.data'))
+            ->assertOk()
+            ->assertJsonPath('recordsTotal', 1)
+            ->assertJsonPath('data.0.id', $ownedTenant->tenant_uid);
+    }
+
+    public function test_repeating_the_current_plan_and_price_does_not_create_history(): void
+    {
+        $sales = Admin::create([
+            'name' => 'Sales Operator',
+            'email' => 'sales-operator@example.test',
+            'password' => 'secure-password',
+            'role' => AdminRole::Sales,
+        ]);
+        $tenant = Tenant::create([
+            'company_name' => 'Owned Plant',
+            'created_by_admin_id' => $sales->getKey(),
+            'plan' => 'monthly',
+            'status' => 'trial',
+        ]);
+        TenantPlanHistory::create([
+            'tenant_id' => $tenant->getKey(),
+            'plan' => 'monthly',
+            'price' => '500.00',
+            'currency' => 'INR',
+            'effective_from' => now()->subMonth(),
+            'action' => TenantPlanHistoryAction::Assigned,
+            'action_by_admin_id' => $sales->getKey(),
+            'action_by_name' => $sales->name,
+        ]);
+
+        $this->actingAs($sales, 'admin')
+            ->post(route('admin.tenants.plan-history.store', $tenant), [
+                'plan' => 'monthly',
+                'price' => '500.00',
+            ])
+            ->assertRedirect(route('admin.tenants.edit', $tenant))
+            ->assertSessionHas('status', 'The tenant already has this plan and price.');
+
+        $this->assertDatabaseCount('tenant_plan_histories', 1);
+        $this->assertSame('monthly', $tenant->fresh()->plan);
+    }
+
+    public function test_plan_change_rejects_a_negative_price_without_changing_the_tenant(): void
+    {
+        $sales = Admin::create([
+            'name' => 'Sales Operator',
+            'email' => 'sales-operator@example.test',
+            'password' => 'secure-password',
+            'role' => AdminRole::Sales,
+        ]);
+        $tenant = Tenant::create([
+            'company_name' => 'Owned Plant',
+            'created_by_admin_id' => $sales->getKey(),
+            'plan' => 'monthly',
+            'status' => 'trial',
+        ]);
+        TenantPlanHistory::create([
+            'tenant_id' => $tenant->getKey(),
+            'plan' => 'monthly',
+            'price' => '500.00',
+            'currency' => 'INR',
+            'effective_from' => now()->subMonth(),
+            'action' => TenantPlanHistoryAction::Assigned,
+            'action_by_admin_id' => $sales->getKey(),
+            'action_by_name' => $sales->name,
+        ]);
+
+        $this->actingAs($sales, 'admin')
+            ->from(route('admin.tenants.edit', $tenant))
+            ->post(route('admin.tenants.plan-history.store', $tenant), [
+                'plan' => 'annual',
+                'price' => '-1.00',
+            ])
+            ->assertSessionHasErrors('price');
+
+        $this->assertSame('monthly', $tenant->fresh()->plan);
+        $this->assertDatabaseCount('tenant_plan_histories', 1);
     }
 
     public function test_only_failed_provisioning_can_be_retried(): void
