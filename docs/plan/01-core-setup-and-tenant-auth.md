@@ -132,8 +132,6 @@ session/user-bound; tenant UIDs must never be accepted from arbitrary request in
 
 ### Still to complete in Phase 1
 
-- Super Admin tenant management UI and workflows: tenant list, create, edit,
-  renew, suspend, and subscription notes.
 - Tenant database provisioning, tenant migrations, initial tenant data/catalog
   seeding, and a provisioning job or equivalent workflow.
 - Automated scheduled expiry processing.

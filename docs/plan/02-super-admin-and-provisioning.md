@@ -29,8 +29,9 @@ and reliable asynchronous creation of each tenant's isolated database.
 
 ### 2. Tenant creation workflow
 
-1. Add a validated create form for company, plan, status, subscription end, notes,
-   and initial Company Admin credentials.
+1. Add a validated create form for the company, an active catalog plan, optional
+   notes, and initial Company Admin credentials. Subscription status and period
+   dates are derived from the selected plan rather than entered independently.
 2. Generate `tenant_uid` from the company name as
    `tenant_<lowercase-alphanumeric-company-name>`, add a numeric suffix when
    duplicate UIDs exist, and validate the result before using it as a tenancy or
@@ -56,30 +57,47 @@ and reliable asynchronous creation of each tenant's isolated database.
 7. On errors, persist a failed state, capture useful logs, and define cleanup/repair
    behavior that avoids deleting a database containing valid tenant data.
 
-### 4. Tenant edit, renew, suspend, and plan limits
+### 4. Tenant information, billing, metrics, and plan limits
 
-1. Add an edit/renew workflow to update plan, subscription end, active/suspended
-   status, and append offline payment references to admin notes.
-2. Preserve useful audit history for subscription changes using the repository's
+1. Keep Basic information separate from billing: show company identity, creator
+   and Sales owner, creation date, and provisioning state. Admins can update the
+   company name and retry failed provisioning; Sales users can view only their
+   owned tenants.
+2. Provide a Billing page for the current subscription, plan assignment/change,
+   manual renewal, and plan history. Admins can additionally update access
+   status, tenant-specific limits, and payment/account notes; Sales users can
+   assign or renew plans only for tenants they created.
+3. Provide a read-only Metrics page for central tenant-user counts and
+   tenant-database datasheet/catalog counts. Tenant-database metrics are
+   available only after provisioning is ready, and the tenant connection must
+   be released after each request.
+4. Preserve useful audit history for subscription changes using the repository's
    existing conventions; at minimum retain notes and timestamps.
-3. Store usage limits as per-tenant tenant-data values managed by Super Admin:
+5. Store usage limits as per-tenant tenant-data values managed by Super Admin:
    - active users, active valve models, and monthly generated datasheets.
    - A blank limit means unlimited; plan names no longer determine limits by hardcoded
      code.
    - Enforce the effective per-tenant limit at the operation that consumes the resource.
-4. Return a clear limit-reached response and ensure failed operations do not partially
+6. Return a clear limit-reached response and ensure failed operations do not partially
    create records.
+
+The tenant detail pages follow the Valve-model CRUD visual pattern: underline
+section tabs and divider-separated content without decorative card panels.
+Basic information uses the page title `Tenant Information / {tenant_uid}` and
+keeps the UID out of the body while retaining the company name as its heading.
 
 ## Acceptance criteria
 
-- Only active Super Admin accounts can access admin routes.
+- Only active Admin or Sales accounts can access the Admin portal; Admin-only
+  actions remain restricted, and Sales access is limited to owned tenants.
 - Admin routes remain on the central connection.
 - Dashboard counts reflect central tenant records and the seven-day window correctly.
 - Server-side tenant listing supports safe search, filters, and pagination.
 - Tenant creation records the tenant and initial admin, then provisions its isolated
   database and directories.
 - Provisioning is idempotent or safely retryable, and its failure is visible.
-- Renew/suspend operations update tenant state consumed by Phase 1 gating.
+- Plan assignment, manual renewal, Admin access-status changes, and expiry
+  handling follow the saved subscription state consumed by Phase 1 gating.
 - Usage limits are enforced server-side and are covered at limit and over-limit
   boundaries.
 - Tests cover central transaction behavior, provisioning success/failure, idempotent
@@ -88,7 +106,8 @@ and reliable asynchronous creation of each tenant's isolated database.
 ## Exit deliverables
 
 - Minimal Super Admin dashboard and tenant DataTable.
-- Tenant create/edit/renew/suspend workflows.
+- Tenant listing and creation, plus separate Basic information, Billing, and
+  Metrics pages for tenant administration.
 - Provisioning job, tenant migrations/seeders, and private storage layout.
 - Automated tests for lifecycle and quota boundaries.
 
@@ -108,11 +127,18 @@ The Phase 2 admin portal and provisioning workflow are implemented so far:
 - The admin dashboard links to a central-connection tenant list with server-side
   search, plan/status filters, pagination, and allowlisted sorting.
 - Active Super Admin middleware protects dashboard and tenant-management routes.
-- Tenant creation validates company/subscription details and initial Company Admin
-  credentials, then persists both central records in one transaction before it
-  dispatches provisioning.
-- Tenant editing updates subscription state and appends timestamped payment notes.
-  Failed database provisioning can be retried from the tenant page.
+- Tenant creation validates the company, active catalog plan, optional notes,
+  and initial Company Admin credentials, then records the subscription snapshot
+  and central user in a transaction before dispatching provisioning.
+- Tenant administration is split into Basic information, Billing, and read-only
+  Metrics pages. Basic information includes the Sales owner and provisioning
+  status; Billing handles plan changes, manual renewals, history, Admin-only
+  access status, limit overrides, and timestamped notes. Metrics report central
+  user counts and tenant-database usage after provisioning is ready.
+- Tenant detail navigation uses underline tabs and divider-separated sections
+  in the Valve-model CRUD style. The Basic information page title includes the
+  tenant UID (`Tenant Information / {tenant_uid}`), which is not repeated in
+  the body.
 - Provisioning creates the tenant database, runs tenant migrations, idempotently
   seeds one company-settings row and 30 standard materials, creates private
   directories, and records ready/failed status with logs.
@@ -140,8 +166,9 @@ verification.
 
 ### QA checklist
 
-- Confirm inactive admins are redirected to the Super Admin login and active admins
-  can list, create, edit, and retry tenant provisioning.
+- Confirm inactive Admin and Sales accounts are redirected to the Admin login.
+  Verify Admin and Sales tenant access follows their respective permissions,
+  and that Admins can manage all tenants.
 - Create tenants on each supported plan; verify a canonical `tenant_uid` and database
   name, the central Company Admin membership, and a hashed temporary password.
 - Verify required-field and duplicate-email validation does not leave partial
@@ -153,8 +180,12 @@ verification.
   again and confirm it does not duplicate seed data.
 - Force a provisioning failure, confirm the failed state and operator-visible
   message, then retry after correcting the cause.
-- Renew and suspend tenants; confirm subscription end dates, timestamped payment
-  notes, and Phase 1 tenant-access gating behave as expected.
+- Assign and change plans, renew subscriptions, and update access status from
+  Billing. Confirm period dates, timestamped payment notes, and Phase 1
+  tenant-access gating behave as expected.
+- Verify Basic information shows the Sales owner and uses
+  `Tenant Information / {tenant_uid}` as its page title without repeating the
+  UID in the body. Verify Metrics counts and the unprovisioned-state message.
 - Set tenant limits explicitly in Super Admin and verify active-user, active-model,
   and monthly-PDF boundaries. Confirm zero/blank values behave as configured
   (zero blocks creation; blank means unlimited).

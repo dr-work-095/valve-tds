@@ -16,14 +16,15 @@ into sequenced implementation work and verifiable exit criteria.
 | 6 | [PDF generation and priority queues](06-pdf-generation-and-queues.md) | Datasheets render asynchronously and can be securely downloaded or retried. |
 | 7 | [Production VPS deployment and operations](07-production-deployment.md) | The application is deployed with workers, scheduler, and backups. |
 
-## Proposed follow-up work
+## Related plans and follow-up work
 
 - [Datasheet editor improvements](datasheet-editor-improvements.md) — catalog BOM row
   removal and latest matching datasheet preloads are implemented; the additional UX
   ideas remain future work.
 - [Super Admin users, Sales access, and tenant plan history](super-admin-users-and-tenant-plan-history.md) —
-  add Admin/Sales account management, Sales tenant operations, and auditable plan
-  price history as a follow-up to Phase 2.
+  documents the implemented Admin/Sales account management, Sales tenant
+  operations, auditable plan history, and separate tenant Basic information,
+  Billing, and Metrics pages.
 
 ## Cross-phase requirements
 

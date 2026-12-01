@@ -99,6 +99,16 @@ The pages use separate route actions and controllers for billing and metrics.
 Metrics access always ends the tenant database context after querying so the
 central Admin portal continues using the central database.
 
+### Page title and layout
+
+The shared tenant navigation uses the same underline-tab pattern as the
+Valve-model CRUD sections. Tenant information, billing, and metrics use
+divider-separated sections, simple form fields, and tables rather than
+decorative card panels; retain boxed styling only for alerts where it improves
+visibility. The Basic information page title is
+`Tenant Information / {tenant_uid}`. The company name remains the body heading,
+and the tenant UID is not repeated in the page body.
+
 ## Legacy data
 
 The migration keeps the existing plan-history ledger and copies available prices,

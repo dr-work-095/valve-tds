@@ -194,7 +194,8 @@ Pre-seeded automatically during `ProvisionTenantDatabase` with ~25–30 standard
   * **Plan Catalog:** Admins configure one price, one interval, Trial status, limits, active state, and sort order per plan.
   * **Tenants Management Screen** powered by **DataTables** (`Company Name`, `Current Plan`, `Status`, `Period Ends`, `Actions`); Sales sees only tenants they created.
   * **Create Tenant Form:** Inputs for `company_name`, an active catalog `plan_id`, and initial Company Admin credentials (`admin_name`, `admin_email`, `temporary_password`). Admin-only notes and limit overrides remain available.
-  * **Subscription Screen:** Assign/change a catalog plan, manually renew it, view immutable plan/renewal history, and let Admins manage access status and tenant-specific limit overrides.
+  * **Tenant Detail Pages:** Separate Basic information, Billing, and read-only Metrics sections. Basic information shows company identity, Sales ownership, and provisioning state; Billing handles plan assignment/change, manual renewal, history, and Admin-only access status, notes, and limit overrides; Metrics shows tenant-user, datasheet, and catalog counts.
+  * **Tenant UI Consistency:** Use underline section tabs and divider-separated content styled after Valve-model CRUD. Avoid decorative card panels except for alerts that need emphasis. The Basic information page title is `Tenant Information / {tenant_uid}`; keep the company name as its body heading and do not repeat the UID in the body.
   * **Subscription Expiry:** Block access automatically when the saved period ends; no automatic trial conversion or billing.
   * **Automated Provisioning Job (`ProvisionTenantDatabase`):** Triggered automatically when a tenant is created.
 * **Logic Conditions:**
