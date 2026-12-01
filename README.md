@@ -26,6 +26,12 @@ php artisan admin:create
 No initial credentials are stored in the repository. Tenant users sign in at
 `/login`; Super Admins sign in at `/admin/login`.
 
+For production, follow the detailed
+[production deployment and operations runbook](docs/plan/07-production-deployment.md),
+which includes first-time setup, every-deployment commands, MySQL tenant
+provisioning, Redis/database queues, Supervisor, Chrome/PDF rendering,
+backups, monitoring, and rollback.
+
 Central tenants use an auto-increment numeric `tenants.id` primary key. A separate
 unique `tenants.tenant_uid` is generated from the company name, for example
 `tenant_northplant`, using lowercase alphanumeric characters and a numeric suffix
