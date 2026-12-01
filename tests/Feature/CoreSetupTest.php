@@ -90,7 +90,7 @@ class CoreSetupTest extends TestCase
 
         $response->assertOk()
             ->assertSee('North Plant')
-            ->assertSee('Your tenant workspace is connected');
+            ->assertSee('Tenant database verified for this request');
         $this->assertFalse(tenancy()->initialized);
         $this->assertSame('central', DB::getDefaultConnection());
         $this->assertSame('tds_'.$tenant->tenant_uid, $tenant->database()->getName());

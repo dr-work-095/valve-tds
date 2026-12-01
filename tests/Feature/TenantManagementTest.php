@@ -401,6 +401,14 @@ class TenantManagementTest extends TestCase
             'company_name' => 'Changed Plant',
             'status' => 'active',
         ])->assertForbidden();
+        $this->put(route('admin.tenants.billing.update', $ownedTenant), [
+            'status' => 'suspended',
+            'payment_note' => 'Unauthorized billing change.',
+        ])->assertForbidden();
+        $this->assertSame(
+            TenantSubscriptionStatus::Active,
+            $ownedTenant->subscription()->firstOrFail()->status,
+        );
         $this->post(route('admin.tenants.provisioning.retry', $ownedTenant))->assertForbidden();
 
         $this->getJson(route('admin.tenants.data'))
