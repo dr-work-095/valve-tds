@@ -15,8 +15,10 @@ use App\Models\User;
 use App\Support\TenantPlanLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -24,6 +26,24 @@ use Tests\TestCase;
 class TenantManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * @var list<string>
+     */
+    private array $tenantDatabaseFiles = [];
+
+    protected function tearDown(): void
+    {
+        DB::purge('tenant');
+
+        foreach ($this->tenantDatabaseFiles as $path) {
+            if (file_exists($path)) {
+                unlink($path);
+            }
+        }
+
+        parent::tearDown();
+    }
 
     public function test_tenant_has_an_auto_increment_id_and_company_based_tenant_uid(): void
     {
@@ -195,7 +215,7 @@ class TenantManagementTest extends TestCase
         $this->assertDatabaseCount('tenants', 0);
     }
 
-    public function test_tenant_update_appends_a_timestamped_admin_note(): void
+    public function test_admin_can_update_billing_status_and_append_a_timestamped_note(): void
     {
         $admin = $this->createAdmin();
         $this->travelTo('2026-12-01 10:30:00');
@@ -206,18 +226,60 @@ class TenantManagementTest extends TestCase
         ], $admin, [
             'status' => TenantSubscriptionStatus::Active,
         ]);
+        app(TenantPlanLimits::class)->setLimits($tenant, [
+            'active_users_limit' => 7,
+            'active_valve_models_limit' => null,
+            'monthly_pdfs_limit' => null,
+        ]);
 
-        $this->actingAs($admin, 'admin')->put(route('admin.tenants.update', $tenant), [
-            'company_name' => 'North Plant',
+        $this->actingAs($admin, 'admin')->put(route('admin.tenants.billing.update', $tenant), [
             'status' => 'suspended',
             'payment_note' => 'Invoice INV-102 paid.',
-        ])->assertRedirect(route('admin.tenants.edit', $tenant));
+        ])->assertRedirect(route('admin.tenants.billing.show', $tenant));
 
         $tenant->refresh();
         $this->assertSame(TenantSubscriptionStatus::Suspended, $tenant->subscription()->firstOrFail()->status);
         $this->assertStringContainsString('Initial account created.', $tenant->admin_notes);
         $this->assertStringContainsString('2026-12-01 10:30:00', $tenant->admin_notes);
         $this->assertStringContainsString('Central Operator: Invoice INV-102 paid.', $tenant->admin_notes);
+        $this->assertSame(7, app(TenantPlanLimits::class)->override($tenant, 'active_users'));
+    }
+
+    public function test_basic_information_page_shows_ownership_and_only_updates_company_details(): void
+    {
+        $admin = $this->createAdmin();
+        $sales = Admin::create([
+            'name' => 'Sales Operator',
+            'email' => 'sales-operator@example.test',
+            'password' => 'secure-password',
+            'role' => AdminRole::Sales,
+        ]);
+        $plan = $this->createPlan('Monthly');
+        $tenant = $this->createTenantWithSubscription('North Plant', $plan, [
+            'created_by_admin_id' => $sales->getKey(),
+            'admin_notes' => 'Billing note must remain unchanged.',
+        ], $sales, [
+            'status' => TenantSubscriptionStatus::Active,
+        ]);
+
+        $this->actingAs($admin, 'admin')->get(route('admin.tenants.edit', $tenant))
+            ->assertOk()
+            ->assertSee('Company details')
+            ->assertSee('Sales Operator')
+            ->assertSee('sales-operator@example.test')
+            ->assertDontSee('Plan and renewal history')
+            ->assertDontSee('Append payment or account note');
+
+        $this->put(route('admin.tenants.update', $tenant), [
+            'company_name' => 'North Plant Updated',
+            'status' => 'suspended',
+            'payment_note' => 'This is not a billing update.',
+        ])->assertRedirect(route('admin.tenants.edit', $tenant));
+
+        $tenant->refresh();
+        $this->assertSame('North Plant Updated', $tenant->company_name);
+        $this->assertSame(TenantSubscriptionStatus::Active, $tenant->subscription()->firstOrFail()->status);
+        $this->assertSame('Billing note must remain unchanged.', $tenant->admin_notes);
     }
 
     public function test_sales_can_create_a_tenant_with_an_initial_plan_history_and_queue_provisioning(): void
@@ -297,10 +359,10 @@ class TenantManagementTest extends TestCase
         $currentHistory = $ownedTenant->planHistories()->whereNull('effective_to')->firstOrFail();
 
         $this->actingAs($sales, 'admin')
-            ->post(route('admin.tenants.subscription.store', $ownedTenant), [
+            ->post(route('admin.tenants.billing.plan', $ownedTenant), [
                 'plan_id' => $annualPlan->getKey(),
             ])
-            ->assertRedirect(route('admin.tenants.edit', $ownedTenant))
+            ->assertRedirect(route('admin.tenants.billing.show', $ownedTenant))
             ->assertSessionHas('status', 'Tenant plan and subscription period updated.');
 
         $ownedTenant->refresh();
@@ -316,15 +378,21 @@ class TenantManagementTest extends TestCase
         $this->assertSame($sales->getKey(), $newHistory->action_by_admin_id);
         $this->assertSame($sales->name, $newHistory->action_by_name);
 
-        $this->get(route('admin.tenants.edit', $ownedTenant))
+        $this->get(route('admin.tenants.billing.show', $ownedTenant))
             ->assertOk()
             ->assertSee('Plan and renewal history')
             ->assertSee('Annual')
             ->assertSee('2,500.00')
             ->assertSee('Sales Operator');
 
+        $this->get(route('admin.tenants.edit', $ownedTenant))
+            ->assertOk()
+            ->assertSee('Basic information')
+            ->assertSee('Sales Operator')
+            ->assertDontSee('name="company_name"', false);
+
         $this->get(route('admin.tenants.edit', $otherTenant))->assertNotFound();
-        $this->post(route('admin.tenants.subscription.store', $otherTenant), [
+        $this->post(route('admin.tenants.billing.plan', $otherTenant), [
             'plan_id' => $annualPlan->getKey(),
         ])->assertNotFound();
         $this->put(route('admin.tenants.update', $ownedTenant), [
@@ -356,10 +424,10 @@ class TenantManagementTest extends TestCase
         ], $sales);
 
         $this->actingAs($sales, 'admin')
-            ->post(route('admin.tenants.subscription.store', $tenant), [
+            ->post(route('admin.tenants.billing.plan', $tenant), [
                 'plan_id' => $monthlyPlan->getKey(),
             ])
-            ->assertRedirect(route('admin.tenants.edit', $tenant))
+            ->assertRedirect(route('admin.tenants.billing.show', $tenant))
             ->assertSessionHas('status', 'The tenant already has this plan and current terms.');
 
         $this->assertDatabaseCount('tenant_plan_histories', 1);
@@ -388,11 +456,11 @@ class TenantManagementTest extends TestCase
         ], $sales);
 
         $this->actingAs($sales, 'admin')
-            ->post(route('admin.tenants.subscription.store', $tenant), [
+            ->post(route('admin.tenants.billing.plan', $tenant), [
                 'plan_id' => $annualPlan->getKey(),
                 'price' => '-1.00',
             ])
-            ->assertRedirect(route('admin.tenants.edit', $tenant));
+            ->assertRedirect(route('admin.tenants.billing.show', $tenant));
 
         $this->assertSame('2500.00', $tenant->subscription()->firstOrFail()->price);
         $this->assertDatabaseHas('tenant_plan_histories', [
@@ -415,8 +483,8 @@ class TenantManagementTest extends TestCase
 
         $this->travelTo('2026-12-15 10:30:00');
         $this->actingAs($admin, 'admin')
-            ->post(route('admin.tenants.subscription.renew', $tenant))
-            ->assertRedirect(route('admin.tenants.edit', $tenant))
+            ->post(route('admin.tenants.billing.renew', $tenant))
+            ->assertRedirect(route('admin.tenants.billing.show', $tenant))
             ->assertSessionHas('status', 'Tenant subscription renewed.');
 
         $subscription = $tenant->subscription()->firstOrFail();
@@ -443,8 +511,8 @@ class TenantManagementTest extends TestCase
 
         $this->travelTo('2027-01-05 09:00:00');
         $this->actingAs($admin, 'admin')
-            ->post(route('admin.tenants.subscription.renew', $tenant))
-            ->assertRedirect(route('admin.tenants.edit', $tenant))
+            ->post(route('admin.tenants.billing.renew', $tenant))
+            ->assertRedirect(route('admin.tenants.billing.show', $tenant))
             ->assertSessionHas('status', 'Tenant subscription renewed.');
 
         $subscription = $tenant->subscription()->firstOrFail();
@@ -495,7 +563,7 @@ class TenantManagementTest extends TestCase
         Queue::assertPushed(ProvisionTenantDatabase::class, fn (ProvisionTenantDatabase $job): bool => $job->tenantId === $tenant->getKey());
     }
 
-    public function test_tenant_edit_view_escapes_company_names_and_admin_notes(): void
+    public function test_billing_view_escapes_company_names_and_admin_notes(): void
     {
         $admin = $this->createAdmin();
         $tenant = Tenant::create([
@@ -503,12 +571,170 @@ class TenantManagementTest extends TestCase
             'admin_notes' => '<img src=x onerror=alert(1)>',
         ]);
 
-        $this->actingAs($admin, 'admin')->get(route('admin.tenants.edit', $tenant))
+        $this->actingAs($admin, 'admin')->get(route('admin.tenants.billing.show', $tenant))
             ->assertOk()
             ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
             ->assertSee('&lt;img src=x onerror=alert(1)&gt;', false)
             ->assertDontSee('<script>alert(1)</script>', false)
             ->assertDontSee('<img src=x onerror=alert(1)>', false);
+    }
+
+    public function test_sales_can_view_owned_tenant_user_metrics_before_provisioning(): void
+    {
+        $sales = Admin::create([
+            'name' => 'Sales Operator',
+            'email' => 'sales-operator@example.test',
+            'password' => 'secure-password',
+            'role' => AdminRole::Sales,
+        ]);
+        $otherSales = Admin::create([
+            'name' => 'Other Sales Operator',
+            'email' => 'other-sales@example.test',
+            'password' => 'secure-password',
+            'role' => AdminRole::Sales,
+        ]);
+        $tenant = Tenant::create([
+            'company_name' => 'Owned Plant',
+            'created_by_admin_id' => $sales->getKey(),
+        ]);
+        $tenant->setInternal('provisioning_status', 'pending');
+        $tenant->save();
+        $tenant->users()->createMany([
+            ['name' => 'Active User', 'email' => 'active@example.test', 'password' => 'secure-password', 'is_active' => true],
+            ['name' => 'Inactive User', 'email' => 'inactive@example.test', 'password' => 'secure-password', 'is_active' => false],
+        ]);
+        $otherTenant = Tenant::create([
+            'company_name' => 'Other Plant',
+            'created_by_admin_id' => $otherSales->getKey(),
+        ]);
+
+        $this->actingAs($sales, 'admin')->get(route('admin.tenants.metrics', $tenant))
+            ->assertOk()
+            ->assertSeeInOrder(['Total users', '2', 'Active users', '1', 'Inactive users', '1'])
+            ->assertSee('Tenant database provisioning is pending.')
+            ->assertDontSee('Stored versions');
+
+        $this->get(route('admin.tenants.metrics', $otherTenant))->assertNotFound();
+        $this->assertFalse(tenancy()->initialized);
+        $this->assertSame('central', DB::getDefaultConnection());
+    }
+
+    public function test_admin_metrics_report_tenant_database_counts_and_reset_tenancy(): void
+    {
+        $this->travelTo('2026-12-15 12:00:00');
+        $admin = $this->createAdmin();
+        $tenant = Tenant::create([
+            'company_name' => 'North Plant',
+        ]);
+        $this->tenantDatabaseFiles[] = database_path($tenant->database()->getName());
+        Storage::fake('tenant_private');
+
+        (new ProvisionTenantDatabase($tenant->getKey()))->handle();
+
+        tenancy()->initialize($tenant->fresh());
+        try {
+            $tenantDatabase = DB::connection('tenant');
+            $now = now();
+            $activeModelId = $tenantDatabase->table('valve_models')->insertGetId([
+                'name' => 'Metrics Active Globe',
+                'valve_type' => 'Globe',
+                'design_standard' => 'API 600',
+                'testing_standard' => 'API 598',
+                'is_active' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $tenantDatabase->table('valve_models')->insert([
+                'name' => 'Metrics Inactive Globe',
+                'valve_type' => 'Globe',
+                'design_standard' => 'API 600',
+                'testing_standard' => 'API 598',
+                'is_active' => false,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            $activeMaterialId = $tenantDatabase->table('materials')->insertGetId([
+                'code' => 'METRICS-ACTIVE',
+                'name' => 'Metrics active material',
+                'category' => 'Body/Bonnet',
+                'is_active' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $tenantDatabase->table('materials')->insert([
+                'code' => 'METRICS-INACTIVE',
+                'name' => 'Metrics inactive material',
+                'category' => 'Body/Bonnet',
+                'is_active' => false,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $materialsTotal = $tenantDatabase->table('materials')->count();
+            $activeMaterialsTotal = $tenantDatabase->table('materials')->where('is_active', true)->count();
+
+            $tenantDatabase->table('valve_dimensions')->insert([
+                'valve_model_id' => $activeModelId,
+                'size_inch' => '2',
+                'pressure_class' => '150',
+                'end_connection' => 'RF',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            $tenantDatabase->table('valve_bom_templates')->insert([
+                'valve_model_id' => $activeModelId,
+                'part_number' => 1,
+                'part_name' => 'Body',
+                'standard_material_id' => $activeMaterialId,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            $originalDatasheetId = $tenantDatabase->table('generated_datasheets')->insertGetId([
+                'created_by_user_id' => 1,
+                'valve_model_id' => $activeModelId,
+                'document_number' => 'METRICS-001',
+                'revision' => 'Rev 0',
+                'client_name' => 'Metrics Client',
+                'selected_specs' => '{}',
+                'status' => 'generated',
+                'created_at' => $now->copy()->subMonthNoOverflow(),
+                'updated_at' => $now,
+            ]);
+            $tenantDatabase->table('generated_datasheets')->insert([
+                'created_by_user_id' => 1,
+                'valve_model_id' => $activeModelId,
+                'document_number' => 'METRICS-001',
+                'revision' => 'Rev 1',
+                'parent_datasheet_id' => $originalDatasheetId,
+                'client_name' => 'Metrics Client',
+                'selected_specs' => '{}',
+                'status' => 'queued',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        } finally {
+            tenancy()->end();
+        }
+
+        $this->actingAs($admin, 'admin')->get(route('admin.tenants.metrics', $tenant))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Documents', '1',
+                'Stored versions', '2',
+                'Created this month', '1',
+                'Valve models', '2',
+                'Active valve models', '1',
+                'Materials', (string) $materialsTotal,
+                'Active materials', (string) $activeMaterialsTotal,
+                'Dimensions', '1',
+                'BOM entries', '1',
+            ])
+            ->assertSee('generated')
+            ->assertSee('queued');
+
+        $this->assertFalse(tenancy()->initialized);
+        $this->assertSame('central', DB::getDefaultConnection());
     }
 
     public function test_tenant_limit_override_rejects_an_additional_active_user_at_its_limit(): void

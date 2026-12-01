@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\TenantDataTableController;
+use App\Http\Controllers\Admin\TenantMetricsController;
 use App\Http\Controllers\Admin\TenantSubscriptionController;
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\DashboardController;
@@ -48,10 +49,16 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->except(['show'])
             ->middleware('can:viewAny,App\\Models\\Plan');
         Route::get('/tenants/data', TenantDataTableController::class)->name('tenants.data');
-        Route::post('/tenants/{tenant}/subscription', [TenantSubscriptionController::class, 'store'])
-            ->name('tenants.subscription.store');
-        Route::post('/tenants/{tenant}/subscription/renew', [TenantSubscriptionController::class, 'renew'])
-            ->name('tenants.subscription.renew');
+        Route::get('/tenants/{tenant}/billing', [TenantSubscriptionController::class, 'show'])
+            ->name('tenants.billing.show');
+        Route::put('/tenants/{tenant}/billing', [TenantSubscriptionController::class, 'update'])
+            ->name('tenants.billing.update');
+        Route::post('/tenants/{tenant}/billing/plan', [TenantSubscriptionController::class, 'store'])
+            ->name('tenants.billing.plan');
+        Route::post('/tenants/{tenant}/billing/renew', [TenantSubscriptionController::class, 'renew'])
+            ->name('tenants.billing.renew');
+        Route::get('/tenants/{tenant}/metrics', TenantMetricsController::class)
+            ->name('tenants.metrics');
         Route::post('/tenants/{tenant}/provisioning-retry', [TenantController::class, 'retryProvisioning'])
             ->name('tenants.provisioning.retry');
         Route::resource('tenants', TenantController::class)->except(['show', 'destroy']);

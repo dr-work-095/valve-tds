@@ -78,6 +78,27 @@ the subscription's saved plan limits.
 - There is no payment gateway, invoice, tax, proration, or automatic billing
   integration in this scope.
 
+## Tenant management sections
+
+Tenant administration is separated into focused pages:
+
+- **Basic information** displays the tenant identity, creator/Sales owner,
+  creation date, and database provisioning state. Admins can update the company
+  name and retry failed provisioning here; Sales users can view only their own
+  tenants.
+- **Billing** shows the current subscription and plan history, and provides
+  plan assignment and manual renewal. Admins can also update billing notes,
+  tenant-specific limit overrides, and subscription access status. Sales users
+  can assign or renew plans only for tenants they created.
+- **Metrics** is read-only and reports central tenant-user counts plus
+  tenant-database datasheet and catalog counts. Tenant-database metrics remain
+  unavailable until provisioning is ready; Sales users can view metrics only
+  for their own tenants.
+
+The pages use separate route actions and controllers for billing and metrics.
+Metrics access always ends the tenant database context after querying so the
+central Admin portal continues using the central database.
+
 ## Legacy data
 
 The migration keeps the existing plan-history ledger and copies available prices,
