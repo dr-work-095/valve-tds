@@ -1,5 +1,5 @@
 <x-layouts.dashboard :page-title="'Tenant Information / '.$tenant->tenant_uid" :admin-mode="true" :tenant="null" :user="auth('admin')->user()">
-    <div class="p-4 sm:p-6 lg:p-8">
+    <div class="p-4">
         @include('admin.tenants.partials.navigation', ['activeSection' => 'info'])
 
         @if (session('status'))
@@ -19,7 +19,7 @@
             <h1 class="mt-3 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{{ $tenant->company_name }}</h1>
         </div>
 
-        <div class="max-w-4xl divide-y divide-slate-200 dark:divide-slate-700">
+        <div class="max-w-4xl">
             <section class="pb-6">
                 <h2 class="text-base font-semibold text-slate-900 dark:text-white">Company details</h2>
                 @if ($isAdmin)
@@ -34,7 +34,7 @@
                     </form>
                 @else
                     <dl class="mt-4 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
-                        <div class="border-b border-slate-100 py-2 dark:border-slate-700">
+                        <div class=" py-2 dark:border-slate-700">
                             <dt class="text-slate-500 dark:text-slate-400">Company name</dt>
                             <dd class="font-medium text-slate-900 dark:text-white">{{ $tenant->company_name }}</dd>
                         </div>

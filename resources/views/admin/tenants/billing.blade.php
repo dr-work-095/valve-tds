@@ -1,5 +1,5 @@
 <x-layouts.dashboard :page-title="'Tenant billing'" :admin-mode="true" :tenant="null" :user="auth('admin')->user()">
-    <div class="p-4 sm:p-6 lg:p-8">
+    <div class="p-4">
         @include('admin.tenants.partials.navigation', ['activeSection' => 'billing'])
 
         @if (session('status'))

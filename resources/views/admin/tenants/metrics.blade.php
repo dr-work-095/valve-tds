@@ -1,5 +1,5 @@
 <x-layouts.dashboard :page-title="'Tenant metrics'" :admin-mode="true" :tenant="null" :user="auth('admin')->user()">
-    <div class="p-4 sm:p-6 lg:p-8">
+    <div class="p-4">
         @include('admin.tenants.partials.navigation', ['activeSection' => 'metrics'])
 
         <div class="mb-6">
@@ -7,7 +7,7 @@
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ $tenant->company_name }} · <span class="font-mono">{{ $tenant->tenant_uid }}</span></p>
         </div>
 
-        <section aria-labelledby="user-metrics-heading" class="max-w-5xl border-b border-slate-200 pb-6 dark:border-slate-700">
+        <section aria-labelledby="user-metrics-heading" class="max-w-5xl  pb-6 dark:border-slate-700">
             <h2 id="user-metrics-heading" class="text-base font-semibold text-slate-900 dark:text-white">Users</h2>
             <dl class="mt-2 grid gap-x-8 sm:grid-cols-3">
                 @foreach ([
@@ -28,7 +28,7 @@
                 {{ $metricsUnavailableMessage }}
             </p>
         @else
-            <section aria-labelledby="datasheet-metrics-heading" class="max-w-5xl border-b border-slate-200 py-6 dark:border-slate-700">
+            <section aria-labelledby="datasheet-metrics-heading" class="max-w-5xl  py-6 dark:border-slate-700">
                 <h2 id="datasheet-metrics-heading" class="text-base font-semibold text-slate-900 dark:text-white">Datasheets</h2>
                 <dl class="mt-2 grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
                     @foreach ([
