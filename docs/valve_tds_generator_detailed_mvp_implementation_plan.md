@@ -28,8 +28,10 @@ Stores SaaS Super Admins, tenant profiles, manual subscription states, and centr
 | `name` | `VARCHAR(255)`, NOT NULL | Super Admin full name |
 | `email` | `VARCHAR(255)`, UNIQUE, NOT NULL | Login email for `/admin/login` |
 | `password` | `VARCHAR(255)`, NOT NULL | Hashed password |
+| `role` | `ENUM('admin', 'sales')`, DEFAULT `'admin'` | Central portal role; separate from tenant-user roles |
 | `is_active` | `BOOLEAN`, DEFAULT `true` | Allows disabling an operator account without deletion |
 | `remember_token` | `VARCHAR(100)`, NULLABLE | Session persistence |
+| `deleted_at` | `TIMESTAMP`, NULLABLE | Soft deletion preserves audit attribution |
 | `created_at`, `updated_at` | `TIMESTAMP` | Audit timestamps |
 
 #### Table: `tenants` (Registered Valve Companies)
@@ -38,12 +40,30 @@ Stores SaaS Super Admins, tenant profiles, manual subscription states, and centr
 | `id` | `BIGINT UNSIGNED`, PK, Auto-Increment | Internal numeric tenant identifier |
 | `tenant_uid` | `VARCHAR(64)`, UNIQUE, NOT NULL | Tenant business/tenancy key (e.g., `tenant_northplant`) |
 | `company_name` | `VARCHAR(255)`, NOT NULL | Registered valve company name |
-| `plan` | `ENUM('starter', 'growth', 'pro')`, DEFAULT `'starter'` | Active subscription tier |
-| `status` | `ENUM('trial', 'active', 'expired', 'suspended')`, DEFAULT `'trial'` | Current account access state |
-| `subscription_ends_at` | `TIMESTAMP`, NULLABLE | Cutoff date/time for active subscription |
+| `created_by_admin_id` | `BIGINT UNSIGNED`, NULLABLE, FK -> `admins.id` | Admin or Sales account that created the tenant |
 | `admin_notes` | `TEXT`, NULLABLE | Offline payment reference (UTR/NEFT/GST Invoice #) |
 | `data` | `JSON`, NULLABLE | Internal `stancl/tenancy` metadata (e.g., `tenancy_db_name`) |
 | `created_at`, `updated_at` | `TIMESTAMP` | Audit timestamps |
+
+#### Table: `plans` (Central Plan Catalog)
+Each plan has one INR price and one interval. The catalog is managed manually by
+an Admin; Trial is a separate zero-priced, day-based plan.
+
+| Columns | Purpose |
+| :--- | :--- |
+| `code`, `name`, `description` | Stable plan code and display details |
+| `amount`, `currency` | Single catalog price; currency is INR |
+| `interval_unit`, `interval_count` | Plan duration in days, weeks, months, or years |
+| `is_trial`, `is_active`, `sort_order` | Trial semantics, assignment availability, display order |
+| `active_users_limit`, `active_valve_models_limit`, `monthly_pdfs_limit` | Plan usage limits; null means unlimited |
+
+#### Tables: `tenant_subscriptions` and `tenant_plan_histories`
+`tenant_subscriptions` contains one current subscription per tenant and snapshots
+the selected plan's price, interval, and limits, along with status, period dates,
+and action attribution. `tenant_plan_histories` is the append-only assignment and
+renewal ledger; it stores plan/price snapshots, effective and service-period
+dates, action, and actor attribution. The legacy `tenants.plan`, `tenants.status`,
+and `tenants.subscription_ends_at` columns are migrated and removed.
 
 #### Table: `users` (Tenant Users — Web Guard)
 | Column | Type & Constraints | Purpose |
@@ -161,29 +181,28 @@ Pre-seeded automatically during `ProvisionTenantDatabase` with ~25–30 standard
 * **Logic Conditions:**
   * **Guard Isolation:** Requests to `/admin/*` must never initialize a tenant database connection; they operate exclusively on `tds_central`.
   * **Tenant Resolution:** When a `web` user authenticates, the middleware reads `auth()->user()->tenant_id`, resolves `tenants.tenant_uid`, and initializes that tenant. It never accepts a tenant UID from a request parameter. If `tenant_id` is missing or `users.is_active == false`, force logout and redirect to login.
-  * **Subscription Gatekeeper:** Before calling `tenancy()->initialize($tenant)`, check the central `tenants` record:
-    * If `status` is `'suspended'` or `'expired'`, block access and show a *"Subscription Inactive — Contact Administrator"* screen.
-    * If `subscription_ends_at` is in the past (`now() > subscription_ends_at`), automatically update `status` to `'expired'` and block access.
+  * **Subscription Gatekeeper:** Before calling `tenancy()->initialize($tenant)`, check the central `tenant_subscriptions` record:
+    * If status is `suspended` or `expired`, block access and show a *"Subscription Inactive — Contact Administrator"* screen.
+    * If an active or Trial subscription's `period_ends_at` has elapsed, mark it expired and block access.
 
 ---
 
 ### Sub-Phase 1.2: Super Admin Portal (Minimal Required Scope)
 * **Scope Restriction:** Keep strictly to essential tenant and manual subscription management. No revenue charts, no automated payment gateways, and no complex SaaS analytics.
 * **Deliverables:**
-  * Super Admin Login (`/admin/login`) & Minimal Dashboard (Total Tenants, Active Tenants, Expiring in 7 Days count).
-  * **Tenants Management Screen** powered by **DataTables** (`Company Name`, `Plan`, `Status`, `Subscription Ends At`, `Actions`).
-  * **Create Tenant Modal/Form:** Inputs for `company_name`, `plan`, `status`, `subscription_ends_at`, `admin_notes`, plus initial Company Admin credentials (`admin_name`, `admin_email`, `temporary_password`).
-  * **Edit / Renew Tenant Screen:** Update `plan`, extend `subscription_ends_at`, toggle `status` (`active` / `suspended`), and append offline payment notes.
+  * Admin and Sales portal accounts with an enum role; Admin-only account management and plan-catalog CRUD.
+  * **Plan Catalog:** Admins configure one price, one interval, Trial status, limits, active state, and sort order per plan.
+  * **Tenants Management Screen** powered by **DataTables** (`Company Name`, `Current Plan`, `Status`, `Period Ends`, `Actions`); Sales sees only tenants they created.
+  * **Create Tenant Form:** Inputs for `company_name`, an active catalog `plan_id`, and initial Company Admin credentials (`admin_name`, `admin_email`, `temporary_password`). Admin-only notes and limit overrides remain available.
+  * **Subscription Screen:** Assign/change a catalog plan, manually renew it, view immutable plan/renewal history, and let Admins manage access status and tenant-specific limit overrides.
+  * **Subscription Expiry:** Block access automatically when the saved period ends; no automatic trial conversion or billing.
   * **Automated Provisioning Job (`ProvisionTenantDatabase`):** Triggered automatically when a tenant is created.
 * **Logic Conditions:**
   * **Database Provisioning Sequence:**
-    1. Create `tenants` record in `tds_central`.
-    2. Create initial `users` record (`role = 'admin'`) in `tds_central`.
-    3. Generate a unique `tenant_uid` from the company name using lowercase alphanumeric characters, for example `tenant_northplant`; duplicate names receive a numeric suffix. Dispatch `ProvisionTenantDatabase` to create MySQL database `tds_{tenant_uid}`, run tenant migrations, seed `company_settings` (`id = 1`), **pre-seed the tenant's `materials` catalog** with standard ASTM/ASME/PTFE grades, and create private directory `storage/app/tenants/{tenant_uid}/{logos,schematics,datasheets}`.
-  * **Plan Limits Enforcement (Checked during Tenant Usage):**
-    * `starter`: Max **2** active users, Max **5** active valve models, Max **100** PDFs/month.
-    * `growth`: Max **8** active users, **Unlimited** valve models, **Unlimited** PDFs.
-    * `pro`: Max **20** active users, **Unlimited** valve models, **Unlimited** PDFs.
+    1. In one central transaction, create the `tenants` record (with a generated unique `tenant_uid`), initial `tenant_subscriptions` snapshot, plan-history entry, and Company Admin `users` record (`role = 'admin'`).
+    2. After commit, dispatch `ProvisionTenantDatabase` to create MySQL database `tds_{tenant_uid}`, run tenant migrations, seed `company_settings` (`id = 1`), **pre-seed the tenant's `materials` catalog** with standard ASTM/ASME/PTFE grades, and create private directory `storage/app/tenants/{tenant_uid}/{logos,schematics,datasheets}`.
+  * **Manual Subscription Lifecycle:** Assignment/change starts immediately and snapshots catalog terms. Early renewal carries unused time forward; renewal after expiry starts on the renewal date. Expired and suspended subscriptions are blocked before tenant initialization.
+  * **Plan Limits Enforcement:** Use the assigned subscription's saved limits, with explicit tenant-specific overrides taking precedence. A catalog edit does not silently alter existing subscription limits.
 
 ---
 
@@ -198,7 +217,7 @@ Pre-seeded automatically during `ProvisionTenantDatabase` with ~25–30 standard
   * **Role Restriction:** Users with `role = 'sales'` attempting to access `/settings`, `/materials`, `/valve-models`, or `/team` receive a `403 Forbidden` response.
   * **Media Isolation Check:** When serving an image via the media controller, verify `auth()->check()` and resolve the file strictly from the currently initialized `tenant('id')` folder so one tenant cannot guess another tenant's file path.
   * **Material Deletion Protection:** Prevent deleting a material from `materials` if it is referenced by any active `valve_bom_templates` row (allow setting `is_active = false` instead).
-  * **Plan Quota Check:** Block creating a new Valve Model if `plan == 'starter'` and `ValveModel::where('is_active', true)->count() >= 5`.
+  * **Plan Quota Check:** Block creating a new Valve Model when the assigned subscription's saved `active_valve_models_limit` has been reached. A tenant-specific override takes precedence; a null limit means unlimited.
 
 ---
 
@@ -223,7 +242,7 @@ Pre-seeded automatically during `ProvisionTenantDatabase` with ~25–30 standard
     4. Salesperson picks material overrides per BOM part from pre-approved options (or searchable material autocomplete) and edits project notes.
   * **Create Revision Action:** Clones any existing datasheet into `Rev N+1`.
 * **Logic Conditions:**
-  * **Monthly PDF Quota Check:** If `plan == 'starter'`, count `generated_datasheets` created in the current calendar month; if `>= 100`, block creation and prompt upgrade.
+  * **Monthly PDF Quota Check:** Enforce the assigned subscription's saved `monthly_pdfs_limit` for the current calendar month, with a tenant-specific override taking precedence.
   * **Immutable JSON Snapshot Freeze:** On form submission, resolve all material IDs into their exact text strings (`code` + `name`) and compile all active `company_settings`, `valve_models` metadata, matched `valve_dimensions` row, selected BOM materials, and notes into `selected_specs` JSON. Subsequent edits to master catalog tables (`materials`, `valve_models`, `valve_dimensions`) must never alter existing `generated_datasheets`.
   * **Revision Increment Logic:** When cloning a datasheet (`parent_datasheet_id`), query the highest `revision` number for that `document_number` and increment by `1` (`Rev 0` -> `Rev 1` -> `Rev 2`). Keep all prior revisions locked and downloadable.
 

@@ -9,9 +9,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'tenant_id',
+    'tenant_subscription_id',
+    'plan_id',
     'plan',
+    'plan_name',
     'price',
     'currency',
+    'interval_unit',
+    'interval_count',
+    'period_starts_at',
+    'period_ends_at',
     'effective_from',
     'effective_to',
     'action',
@@ -26,6 +33,9 @@ class TenantPlanHistory extends Model
     {
         return [
             'price' => 'decimal:2',
+            'interval_count' => 'integer',
+            'period_starts_at' => 'immutable_datetime',
+            'period_ends_at' => 'immutable_datetime',
             'effective_from' => 'immutable_datetime',
             'effective_to' => 'immutable_datetime',
             'action' => TenantPlanHistoryAction::class,
@@ -35,6 +45,16 @@ class TenantPlanHistory extends Model
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
+    }
+
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
+    public function subscription(): BelongsTo
+    {
+        return $this->belongsTo(TenantSubscription::class, 'tenant_subscription_id');
     }
 
     public function actionBy(): BelongsTo

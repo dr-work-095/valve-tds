@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TenantSubscriptionStatus;
 use App\Models\Admin;
 use App\Models\Tenant;
 use Illuminate\Support\Facades\Auth;
@@ -12,7 +13,10 @@ class DashboardController extends Controller
     public function tenant(): View
     {
         $user = Auth::guard('web')->user();
-        $tenant = Tenant::on('central')->where('tenant_uid', $user->tenant_id)->firstOrFail();
+        $tenant = Tenant::on('central')
+            ->with('subscription')
+            ->where('tenant_uid', $user->tenant_id)
+            ->firstOrFail();
 
         return view('dashboard.tenant', compact('tenant', 'user'));
     }
@@ -26,13 +30,18 @@ class DashboardController extends Controller
 
         return view('dashboard.admin', [
             'totalTenants' => (clone $tenants)->count(),
-            'activeTenants' => (clone $tenants)->where('status', 'active')->count(),
+            'activeTenants' => (clone $tenants)->whereHas('subscription', fn ($query) => $query
+                ->where('status', TenantSubscriptionStatus::Active->value))->count(),
             'expiringTenants' => (clone $tenants)
-                ->whereIn('status', ['active', 'trial'])
-                ->whereNotNull('subscription_ends_at')
-                ->whereBetween('subscription_ends_at', [$now, $now->copy()->addDays(7)])
+                ->whereHas('subscription', fn ($query) => $query
+                    ->whereIn('status', [
+                        TenantSubscriptionStatus::Active->value,
+                        TenantSubscriptionStatus::Trialing->value,
+                    ])
+                    ->whereNotNull('period_ends_at')
+                    ->whereBetween('period_ends_at', [$now, $now->copy()->addDays(7)]))
                 ->count(),
-            'tenants' => (clone $tenants)->latest()->limit(5)->get(),
+            'tenants' => (clone $tenants)->with('subscription')->latest()->limit(5)->get(),
             'user' => $admin,
         ]);
     }

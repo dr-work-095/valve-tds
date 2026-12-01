@@ -41,8 +41,6 @@ class TenantPolicyTest extends TestCase
         $tenant = Tenant::create([
             'company_name' => 'Owned Plant',
             'created_by_admin_id' => $sales->getKey(),
-            'plan' => 'monthly',
-            'status' => 'trial',
         ]);
         $otherTenant = $this->createTenant('Other Plant');
 
@@ -60,8 +58,6 @@ class TenantPolicyTest extends TestCase
     {
         return Tenant::create([
             'company_name' => $companyName,
-            'plan' => 'starter',
-            'status' => 'trial',
         ]);
     }
 }

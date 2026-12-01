@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\TenantSubscriptionStatus;
 use App\Models\Admin;
+use App\Models\Plan;
 use App\Models\Tenant;
+use App\Models\TenantSubscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -55,7 +58,7 @@ class CoreSetupTest extends TestCase
         $this->assertNotEmpty($user->tenant_id);
         $this->assertMatchesRegularExpression('/\Atenant_[a-z0-9]+\z/', $user->tenant_id);
         $this->assertSame($user->tenant_id, $user->tenant->tenant_uid);
-        $this->assertSame('trial', $user->tenant->status);
+        $this->assertSame(TenantSubscriptionStatus::Active, $user->tenant->subscription->status);
     }
 
     public function test_numeric_tenant_primary_key_is_not_used_as_tenant_membership(): void
@@ -96,21 +99,21 @@ class CoreSetupTest extends TestCase
     public function test_overdue_subscription_is_marked_expired_and_blocked(): void
     {
         [$tenant, $user] = $this->createTenantAndUser([
-            'subscription_ends_at' => now()->subMinute(),
+            'period_ends_at' => now()->subMinute(),
         ]);
 
         $response = $this->actingAs($user, 'web')->get('/dashboard');
 
         $response->assertForbidden()->assertSee('Subscription inactive');
-        $this->assertSame('expired', $tenant->fresh()->status);
+        $this->assertSame(TenantSubscriptionStatus::Expired, $tenant->subscription()->firstOrFail()->status);
         $this->assertFalse(tenancy()->initialized);
     }
 
     public function test_null_subscription_end_date_does_not_expire_an_active_tenant(): void
     {
         [, $user] = $this->createTenantAndUser([
-            'status' => 'trial',
-            'subscription_ends_at' => null,
+            'status' => TenantSubscriptionStatus::Trialing,
+            'period_ends_at' => null,
         ]);
 
         $this->actingAs($user, 'web')->get('/dashboard')->assertOk();
@@ -119,7 +122,7 @@ class CoreSetupTest extends TestCase
 
     public function test_suspended_tenant_is_blocked_before_tenant_initialization(): void
     {
-        [, $user] = $this->createTenantAndUser(['status' => 'suspended']);
+        [, $user] = $this->createTenantAndUser(['status' => TenantSubscriptionStatus::Suspended]);
 
         $this->actingAs($user, 'web')->get('/dashboard')
             ->assertForbidden()
@@ -218,16 +221,40 @@ class CoreSetupTest extends TestCase
     }
 
     /**
-     * @param  array<string, mixed>  $tenantAttributes
+     * @param  array<string, mixed>  $subscriptionAttributes
      * @return array{Tenant, User}
      */
-    private function createTenantAndUser(array $tenantAttributes = []): array
+    private function createTenantAndUser(array $subscriptionAttributes = []): array
     {
-        $tenant = Tenant::create(array_merge([
+        $tenant = Tenant::create([
             'company_name' => 'North Plant',
-            'plan' => 'starter',
-            'status' => 'active',
-        ], $tenantAttributes));
+        ]);
+        $plan = Plan::create([
+            'code' => 'core-plan-'.$tenant->getKey(),
+            'name' => 'Core Plan',
+            'amount' => '100.00',
+            'currency' => 'INR',
+            'interval_unit' => 'month',
+            'interval_count' => 1,
+            'is_active' => true,
+        ]);
+        $startsAt = now();
+        TenantSubscription::create(array_merge([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'plan_code' => $plan->code,
+            'plan_name' => $plan->name,
+            'price' => $plan->amount,
+            'currency' => $plan->currency,
+            'interval_unit' => $plan->interval_unit,
+            'interval_count' => $plan->interval_count,
+            'is_trial' => false,
+            'status' => TenantSubscriptionStatus::Active,
+            'started_at' => $startsAt,
+            'period_starts_at' => $startsAt,
+            'period_ends_at' => $startsAt->copy()->addMonthNoOverflow(),
+            'action_by_name' => 'Test fixture',
+        ], $subscriptionAttributes));
 
         $databasePath = database_path($tenant->database()->getName());
         $this->tenantDatabaseFiles[] = $databasePath;

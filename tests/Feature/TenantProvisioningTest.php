@@ -91,20 +91,13 @@ class TenantProvisioningTest extends TestCase
             ->toThrow(ValidationException::class, 'allows a maximum of 100 monthly_pdfs');
     }
 
-    public function test_growth_and_pro_plans_allow_unlimited_models_and_pdfs(): void
+    public function test_unoverridden_plan_limits_remain_unlimited(): void
     {
-        $tenant = $this->createTenant(['plan' => 'growth']);
+        $tenant = $this->createTenant();
         $limits = app(TenantPlanLimits::class);
 
         $limits->assertWithinLimit($tenant, 'active_valve_models', 1000);
         $limits->assertWithinLimit($tenant, 'monthly_pdfs', 1000);
-
-        $tenant->plan = 'pro';
-        $tenant->save();
-        $limits->assertWithinLimit($tenant, 'active_valve_models', 1000);
-        $limits->assertWithinLimit($tenant, 'monthly_pdfs', 1000);
-
-        $this->assertSame('pro', $tenant->fresh()->plan);
     }
 
     /**
@@ -114,8 +107,6 @@ class TenantProvisioningTest extends TestCase
     {
         return Tenant::create(array_merge([
             'company_name' => 'North Plant',
-            'plan' => 'starter',
-            'status' => 'trial',
         ], $attributes));
     }
 }

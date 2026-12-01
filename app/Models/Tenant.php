@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDatabase;
@@ -15,10 +16,6 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
 
 class Tenant extends BaseTenant implements TenantWithDatabase
 {
-    public const LEGACY_PLANS = ['starter', 'growth', 'pro'];
-
-    public const STATUSES = ['trial', 'active', 'expired', 'suspended'];
-
     public const PROVISIONING_STATUSES = ['pending', 'provisioning', 'ready', 'failed'];
 
     use HasDatabase;
@@ -50,9 +47,6 @@ class Tenant extends BaseTenant implements TenantWithDatabase
             'created_by_admin_id',
             'tenant_uid',
             'company_name',
-            'plan',
-            'status',
-            'subscription_ends_at',
             'admin_notes',
             'created_at',
             'updated_at',
@@ -63,7 +57,6 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     protected function casts(): array
     {
         return [
-            'subscription_ends_at' => 'datetime',
             'data' => 'array',
         ];
     }
@@ -90,6 +83,11 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     public function planHistories(): HasMany
     {
         return $this->hasMany(TenantPlanHistory::class)->orderByDesc('effective_from')->orderByDesc('id');
+    }
+
+    public function subscription(): HasOne
+    {
+        return $this->hasOne(TenantSubscription::class);
     }
 
     public function getTenantKeyName(): string

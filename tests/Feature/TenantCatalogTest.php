@@ -417,8 +417,6 @@ class TenantCatalogTest extends TestCase
     public function test_starter_tenant_cannot_create_a_sixth_active_valve_model(): void
     {
         [$tenant, $admin] = $this->createTenantUser('admin');
-        $tenant->plan = 'starter';
-        $tenant->save();
         app(TenantPlanLimits::class)->setLimits($tenant, [
             'active_users_limit' => null,
             'active_valve_models_limit' => 5,
@@ -777,10 +775,8 @@ class TenantCatalogTest extends TestCase
 
     private function createTenantUser(string $role): array
     {
-        $tenant = Tenant::create([
+        $tenant = Tenant::factory()->create([
             'company_name' => 'North Plant',
-            'plan' => 'starter',
-            'status' => 'active',
         ]);
         $user = User::create([
             'tenant_id' => $tenant->tenant_uid,

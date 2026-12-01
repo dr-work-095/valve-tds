@@ -20,6 +20,7 @@
         @csrf
         <section>
             <h2 class="text-base font-semibold text-slate-900">Company and plan</h2>
+            <p class="mt-1 text-sm text-slate-500">The catalog price and duration set the subscription period. Trial plans start in trial status; other plans start active.</p>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 <div class="sm:col-span-2">
                     <label for="company_name" class="mb-1 block text-sm font-medium text-slate-700">Company name</label>
@@ -28,36 +29,21 @@
                     @error('company_name') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label for="plan" class="mb-1 block text-sm font-medium text-slate-700">Plan</label>
-                    <select id="plan" name="plan" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <label for="plan_id" class="mb-1 block text-sm font-medium text-slate-700">Plan</label>
+                    <select id="plan_id" name="plan_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                         <option value="">Select a plan</option>
                         @foreach ($plans as $plan)
-                            <option value="{{ $plan->value }}" @selected(old('plan') === $plan->value)>{{ $plan->label() }}</option>
+                            <option value="{{ $plan->id }}" @selected((string) old('plan_id') === (string) $plan->id)>
+                                {{ $plan->name }} · {{ $plan->currency }} {{ number_format((float) $plan->amount, 2) }} · {{ $plan->intervalLabel() }}{{ $plan->is_trial ? ' · Trial' : '' }}
+                            </option>
                         @endforeach
                     </select>
-                    @error('plan') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                    @error('plan_id') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
                 </div>
-                <div>
-                    <label for="price" class="mb-1 block text-sm font-medium text-slate-700">Price (INR)</label>
-                    <input id="price" name="price" type="number" step="0.01" min="0" value="{{ old('price') }}" required
-                        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                    @error('price') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
-                </div>
+                @if ($plans->isEmpty())
+                    <p class="text-sm text-amber-800 sm:col-span-2">No active plans are configured. Ask an Admin to create or activate a plan before creating a tenant.</p>
+                @endif
                 @if ($isAdmin)
-                <div>
-                    <label for="status" class="mb-1 block text-sm font-medium text-slate-700">Subscription status</label>
-                    <select id="status" name="status" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                        @foreach ($statuses as $status)
-                            <option value="{{ $status }}" @selected(old('status', 'trial') === $status)>{{ ucfirst($status) }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label for="subscription_ends_at" class="mb-1 block text-sm font-medium text-slate-700">Subscription ends</label>
-                    <input id="subscription_ends_at" name="subscription_ends_at" type="datetime-local"
-                        value="{{ old('subscription_ends_at') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-                    @error('subscription_ends_at') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
-                </div>
                 <div>
                     <label for="active_users_limit" class="mb-1 block text-sm font-medium text-slate-700">Active user limit</label>
                     <input id="active_users_limit" name="active_users_limit" type="number" min="0" value="{{ old('active_users_limit') }}" placeholder="Unlimited" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
@@ -107,7 +93,7 @@
 
         <div class="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
             <a href="{{ route('admin.tenants.index') }}" class="rounded-lg border border-slate-300 px-4 py-2.5 text-center text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</a>
-            <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Create tenant</button>
+            <button type="submit" @disabled($plans->isEmpty()) class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">Create tenant</button>
         </div>
     </form>
     </div>

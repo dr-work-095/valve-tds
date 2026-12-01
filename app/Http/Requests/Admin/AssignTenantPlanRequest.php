@@ -2,12 +2,11 @@
 
 namespace App\Http\Requests\Admin;
 
-use App\Enums\TenantPlan;
 use App\Models\Admin;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class ChangeTenantPlanRequest extends FormRequest
+class AssignTenantPlanRequest extends FormRequest
 {
     public function authorize(): bool
     {
@@ -17,8 +16,11 @@ class ChangeTenantPlanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'plan' => ['required', Rule::in(TenantPlan::values())],
-            'price' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999999.99'],
+            'plan_id' => [
+                'required',
+                'integer',
+                Rule::exists('central.plans', 'id')->where(fn ($query) => $query->where('is_active', true)),
+            ],
         ];
     }
 }

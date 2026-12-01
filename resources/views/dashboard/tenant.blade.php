@@ -14,9 +14,13 @@
         </article>
         <article class="rounded-lg border border-slate-200 bg-white p-4">
             <p class="text-sm font-medium text-slate-500">Plan</p>
-            <p class="mt-2 text-xl font-semibold capitalize tracking-tight text-slate-900">{{ $tenant->plan }}</p>
+            <p class="mt-2 text-xl font-semibold tracking-tight text-slate-900">{{ $tenant->subscription?->plan_name ?? 'No plan assigned' }}</p>
             <p class="mt-1 text-xs text-slate-500">
-                {{ $tenant->subscription_ends_at ? 'Until '.$tenant->subscription_ends_at->format('M j, Y') : 'No scheduled end date' }}
+                @if ($tenant->subscription?->period_ends_at)
+                    Until {{ $tenant->subscription->period_ends_at->format('M j, Y') }}
+                @else
+                    No scheduled end date
+                @endif
             </p>
         </article>
         <article class="rounded-lg border border-slate-200 bg-white p-4">

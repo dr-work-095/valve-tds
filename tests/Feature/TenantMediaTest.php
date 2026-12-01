@@ -68,10 +68,8 @@ class TenantMediaTest extends TestCase
 
     private function createTenantUser(): array
     {
-        $tenant = Tenant::create([
+        $tenant = Tenant::factory()->create([
             'company_name' => 'North Plant',
-            'plan' => 'starter',
-            'status' => 'active',
         ]);
         $user = User::create([
             'tenant_id' => $tenant->tenant_uid,

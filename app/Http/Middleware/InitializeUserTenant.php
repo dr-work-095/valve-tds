@@ -3,7 +3,9 @@
 namespace App\Http\Middleware;
 
 use App\Models\Tenant;
+use App\Models\TenantSubscription;
 use App\Models\User;
+use App\Support\TenantSubscriptionManager;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\SQLiteDatabaseDoesNotExistException;
@@ -16,6 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class InitializeUserTenant
 {
+    public function __construct(private TenantSubscriptionManager $subscriptions) {}
+
     public function handle(Request $request, Closure $next): Response
     {
         $user = Auth::guard('web')->user();
@@ -39,12 +43,30 @@ class InitializeUserTenant
             return $this->rejectMembership($request);
         }
 
-        if (in_array($tenant->status, ['active', 'trial'], true)
-            && $tenant->subscription_ends_at?->isPast()) {
-            $tenant->forceFill(['status' => 'expired'])->save();
+        $subscription = TenantSubscription::on('central')
+            ->where('tenant_id', $tenant->getKey())
+            ->first();
+
+        if ($subscription === null) {
+            Log::error('Tenant request rejected because the tenant has no subscription record.', [
+                'tenant_id' => $tenant->getKey(),
+                'user_id' => $user->getKey(),
+            ]);
+
+            return response()->view('auth.subscription-inactive', [
+                'companyName' => $tenant->company_name,
+            ], Response::HTTP_FORBIDDEN);
         }
 
-        if (! in_array($tenant->status, ['active', 'trial'], true)) {
+        if (
+            $subscription->status->allowsAccess()
+            && $subscription->period_ends_at?->isPast()
+        ) {
+            $this->subscriptions->expireIfDue($subscription);
+            $subscription->refresh();
+        }
+
+        if (! $subscription->status->allowsAccess()) {
             return response()->view('auth.subscription-inactive', [
                 'companyName' => $tenant->company_name,
             ], Response::HTTP_FORBIDDEN);

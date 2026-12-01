@@ -2,17 +2,17 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\TenantPlan;
+use App\Enums\TenantSubscriptionStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreTenantRequest;
 use App\Http\Requests\Admin\UpdateTenantRequest;
 use App\Models\Admin;
+use App\Models\Plan;
 use App\Models\Tenant;
-use App\Support\TenantPlanHistoryManager;
 use App\Support\TenantPlanLimits;
 use App\Support\TenantProvisioningDispatcher;
+use App\Support\TenantSubscriptionManager;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -26,7 +26,7 @@ class TenantController extends Controller
         Gate::authorize('viewAny', Tenant::class);
 
         return view('admin.tenants.index', [
-            'plans' => [...TenantPlan::values(), ...Tenant::LEGACY_PLANS],
+            'plans' => Plan::query()->orderBy('sort_order')->orderBy('name')->get(),
             'isAdmin' => Auth::guard('admin')->user()->isSuperAdmin(),
         ]);
     }
@@ -36,8 +36,11 @@ class TenantController extends Controller
         Gate::authorize('create', Tenant::class);
 
         return view('admin.tenants.create', [
-            'plans' => TenantPlan::cases(),
-            'statuses' => ['trial', 'active', 'suspended'],
+            'plans' => Plan::query()
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get(),
             'isAdmin' => Auth::guard('admin')->user()->isSuperAdmin(),
         ]);
     }
@@ -45,20 +48,18 @@ class TenantController extends Controller
     public function store(
         StoreTenantRequest $request,
         TenantPlanLimits $planLimits,
-        TenantPlanHistoryManager $planHistory,
+        TenantSubscriptionManager $subscriptions,
         TenantProvisioningDispatcher $provisioningDispatcher,
     ): RedirectResponse {
         $validated = $request->validated();
         $actor = Auth::guard('admin')->user();
         abort_unless($actor instanceof Admin, 403);
 
-        $tenant = DB::connection('central')->transaction(function () use ($validated, $planLimits, $planHistory, $actor): Tenant {
+        $tenant = DB::connection('central')->transaction(function () use ($validated, $planLimits, $subscriptions, $actor): Tenant {
+            $plan = Plan::on('central')->whereKey($validated['plan_id'])->lockForUpdate()->firstOrFail();
             $tenant = Tenant::create([
                 'company_name' => $validated['company_name'],
-                'plan' => $validated['plan'],
                 'created_by_admin_id' => $actor->getKey(),
-                'status' => $validated['status'] ?? 'trial',
-                'subscription_ends_at' => $validated['subscription_ends_at'] ?? null,
                 'admin_notes' => $validated['admin_notes'] ?? null,
             ]);
 
@@ -78,12 +79,7 @@ class TenantController extends Controller
             $tenant->save();
 
             $planLimits->setLimits($tenant, $validated);
-            $planHistory->recordInitialAssignment(
-                $tenant,
-                TenantPlan::from($validated['plan']),
-                (string) $validated['price'],
-                $actor,
-            );
+            $subscriptions->assignPlan($tenant, $plan, $actor);
 
             $planLimits->assertCanAddActiveUser($tenant);
 
@@ -113,30 +109,47 @@ class TenantController extends Controller
     public function edit(Tenant $tenant): View
     {
         Gate::authorize('view', $tenant);
+        $tenant->load('subscription.plan');
         $planHistories = $tenant->planHistories()->get();
         $currentPlanHistory = $planHistories->first(fn ($history): bool => $history->effective_to === null);
 
         return view('admin.tenants.edit', [
             'tenant' => $tenant,
-            'plans' => TenantPlan::cases(),
-            'statuses' => Tenant::STATUSES,
+            'subscription' => $tenant->subscription,
+            'plans' => Plan::query()
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get(),
+            'statuses' => [
+                TenantSubscriptionStatus::Active,
+                TenantSubscriptionStatus::Suspended,
+            ],
             'planHistories' => $planHistories,
             'currentPlanHistory' => $currentPlanHistory,
             'isAdmin' => Auth::guard('admin')->user()->isSuperAdmin(),
         ]);
     }
 
-    public function update(UpdateTenantRequest $request, Tenant $tenant): RedirectResponse
-    {
+    public function update(
+        UpdateTenantRequest $request,
+        Tenant $tenant,
+        TenantPlanLimits $planLimits,
+        TenantSubscriptionManager $subscriptions,
+    ): RedirectResponse {
         $validated = $request->validated();
 
-        DB::connection('central')->transaction(function () use ($tenant, $validated): void {
+        DB::connection('central')->transaction(function () use ($tenant, $validated, $planLimits, $subscriptions): void {
             $lockedTenant = Tenant::on('central')->whereKey($tenant->getKey())->lockForUpdate()->firstOrFail();
-            $lockedTenant->fill(Arr::only($validated, [
-                'company_name',
-                'status',
-                'subscription_ends_at',
-            ]));
+            $lockedTenant->company_name = $validated['company_name'];
+            $lockedTenant->save();
+
+            if (filled($validated['status'] ?? null)) {
+                $subscriptions->setStatus(
+                    $lockedTenant,
+                    TenantSubscriptionStatus::from($validated['status']),
+                );
+            }
 
             $paymentNote = trim((string) ($validated['payment_note'] ?? ''));
 
@@ -151,11 +164,10 @@ class TenantController extends Controller
             }
 
             $lockedTenant->save();
-
-            app(TenantPlanLimits::class)->setLimits($lockedTenant, $validated);
+            $planLimits->setLimits($lockedTenant, $validated);
         });
 
-        return redirect()->route('admin.tenants.edit', $tenant)->with('status', 'Tenant subscription updated.');
+        return redirect()->route('admin.tenants.edit', $tenant)->with('status', 'Tenant settings updated.');
     }
 
     public function retryProvisioning(

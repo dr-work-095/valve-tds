@@ -4,16 +4,20 @@ namespace Tests\Feature;
 
 use App\Enums\AdminRole;
 use App\Enums\TenantPlanHistoryAction;
+use App\Enums\TenantSubscriptionStatus;
 use App\Jobs\ProvisionTenantDatabase;
 use App\Models\Admin;
+use App\Models\Plan;
 use App\Models\Tenant;
 use App\Models\TenantPlanHistory;
+use App\Models\TenantSubscription;
 use App\Models\User;
 use App\Support\TenantPlanLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -25,13 +29,9 @@ class TenantManagementTest extends TestCase
     {
         $firstTenant = Tenant::create([
             'company_name' => 'North & Plant #1',
-            'plan' => 'starter',
-            'status' => 'trial',
         ]);
         $secondTenant = Tenant::create([
             'company_name' => 'North & Plant #1',
-            'plan' => 'starter',
-            'status' => 'trial',
         ]);
 
         $this->assertIsInt($firstTenant->getKey());
@@ -45,13 +45,9 @@ class TenantManagementTest extends TestCase
     {
         $firstTenant = Tenant::create([
             'company_name' => 'North Plant',
-            'plan' => 'starter',
-            'status' => 'trial',
         ]);
         $secondTenant = Tenant::create([
             'company_name' => 'North Plant',
-            'plan' => 'starter',
-            'status' => 'trial',
         ]);
 
         $this->assertSame('tenant_northplant', $firstTenant->tenant_uid);
@@ -78,6 +74,7 @@ class TenantManagementTest extends TestCase
     public function test_admin_can_render_the_tenant_list_and_create_form(): void
     {
         $admin = $this->createAdmin();
+        $this->createPlan('Monthly');
 
         $this->actingAs($admin, 'admin')->get(route('admin.tenants.index'))
             ->assertOk()
@@ -96,14 +93,15 @@ class TenantManagementTest extends TestCase
     public function test_admin_can_create_tenant_and_company_admin_then_queue_provisioning(): void
     {
         $admin = $this->createAdmin();
+        $plan = $this->createPlan('Monthly', [
+            'code' => 'monthly',
+            'amount' => '750.00',
+        ]);
         Queue::fake([ProvisionTenantDatabase::class]);
 
         $response = $this->actingAs($admin, 'admin')->post(route('admin.tenants.store'), [
             'company_name' => 'North Plant',
-            'plan' => 'monthly',
-            'price' => '750.00',
-            'status' => 'trial',
-            'subscription_ends_at' => '2027-01-15T12:00',
+            'plan_id' => $plan->getKey(),
             'admin_notes' => 'Introduced by the engineering team.',
             'admin_name' => 'Plant Administrator',
             'admin_email' => 'plant-admin@example.test',
@@ -122,6 +120,7 @@ class TenantManagementTest extends TestCase
         $this->assertTrue(Hash::check('first-login-password', $user->password));
         $this->assertSame('pending', $tenant->provisioningStatus());
         $this->assertSame($admin->getKey(), $tenant->created_by_admin_id);
+        $this->assertSame(TenantSubscriptionStatus::Active, $tenant->subscription()->firstOrFail()->status);
         $this->assertDatabaseHas('tenant_plan_histories', [
             'tenant_id' => $tenant->getKey(),
             'plan' => 'monthly',
@@ -141,13 +140,12 @@ class TenantManagementTest extends TestCase
         $this->actingAs($admin, 'admin')->from(route('admin.tenants.create'))
             ->post(route('admin.tenants.store'), [
                 'company_name' => '',
-                'plan' => 'invalid',
-                'status' => 'trial',
+                'plan_id' => 'not-a-plan',
                 'admin_name' => '',
                 'admin_email' => 'not-an-email',
                 'temporary_password' => 'short',
             ])
-            ->assertSessionHasErrors(['company_name', 'plan', 'price', 'admin_name', 'admin_email', 'temporary_password']);
+            ->assertSessionHasErrors(['company_name', 'plan_id', 'admin_name', 'admin_email', 'temporary_password']);
 
         $this->assertDatabaseCount('tenants', 0);
         $this->assertDatabaseCount('users', 0);
@@ -157,16 +155,24 @@ class TenantManagementTest extends TestCase
     public function test_admin_can_search_filter_and_paginate_tenants_safely(): void
     {
         $admin = $this->createAdmin();
-        Tenant::create(['company_name' => 'North Plant', 'plan' => 'starter', 'status' => 'trial']);
-        Tenant::create(['company_name' => 'South Plant', 'plan' => 'growth', 'status' => 'active']);
+        $monthlyPlan = $this->createPlan('Monthly', ['code' => 'monthly']);
+        $annualPlan = $this->createPlan('Annual', ['code' => 'annual']);
+        $this->createTenantWithSubscription('North Plant', $monthlyPlan);
+        $this->createTenantWithSubscription(
+            'South Plant',
+            $annualPlan,
+            [],
+            null,
+            ['status' => TenantSubscriptionStatus::Active],
+        );
 
         $response = $this->actingAs($admin, 'admin')->getJson(route('admin.tenants.data', [
             'draw' => 3,
             'start' => 0,
             'length' => 10,
             'search' => ['value' => 'North'],
-            'plan' => 'starter',
-            'status' => 'trial',
+            'plan_id' => $monthlyPlan->getKey(),
+            'status' => 'active',
             'order' => [['column' => 0, 'dir' => 'asc']],
         ]));
 
@@ -192,26 +198,23 @@ class TenantManagementTest extends TestCase
     public function test_tenant_update_appends_a_timestamped_admin_note(): void
     {
         $admin = $this->createAdmin();
-        $tenant = Tenant::create([
-            'company_name' => 'North Plant',
-            'plan' => 'starter',
-            'status' => 'trial',
+        $this->travelTo('2026-12-01 10:30:00');
+        $plan = $this->createPlan('Monthly');
+        $tenant = $this->createTenantWithSubscription('North Plant', $plan, [
+            'created_by_admin_id' => $admin->getKey(),
             'admin_notes' => 'Initial account created.',
+        ], $admin, [
+            'status' => TenantSubscriptionStatus::Active,
         ]);
-
-        $this->travelTo(now()->setDate(2026, 12, 1)->setTime(10, 30));
 
         $this->actingAs($admin, 'admin')->put(route('admin.tenants.update', $tenant), [
             'company_name' => 'North Plant',
-            'plan' => 'annual',
-            'status' => 'active',
-            'subscription_ends_at' => '2027-12-01T10:30',
+            'status' => 'suspended',
             'payment_note' => 'Invoice INV-102 paid.',
         ])->assertRedirect(route('admin.tenants.edit', $tenant));
 
         $tenant->refresh();
-        $this->assertSame('starter', $tenant->plan);
-        $this->assertSame('active', $tenant->status);
+        $this->assertSame(TenantSubscriptionStatus::Suspended, $tenant->subscription()->firstOrFail()->status);
         $this->assertStringContainsString('Initial account created.', $tenant->admin_notes);
         $this->assertStringContainsString('2026-12-01 10:30:00', $tenant->admin_notes);
         $this->assertStringContainsString('Central Operator: Invoice INV-102 paid.', $tenant->admin_notes);
@@ -225,12 +228,18 @@ class TenantManagementTest extends TestCase
             'password' => 'secure-password',
             'role' => AdminRole::Sales,
         ]);
+        $trialPlan = $this->createPlan('Trial', [
+            'code' => 'trial',
+            'amount' => '0.00',
+            'interval_unit' => 'day',
+            'interval_count' => 14,
+            'is_trial' => true,
+        ]);
         Queue::fake([ProvisionTenantDatabase::class]);
 
         $response = $this->actingAs($sales, 'admin')->post(route('admin.tenants.store'), [
             'company_name' => 'South Plant',
-            'plan' => 'six_month',
-            'price' => '1234.50',
+            'plan_id' => $trialPlan->getKey(),
             'admin_name' => 'Plant Administrator',
             'admin_email' => 'south-admin@example.test',
             'temporary_password' => 'first-login-password',
@@ -242,10 +251,13 @@ class TenantManagementTest extends TestCase
         $response->assertRedirect(route('admin.tenants.edit', $tenant))
             ->assertSessionHas('status');
         $this->assertSame($sales->getKey(), $tenant->created_by_admin_id);
-        $this->assertSame('trial', $tenant->status);
-        $this->assertSame('six_month', $history->plan);
-        $this->assertSame('1234.50', $history->price);
+        $subscription = $tenant->subscription()->firstOrFail();
+        $this->assertSame(TenantSubscriptionStatus::Trialing, $subscription->status);
+        $this->assertSame('trial', $history->plan);
+        $this->assertSame('0.00', $history->price);
         $this->assertSame('INR', $history->currency);
+        $this->assertSame('day', $history->interval_unit);
+        $this->assertSame(14, $history->interval_count);
         $this->assertSame(TenantPlanHistoryAction::Assigned, $history->action);
         $this->assertSame($sales->getKey(), $history->action_by_admin_id);
         $this->assertSame($sales->name, $history->action_by_name);
@@ -260,50 +272,43 @@ class TenantManagementTest extends TestCase
             'password' => 'secure-password',
             'role' => AdminRole::Sales,
         ]);
+        $monthlyPlan = $this->createPlan('Monthly', [
+            'code' => 'monthly',
+            'amount' => '500.00',
+        ]);
+        $annualPlan = $this->createPlan('Annual', [
+            'code' => 'annual',
+            'amount' => '2500.00',
+            'interval_unit' => 'year',
+        ]);
         $otherSales = Admin::create([
             'name' => 'Other Sales Operator',
             'email' => 'other-sales@example.test',
             'password' => 'secure-password',
             'role' => AdminRole::Sales,
         ]);
-        $ownedTenant = Tenant::create([
-            'company_name' => 'Owned Plant',
-            'created_by_admin_id' => $sales->getKey(),
-            'plan' => 'monthly',
-            'status' => 'trial',
-            'subscription_ends_at' => '2027-01-15 12:00:00',
-        ]);
-        $otherTenant = Tenant::create([
-            'company_name' => 'Other Plant',
-            'created_by_admin_id' => $otherSales->getKey(),
-            'plan' => 'monthly',
-            'status' => 'trial',
-        ]);
-        $currentHistory = TenantPlanHistory::create([
-            'tenant_id' => $ownedTenant->getKey(),
-            'plan' => 'monthly',
-            'price' => '500.00',
-            'currency' => 'INR',
-            'effective_from' => now()->subMonth(),
-            'action' => TenantPlanHistoryAction::Assigned,
-            'action_by_admin_id' => $sales->getKey(),
-            'action_by_name' => $sales->name,
-        ]);
         $this->travelTo('2026-12-01 10:30:00');
+        $ownedTenant = $this->createTenantWithSubscription('Owned Plant', $monthlyPlan, [
+            'created_by_admin_id' => $sales->getKey(),
+        ], $sales);
+        $otherTenant = $this->createTenantWithSubscription('Other Plant', $monthlyPlan, [
+            'created_by_admin_id' => $otherSales->getKey(),
+        ], $otherSales);
+        $currentHistory = $ownedTenant->planHistories()->whereNull('effective_to')->firstOrFail();
 
         $this->actingAs($sales, 'admin')
-            ->post(route('admin.tenants.plan-history.store', $ownedTenant), [
-                'plan' => 'annual',
-                'price' => '2500.00',
+            ->post(route('admin.tenants.subscription.store', $ownedTenant), [
+                'plan_id' => $annualPlan->getKey(),
             ])
             ->assertRedirect(route('admin.tenants.edit', $ownedTenant))
-            ->assertSessionHas('status', 'Tenant plan updated.');
+            ->assertSessionHas('status', 'Tenant plan and subscription period updated.');
 
         $ownedTenant->refresh();
+        $subscription = $ownedTenant->subscription()->firstOrFail();
         $currentHistory->refresh();
         $newHistory = $ownedTenant->planHistories()->firstOrFail();
-        $this->assertSame('annual', $ownedTenant->plan);
-        $this->assertSame('2027-01-15 12:00:00', $ownedTenant->subscription_ends_at->format('Y-m-d H:i:s'));
+        $this->assertSame('annual', $subscription->plan_code);
+        $this->assertSame('2027-12-01 10:30:00', $subscription->period_ends_at->format('Y-m-d H:i:s'));
         $this->assertSame('2026-12-01 10:30:00', $currentHistory->effective_to->format('Y-m-d H:i:s'));
         $this->assertSame('annual', $newHistory->plan);
         $this->assertSame('2500.00', $newHistory->price);
@@ -313,15 +318,14 @@ class TenantManagementTest extends TestCase
 
         $this->get(route('admin.tenants.edit', $ownedTenant))
             ->assertOk()
-            ->assertSee('Plan history')
+            ->assertSee('Plan and renewal history')
             ->assertSee('Annual')
             ->assertSee('2,500.00')
             ->assertSee('Sales Operator');
 
         $this->get(route('admin.tenants.edit', $otherTenant))->assertNotFound();
-        $this->post(route('admin.tenants.plan-history.store', $otherTenant), [
-            'plan' => 'annual',
-            'price' => '2500.00',
+        $this->post(route('admin.tenants.subscription.store', $otherTenant), [
+            'plan_id' => $annualPlan->getKey(),
         ])->assertNotFound();
         $this->put(route('admin.tenants.update', $ownedTenant), [
             'company_name' => 'Changed Plant',
@@ -343,36 +347,26 @@ class TenantManagementTest extends TestCase
             'password' => 'secure-password',
             'role' => AdminRole::Sales,
         ]);
-        $tenant = Tenant::create([
-            'company_name' => 'Owned Plant',
+        $monthlyPlan = $this->createPlan('Monthly', [
+            'code' => 'monthly',
+            'amount' => '500.00',
+        ]);
+        $tenant = $this->createTenantWithSubscription('Owned Plant', $monthlyPlan, [
             'created_by_admin_id' => $sales->getKey(),
-            'plan' => 'monthly',
-            'status' => 'trial',
-        ]);
-        TenantPlanHistory::create([
-            'tenant_id' => $tenant->getKey(),
-            'plan' => 'monthly',
-            'price' => '500.00',
-            'currency' => 'INR',
-            'effective_from' => now()->subMonth(),
-            'action' => TenantPlanHistoryAction::Assigned,
-            'action_by_admin_id' => $sales->getKey(),
-            'action_by_name' => $sales->name,
-        ]);
+        ], $sales);
 
         $this->actingAs($sales, 'admin')
-            ->post(route('admin.tenants.plan-history.store', $tenant), [
-                'plan' => 'monthly',
-                'price' => '500.00',
+            ->post(route('admin.tenants.subscription.store', $tenant), [
+                'plan_id' => $monthlyPlan->getKey(),
             ])
             ->assertRedirect(route('admin.tenants.edit', $tenant))
-            ->assertSessionHas('status', 'The tenant already has this plan and price.');
+            ->assertSessionHas('status', 'The tenant already has this plan and current terms.');
 
         $this->assertDatabaseCount('tenant_plan_histories', 1);
-        $this->assertSame('monthly', $tenant->fresh()->plan);
+        $this->assertSame('monthly', $tenant->subscription()->firstOrFail()->plan_code);
     }
 
-    public function test_plan_change_rejects_a_negative_price_without_changing_the_tenant(): void
+    public function test_plan_assignment_uses_catalog_price_instead_of_request_price(): void
     {
         $sales = Admin::create([
             'name' => 'Sales Operator',
@@ -380,33 +374,87 @@ class TenantManagementTest extends TestCase
             'password' => 'secure-password',
             'role' => AdminRole::Sales,
         ]);
-        $tenant = Tenant::create([
-            'company_name' => 'Owned Plant',
+        $monthlyPlan = $this->createPlan('Monthly', [
+            'code' => 'monthly',
+            'amount' => '500.00',
+        ]);
+        $annualPlan = $this->createPlan('Annual', [
+            'code' => 'annual',
+            'amount' => '2500.00',
+            'interval_unit' => 'year',
+        ]);
+        $tenant = $this->createTenantWithSubscription('Owned Plant', $monthlyPlan, [
             'created_by_admin_id' => $sales->getKey(),
-            'plan' => 'monthly',
-            'status' => 'trial',
-        ]);
-        TenantPlanHistory::create([
-            'tenant_id' => $tenant->getKey(),
-            'plan' => 'monthly',
-            'price' => '500.00',
-            'currency' => 'INR',
-            'effective_from' => now()->subMonth(),
-            'action' => TenantPlanHistoryAction::Assigned,
-            'action_by_admin_id' => $sales->getKey(),
-            'action_by_name' => $sales->name,
-        ]);
+        ], $sales);
 
         $this->actingAs($sales, 'admin')
-            ->from(route('admin.tenants.edit', $tenant))
-            ->post(route('admin.tenants.plan-history.store', $tenant), [
-                'plan' => 'annual',
+            ->post(route('admin.tenants.subscription.store', $tenant), [
+                'plan_id' => $annualPlan->getKey(),
                 'price' => '-1.00',
             ])
-            ->assertSessionHasErrors('price');
+            ->assertRedirect(route('admin.tenants.edit', $tenant));
 
-        $this->assertSame('monthly', $tenant->fresh()->plan);
-        $this->assertDatabaseCount('tenant_plan_histories', 1);
+        $this->assertSame('2500.00', $tenant->subscription()->firstOrFail()->price);
+        $this->assertDatabaseHas('tenant_plan_histories', [
+            'tenant_id' => $tenant->getKey(),
+            'plan' => 'annual',
+            'price' => '2500.00',
+        ]);
+    }
+
+    public function test_early_manual_renewal_preserves_the_unused_period_and_records_the_actor(): void
+    {
+        $this->travelTo('2026-12-01 10:30:00');
+        $admin = $this->createAdmin();
+        $monthlyPlan = $this->createPlan('Monthly', [
+            'code' => 'monthly',
+            'amount' => '500.00',
+        ]);
+        $tenant = $this->createTenantWithSubscription('North Plant', $monthlyPlan, [], $admin);
+        $currentHistory = $tenant->planHistories()->firstOrFail();
+
+        $this->travelTo('2026-12-15 10:30:00');
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.tenants.subscription.renew', $tenant))
+            ->assertRedirect(route('admin.tenants.edit', $tenant))
+            ->assertSessionHas('status', 'Tenant subscription renewed.');
+
+        $subscription = $tenant->subscription()->firstOrFail();
+        $histories = $tenant->planHistories()->get();
+
+        $this->assertSame('2027-01-01 10:30:00', $subscription->period_starts_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2027-02-01 10:30:00', $subscription->period_ends_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2027-01-01 10:30:00', $histories[1]->effective_to->format('Y-m-d H:i:s'));
+        $this->assertSame(TenantPlanHistoryAction::Renewed, $histories[0]->action);
+        $this->assertSame($admin->getKey(), $histories[0]->action_by_admin_id);
+        $this->assertSame($admin->name, $histories[0]->action_by_name);
+        $this->assertSame('2027-01-01 10:30:00', $currentHistory->fresh()->effective_to->format('Y-m-d H:i:s'));
+    }
+
+    public function test_late_manual_renewal_starts_a_new_period_immediately(): void
+    {
+        $this->travelTo('2026-12-01 10:30:00');
+        $admin = $this->createAdmin();
+        $monthlyPlan = $this->createPlan('Monthly', [
+            'code' => 'monthly',
+            'amount' => '500.00',
+        ]);
+        $tenant = $this->createTenantWithSubscription('North Plant', $monthlyPlan, [], $admin);
+
+        $this->travelTo('2027-01-05 09:00:00');
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.tenants.subscription.renew', $tenant))
+            ->assertRedirect(route('admin.tenants.edit', $tenant))
+            ->assertSessionHas('status', 'Tenant subscription renewed.');
+
+        $subscription = $tenant->subscription()->firstOrFail();
+        $histories = $tenant->planHistories()->get();
+
+        $this->assertSame('2027-01-05 09:00:00', $subscription->period_starts_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2027-02-05 09:00:00', $subscription->period_ends_at->format('Y-m-d H:i:s'));
+        $this->assertSame('2027-01-01 10:30:00', $histories[1]->effective_to->format('Y-m-d H:i:s'));
+        $this->assertSame('2027-01-05 09:00:00', $histories[0]->effective_from->format('Y-m-d H:i:s'));
+        $this->assertSame(TenantPlanHistoryAction::Renewed, $histories[0]->action);
     }
 
     public function test_only_failed_provisioning_can_be_retried(): void
@@ -414,8 +462,6 @@ class TenantManagementTest extends TestCase
         $admin = $this->createAdmin();
         $tenant = Tenant::create([
             'company_name' => 'North Plant',
-            'plan' => 'starter',
-            'status' => 'trial',
         ]);
         $tenant->setInternal('provisioning_status', 'ready');
         $tenant->save();
@@ -433,8 +479,6 @@ class TenantManagementTest extends TestCase
         $admin = $this->createAdmin();
         $tenant = Tenant::create([
             'company_name' => 'North Plant',
-            'plan' => 'starter',
-            'status' => 'trial',
         ]);
         $tenant->setInternal('provisioning_status', 'failed');
         $tenant->setInternal('provisioning_error', 'Previous failure');
@@ -456,8 +500,6 @@ class TenantManagementTest extends TestCase
         $admin = $this->createAdmin();
         $tenant = Tenant::create([
             'company_name' => '<script>alert(1)</script>',
-            'plan' => 'starter',
-            'status' => 'trial',
             'admin_notes' => '<img src=x onerror=alert(1)>',
         ]);
 
@@ -469,12 +511,10 @@ class TenantManagementTest extends TestCase
             ->assertDontSee('<img src=x onerror=alert(1)>', false);
     }
 
-    public function test_starter_plan_rejects_an_additional_active_user_at_its_limit(): void
+    public function test_tenant_limit_override_rejects_an_additional_active_user_at_its_limit(): void
     {
         $tenant = Tenant::create([
             'company_name' => 'North Plant',
-            'plan' => 'starter',
-            'status' => 'trial',
         ]);
         $tenant->users()->createMany([
             ['name' => 'First User', 'email' => 'first@example.test', 'password' => 'secure-password', 'is_active' => true],
@@ -497,5 +537,91 @@ class TenantManagementTest extends TestCase
             'email' => 'operator@example.test',
             'password' => 'secure-password',
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function createPlan(string $name, array $attributes = []): Plan
+    {
+        return Plan::create(array_merge([
+            'code' => Str::slug($name).'-'.(Plan::query()->count() + 1),
+            'name' => $name,
+            'description' => null,
+            'amount' => '500.00',
+            'currency' => 'INR',
+            'interval_unit' => 'month',
+            'interval_count' => 1,
+            'is_trial' => false,
+            'active_users_limit' => null,
+            'active_valve_models_limit' => null,
+            'monthly_pdfs_limit' => null,
+            'is_active' => true,
+            'sort_order' => 0,
+        ], $attributes));
+    }
+
+    /**
+     * @param  array<string, mixed>  $tenantAttributes
+     * @param  array<string, mixed>  $subscriptionAttributes
+     */
+    private function createTenantWithSubscription(
+        string $companyName,
+        Plan $plan,
+        array $tenantAttributes = [],
+        ?Admin $actor = null,
+        array $subscriptionAttributes = [],
+    ): Tenant {
+        $tenant = Tenant::create(array_merge([
+            'company_name' => $companyName,
+        ], $tenantAttributes));
+        $startsAt = now();
+        $periodEndsAt = match ($plan->interval_unit) {
+            'day' => $startsAt->copy()->addDays($plan->interval_count),
+            'week' => $startsAt->copy()->addWeeks($plan->interval_count),
+            'month' => $startsAt->copy()->addMonthsNoOverflow($plan->interval_count),
+            'year' => $startsAt->copy()->addYearsNoOverflow($plan->interval_count),
+        };
+        $subscription = TenantSubscription::create(array_merge([
+            'tenant_id' => $tenant->getKey(),
+            'plan_id' => $plan->getKey(),
+            'plan_code' => $plan->code,
+            'plan_name' => $plan->name,
+            'price' => $plan->amount,
+            'currency' => $plan->currency,
+            'interval_unit' => $plan->interval_unit,
+            'interval_count' => $plan->interval_count,
+            'is_trial' => $plan->is_trial,
+            'status' => $plan->is_trial
+                ? TenantSubscriptionStatus::Trialing
+                : TenantSubscriptionStatus::Active,
+            'started_at' => $startsAt,
+            'period_starts_at' => $startsAt,
+            'period_ends_at' => $periodEndsAt,
+            'trial_ends_at' => $plan->is_trial ? $periodEndsAt : null,
+            'action_by_admin_id' => $actor?->getKey(),
+            'action_by_name' => $actor?->name ?? 'Test fixture',
+        ], $subscriptionAttributes));
+
+        TenantPlanHistory::create([
+            'tenant_id' => $tenant->getKey(),
+            'tenant_subscription_id' => $subscription->getKey(),
+            'plan_id' => $subscription->plan_id,
+            'plan' => $subscription->plan_code,
+            'plan_name' => $subscription->plan_name,
+            'price' => $subscription->price,
+            'currency' => $subscription->currency,
+            'interval_unit' => $subscription->interval_unit,
+            'interval_count' => $subscription->interval_count,
+            'period_starts_at' => $subscription->period_starts_at,
+            'period_ends_at' => $subscription->period_ends_at,
+            'effective_from' => $subscription->period_starts_at,
+            'effective_to' => null,
+            'action' => TenantPlanHistoryAction::Assigned,
+            'action_by_admin_id' => $actor?->getKey(),
+            'action_by_name' => $actor?->name ?? 'Test fixture',
+        ]);
+
+        return $tenant;
     }
 }

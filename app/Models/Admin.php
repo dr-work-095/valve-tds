@@ -41,6 +41,11 @@ class Admin extends Authenticatable
         return $this->hasMany(TenantPlanHistory::class, 'action_by_admin_id');
     }
 
+    public function tenantSubscriptionActions(): HasMany
+    {
+        return $this->hasMany(TenantSubscription::class, 'action_by_admin_id');
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->role === AdminRole::Admin;

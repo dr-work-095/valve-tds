@@ -4,9 +4,16 @@ namespace App\Support;
 
 use App\Models\Tenant;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 class TenantPlanLimits
 {
+    private const LIMIT_FIELDS = [
+        'active_users' => 'active_users_limit',
+        'active_valve_models' => 'active_valve_models_limit',
+        'monthly_pdfs' => 'monthly_pdfs_limit',
+    ];
+
     public function assertCanAddActiveUser(Tenant $tenant): void
     {
         $activeUserCount = $tenant->users()->where('is_active', true)->count();
@@ -19,25 +26,45 @@ class TenantPlanLimits
         $limit = $this->limit($tenant, $resource);
 
         if ($limit !== null && $currentCount >= $limit) {
+            $planName = $tenant->subscription?->plan_name ?? 'current';
+
             throw ValidationException::withMessages([
-                $resource => "The {$tenant->plan} plan allows a maximum of {$limit} {$resource}.",
+                $resource => "The {$planName} plan allows a maximum of {$limit} {$resource}.",
             ]);
         }
     }
 
     public function limit(Tenant $tenant, string $resource): ?int
     {
+        if (! isset(self::LIMIT_FIELDS[$resource])) {
+            throw new InvalidArgumentException("Unsupported tenant limit: {$resource}");
+        }
+
+        $override = $this->override($tenant, $resource);
+
+        if ($override !== null) {
+            return $override;
+        }
+
+        $subscription = $tenant->subscription;
+        $planLimit = $subscription?->{self::LIMIT_FIELDS[$resource]};
+
+        return $planLimit === null ? null : max(0, (int) $planLimit);
+    }
+
+    public function override(Tenant $tenant, string $resource): ?int
+    {
+        if (! isset(self::LIMIT_FIELDS[$resource])) {
+            throw new InvalidArgumentException("Unsupported tenant limit: {$resource}");
+        }
+
         $internalLimits = $tenant->getInternal('limits');
         $limits = is_array($internalLimits)
             ? $internalLimits
             : (array) data_get($tenant->data ?? [], 'limits', []);
         $value = data_get($limits, $resource);
 
-        if ($value === null || $value === '') {
-            return null;
-        }
-
-        return max(0, (int) $value);
+        return $value === null || $value === '' ? null : max(0, (int) $value);
     }
 
     public function setLimits(Tenant $tenant, array $limits): void

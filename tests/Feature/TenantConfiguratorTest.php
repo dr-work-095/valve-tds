@@ -1427,10 +1427,8 @@ class TenantConfiguratorTest extends TestCase
 
     private function createTenantUser(string $role): array
     {
-        $tenant = Tenant::create([
+        $tenant = Tenant::factory()->create([
             'company_name' => 'Configurator Plant',
-            'plan' => 'starter',
-            'status' => 'active',
         ]);
         $user = User::create([
             'tenant_id' => $tenant->tenant_uid,

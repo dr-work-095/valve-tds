@@ -1,9 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\Admin\PlanController;
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\TenantDataTableController;
-use App\Http\Controllers\Admin\TenantPlanHistoryController;
+use App\Http\Controllers\Admin\TenantSubscriptionController;
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Tenant\CompanySettingsController;
@@ -43,9 +44,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->except(['show'])
             ->parameters(['admin-users' => 'adminUser'])
             ->middleware('can:viewAny,App\\Models\\Admin');
+        Route::resource('plans', PlanController::class)
+            ->except(['show'])
+            ->middleware('can:viewAny,App\\Models\\Plan');
         Route::get('/tenants/data', TenantDataTableController::class)->name('tenants.data');
-        Route::post('/tenants/{tenant}/plan-history', [TenantPlanHistoryController::class, 'store'])
-            ->name('tenants.plan-history.store');
+        Route::post('/tenants/{tenant}/subscription', [TenantSubscriptionController::class, 'store'])
+            ->name('tenants.subscription.store');
+        Route::post('/tenants/{tenant}/subscription/renew', [TenantSubscriptionController::class, 'renew'])
+            ->name('tenants.subscription.renew');
         Route::post('/tenants/{tenant}/provisioning-retry', [TenantController::class, 'retryProvisioning'])
             ->name('tenants.provisioning.retry');
         Route::resource('tenants', TenantController::class)->except(['show', 'destroy']);

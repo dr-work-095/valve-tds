@@ -19,7 +19,7 @@
                 ajax: {
                     url: @json(route('admin.tenants.data')),
                     data: function (request) {
-                        request.plan = $('#tenantPlan').val();
+                        request.plan_id = $('#tenantPlan').val();
                         request.status = $('#tenantStatus').val();
                     }
                 },
@@ -27,7 +27,7 @@
                     { data: 'company_name', render: DataTable.render.text() },
                     { data: 'plan', render: DataTable.render.text() },
                     { data: 'status', render: DataTable.render.text() },
-                    { data: 'subscription_ends_at', render: DataTable.render.text() },
+                    { data: 'period_ends_at', render: DataTable.render.text() },
                     { data: 'provisioning_status', render: DataTable.render.text(), orderable: false },
                     {
                         data: 'edit_url',
@@ -97,14 +97,14 @@
                 <select id="tenantPlan" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <option value="">All plans</option>
                     @foreach ($plans as $plan)
-                        <option value="{{ $plan }}">{{ \App\Enums\TenantPlan::tryFrom($plan)?->label() ?? 'Legacy '.ucfirst($plan) }}</option>
+                        <option value="{{ $plan->id }}">{{ $plan->name }}{{ $plan->is_active ? '' : ' (inactive)' }}</option>
                     @endforeach
                 </select>
                 <label class="sr-only" for="tenantStatus">Filter by status</label>
                 <select id="tenantStatus" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <option value="">All statuses</option>
-                    @foreach (\App\Models\Tenant::STATUSES as $status)
-                        <option value="{{ $status }}">{{ ucfirst($status) }}</option>
+                    @foreach (\App\Enums\TenantSubscriptionStatus::cases() as $status)
+                        <option value="{{ $status->value }}">{{ $status->label() }}</option>
                     @endforeach
                 </select>
             </div>
@@ -116,7 +116,7 @@
                         <th scope="col" class="px-3 py-3">Company</th>
                         <th scope="col" class="px-3 py-3">Plan</th>
                         <th scope="col" class="px-3 py-3">Status</th>
-                        <th scope="col" class="px-3 py-3">Subscription ends</th>
+                        <th scope="col" class="px-3 py-3">Period ends</th>
                         <th scope="col" class="px-3 py-3">Provisioning</th>
                         <th scope="col" class="px-3 py-3">Actions</th>
                     </tr>

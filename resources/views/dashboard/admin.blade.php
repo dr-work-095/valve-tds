@@ -48,18 +48,20 @@
                             <td class="whitespace-nowrap px-5 py-3 font-medium text-slate-900 sm:px-6">
                                 <a href="{{ route('admin.tenants.edit', $tenant) }}" class="hover:text-blue-700">{{ $tenant->company_name }}</a>
                             </td>
-                            <td class="whitespace-nowrap px-5 py-3 text-slate-600">{{ \App\Enums\TenantPlan::tryFrom($tenant->plan)?->label() ?? ucfirst($tenant->plan) }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 text-slate-600">{{ $tenant->subscription?->plan_name ?? 'No plan assigned' }}</td>
                             <td class="whitespace-nowrap px-5 py-3">
                                 @php
-                                    $statusStyle = match ($tenant->status) {
-                                        'active', 'trial' => 'bg-emerald-50 text-emerald-700',
-                                        'suspended' => 'bg-amber-50 text-amber-700',
+                                    $subscriptionStatus = $tenant->subscription?->status;
+                                    $statusStyle = match ($subscriptionStatus) {
+                                        \App\Enums\TenantSubscriptionStatus::Active,
+                                        \App\Enums\TenantSubscriptionStatus::Trialing => 'bg-emerald-50 text-emerald-700',
+                                        \App\Enums\TenantSubscriptionStatus::Suspended => 'bg-amber-50 text-amber-700',
                                         default => 'bg-slate-100 text-slate-700',
                                     };
                                 @endphp
-                                <span @class(['inline-flex rounded-full px-2 py-1 text-xs font-medium capitalize', $statusStyle])>{{ $tenant->status }}</span>
+                                <span @class(['inline-flex rounded-full px-2 py-1 text-xs font-medium capitalize', $statusStyle])>{{ $subscriptionStatus?->label() ?? 'No status' }}</span>
                             </td>
-                            <td class="whitespace-nowrap px-5 py-3 text-slate-500 sm:px-6">{{ $tenant->subscription_ends_at?->format('M j, Y') ?? 'No end date' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 text-slate-500 sm:px-6">{{ $tenant->subscription?->period_ends_at?->format('M j, Y') ?? 'No end date' }}</td>
                         </tr>
                     @empty
                         <tr>

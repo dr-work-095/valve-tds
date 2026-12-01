@@ -47,6 +47,14 @@
                             <span class="nav-label">Tenants</span>
                         </a>
                         @if ($user->isSuperAdmin())
+                            <a href="{{ route('admin.plans.index') }}"
+                                @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('admin.plans.*')])
+                                @if (request()->routeIs('admin.plans.*')) aria-current="page" @endif>
+                                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>
+                                </svg>
+                                <span class="nav-label">Plans</span>
+                            </a>
                             <a href="{{ route('admin.admin-users.index') }}"
                                 @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('admin.admin-users.*')])
                                 @if (request()->routeIs('admin.admin-users.*')) aria-current="page" @endif>
