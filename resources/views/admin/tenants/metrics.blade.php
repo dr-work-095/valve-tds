@@ -7,60 +7,64 @@
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ $tenant->company_name }} · <span class="font-mono">{{ $tenant->tenant_uid }}</span></p>
         </div>
 
-        <section aria-labelledby="user-metrics-heading">
-            <h2 id="user-metrics-heading" class="mb-3 text-base font-semibold text-slate-900 dark:text-white">Users</h2>
-            <div class="grid gap-3 sm:grid-cols-3">
+        <section aria-labelledby="user-metrics-heading" class="max-w-5xl border-b border-slate-200 pb-6 dark:border-slate-700">
+            <h2 id="user-metrics-heading" class="text-base font-semibold text-slate-900 dark:text-white">Users</h2>
+            <dl class="mt-2 grid gap-x-8 sm:grid-cols-3">
                 @foreach ([
                     'Total users' => $userMetrics['total'],
                     'Active users' => $userMetrics['active'],
                     'Inactive users' => $userMetrics['inactive'],
                 ] as $label => $value)
-                    <article class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
-                        <p class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ $label }}</p>
-                        <p class="mt-2 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{{ number_format($value) }}</p>
-                    </article>
+                    <div class="flex items-center justify-between gap-4 border-b border-slate-100 py-3 dark:border-slate-700">
+                        <dt class="text-sm text-slate-600 dark:text-slate-300">{{ $label }}</dt>
+                        <dd class="text-lg font-semibold text-slate-900 dark:text-white">{{ number_format($value) }}</dd>
+                    </div>
                 @endforeach
-            </div>
+            </dl>
         </section>
 
         @if ($tenantMetrics === null)
-            <div role="status" class="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+            <p role="status" class="mt-6 max-w-5xl border-l-2 border-amber-500 pl-3 text-sm text-amber-800 dark:text-amber-200">
                 {{ $metricsUnavailableMessage }}
-            </div>
+            </p>
         @else
-            <section aria-labelledby="datasheet-metrics-heading" class="mt-6">
-                <h2 id="datasheet-metrics-heading" class="mb-3 text-base font-semibold text-slate-900 dark:text-white">Datasheets</h2>
-                <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <section aria-labelledby="datasheet-metrics-heading" class="max-w-5xl border-b border-slate-200 py-6 dark:border-slate-700">
+                <h2 id="datasheet-metrics-heading" class="text-base font-semibold text-slate-900 dark:text-white">Datasheets</h2>
+                <dl class="mt-2 grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
                     @foreach ([
                         'Documents' => $tenantMetrics['datasheets']['documents'],
                         'Stored versions' => $tenantMetrics['datasheets']['versions'],
                         'Created this month' => $tenantMetrics['datasheets']['created_this_month'],
                     ] as $label => $value)
-                        <article class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
-                            <p class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ $label }}</p>
-                            <p class="mt-2 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{{ number_format($value) }}</p>
-                        </article>
+                        <div class="flex items-center justify-between gap-4 border-b border-slate-100 py-3 dark:border-slate-700">
+                            <dt class="text-sm text-slate-600 dark:text-slate-300">{{ $label }}</dt>
+                            <dd class="text-lg font-semibold text-slate-900 dark:text-white">{{ number_format($value) }}</dd>
+                        </div>
                     @endforeach
-                    <article class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
-                        <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Status counts</p>
-                        <ul class="mt-2 space-y-1 text-sm text-slate-700 dark:text-slate-200">
-                            @forelse ($tenantMetrics['datasheets']['by_status'] as $status => $count)
-                                <li class="flex justify-between gap-3">
-                                    <span class="capitalize">{{ $status }}</span>
-                                    <span class="font-semibold">{{ number_format($count) }}</span>
-                                </li>
-                            @empty
-                                <li>No datasheets</li>
-                            @endforelse
-                        </ul>
-                    </article>
+                </dl>
+
+                <div class="mt-4">
+                    <h3 class="text-sm font-medium text-slate-700 dark:text-slate-200">By status</h3>
+                    @if ($tenantMetrics['datasheets']['by_status'] !== [])
+                        <dl class="mt-1 grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
+                            @foreach ($tenantMetrics['datasheets']['by_status'] as $status => $count)
+                                <div class="flex items-center justify-between gap-4 border-b border-slate-100 py-2 dark:border-slate-700">
+                                    <dt class="text-sm capitalize text-slate-600 dark:text-slate-300">{{ $status }}</dt>
+                                    <dd class="text-sm font-semibold text-slate-900 dark:text-white">{{ number_format($count) }}</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                    @else
+                        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">No datasheets.</p>
+                    @endif
                 </div>
-                <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Documents count original datasheets. Stored versions include originals and revisions.</p>
+
+                <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">Documents count original datasheets. Stored versions include originals and revisions.</p>
             </section>
 
-            <section aria-labelledby="catalog-metrics-heading" class="mt-6">
-                <h2 id="catalog-metrics-heading" class="mb-3 text-base font-semibold text-slate-900 dark:text-white">Workspace catalogs</h2>
-                <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+            <section aria-labelledby="catalog-metrics-heading" class="max-w-5xl py-6">
+                <h2 id="catalog-metrics-heading" class="text-base font-semibold text-slate-900 dark:text-white">Workspace catalogs</h2>
+                <dl class="mt-2 grid gap-x-8 sm:grid-cols-2 xl:grid-cols-3">
                     @foreach ([
                         'Valve models' => $tenantMetrics['valve_models']['total'],
                         'Active valve models' => $tenantMetrics['valve_models']['active'],
@@ -69,12 +73,12 @@
                         'Dimensions' => $tenantMetrics['dimensions'],
                         'BOM entries' => $tenantMetrics['bom_templates'],
                     ] as $label => $value)
-                        <article class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
-                            <p class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ $label }}</p>
-                            <p class="mt-2 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{{ number_format($value) }}</p>
-                        </article>
+                        <div class="flex items-center justify-between gap-4 border-b border-slate-100 py-3 dark:border-slate-700">
+                            <dt class="text-sm text-slate-600 dark:text-slate-300">{{ $label }}</dt>
+                            <dd class="text-lg font-semibold text-slate-900 dark:text-white">{{ number_format($value) }}</dd>
+                        </div>
                     @endforeach
-                </div>
+                </dl>
             </section>
         @endif
     </div>

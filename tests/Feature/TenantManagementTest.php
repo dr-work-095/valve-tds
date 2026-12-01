@@ -264,6 +264,8 @@ class TenantManagementTest extends TestCase
 
         $this->actingAs($admin, 'admin')->get(route('admin.tenants.edit', $tenant))
             ->assertOk()
+            ->assertSee('Tenant Information / '.$tenant->tenant_uid)
+            ->assertDontSee('Tenant UID:')
             ->assertSee('Company details')
             ->assertSee('Sales Operator')
             ->assertSee('sales-operator@example.test')

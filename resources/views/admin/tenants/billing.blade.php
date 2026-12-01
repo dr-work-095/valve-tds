@@ -20,8 +20,8 @@
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ $tenant->company_name }} · <span class="font-mono">{{ $tenant->tenant_uid }}</span></p>
         </div>
 
-        <div class="grid gap-6 xl:grid-cols-2">
-            <section class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800 sm:p-6">
+        <div class="max-w-5xl">
+            <section class="border-b border-slate-200 pb-6 dark:border-slate-700">
                 <h2 class="text-base font-semibold text-slate-900 dark:text-white">Current subscription</h2>
                 @if ($subscription)
                     <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
@@ -54,13 +54,13 @@
                         </div>
                     </dl>
                 @else
-                    <p class="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">No subscription record exists. Assign an active catalog plan to activate tenant access.</p>
+                    <p class="mt-4 border-l-2 border-amber-500 pl-3 text-sm text-amber-800 dark:text-amber-200">No subscription record exists. Assign an active catalog plan to activate tenant access.</p>
                 @endif
             </section>
 
-            <section class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800 sm:p-6">
+            <section class="border-b border-slate-200 py-6 dark:border-slate-700">
                 <h2 class="text-base font-semibold text-slate-900 dark:text-white">Assign or change plan</h2>
-                <form method="POST" action="{{ route('admin.tenants.billing.plan', $tenant) }}" class="mt-4 space-y-4">
+                <form method="POST" action="{{ route('admin.tenants.billing.plan', $tenant) }}" class="mt-4 max-w-2xl space-y-4">
                     @csrf
                     <div>
                         <label for="plan_id" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Plan</label>
@@ -100,7 +100,7 @@
         </div>
 
         @if ($isAdmin)
-            <section class="mt-6 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800 sm:p-6">
+            <section class="max-w-5xl border-b border-slate-200 py-6 dark:border-slate-700">
                 <h2 class="text-base font-semibold text-slate-900 dark:text-white">Admin billing controls</h2>
                 <form method="POST" action="{{ route('admin.tenants.billing.update', $tenant) }}" class="mt-4">
                     @csrf
@@ -153,7 +153,7 @@
             </section>
         @endif
 
-        <section class="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800 sm:p-6">
+        <section class="mt-6 max-w-5xl">
             <h2 class="text-base font-semibold text-slate-900 dark:text-white">Plan and renewal history</h2>
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Legacy entries retain only data available at migration time; missing prices, intervals, and actors are not inferred.</p>
             <div class="mt-4 overflow-x-auto">
