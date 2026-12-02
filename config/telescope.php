@@ -94,6 +94,8 @@ return [
 
     'middleware' => [
         'web',
+        'auth:admin',
+        'admin.active',
         Authorize::class,
     ],
 

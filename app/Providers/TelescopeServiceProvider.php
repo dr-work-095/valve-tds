@@ -2,7 +2,8 @@
 
 namespace App\Providers;
 
-use App\Models\User;
+use App\Models\Admin;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Telescope\IncomingEntry;
 use Laravel\Telescope\Telescope;
@@ -51,16 +52,27 @@ class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
     }
 
     /**
+     * Register Telescope authorization without the local-environment bypass.
+     */
+    protected function authorization(): void
+    {
+        $this->gate();
+
+        Telescope::auth(function (): bool {
+            $admin = Auth::guard('admin')->user();
+
+            return $admin instanceof Admin
+                && Gate::forUser($admin)->allows('viewTelescope');
+        });
+    }
+
+    /**
      * Register the Telescope gate.
-     *
-     * This gate determines who can access Telescope in non-local environments.
      */
     protected function gate(): void
     {
-        Gate::define('viewTelescope', function (User $user) {
-            return in_array($user->email, [
-                //
-            ]);
+        Gate::define('viewTelescope', function (Admin $admin): bool {
+            return $admin->is_active && $admin->isSuperAdmin();
         });
     }
 }

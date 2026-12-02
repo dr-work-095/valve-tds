@@ -55,10 +55,6 @@
                 <p class="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-500">
                     Tenant user? <a href="{{ route('login') }}" class="font-medium text-blue-700 hover:text-blue-800">Sign in to your workspace</a>
                 </p>
-            @else
-                <p class="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-500">
-                    Super Admin? <a href="{{ route('admin.login') }}" class="font-medium text-blue-700 hover:text-blue-800">Open admin sign in</a>
-                </p>
             @endif
         </section>
     </main>

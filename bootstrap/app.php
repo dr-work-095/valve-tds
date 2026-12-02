@@ -20,11 +20,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant.initialize' => InitializeUserTenant::class,
             'tenant.admin' => EnsureTenantAdmin::class,
         ]);
-        $middleware->redirectGuestsTo(
-            fn (Request $request) => $request->is('admin/*')
+        $middleware->redirectGuestsTo(function (Request $request): string {
+            $telescopePath = trim((string) config('telescope.path', 'telescope'), '/');
+            $isTelescopeRequest = $telescopePath !== ''
+                && $request->is($telescopePath, "{$telescopePath}/*");
+
+            return $request->is('admin/*') || $isTelescopeRequest
                 ? route('admin.login')
-                : route('login'),
-        );
+                : route('login');
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
