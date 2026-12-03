@@ -21,7 +21,17 @@ use App\Http\Controllers\Tenant\ValveModelDataTableController;
 use App\Http\Controllers\TenantSessionController;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/dashboard');
+Route::get('/', function () {
+    if (auth('web')->check()) {
+        return redirect()->route('dashboard');
+    }
+
+    if (auth('admin')->check()) {
+        return redirect()->route('admin.dashboard');
+    }
+
+    return view('welcome');
+})->name('home');
 
 Route::middleware('guest:web')->group(function () {
     Route::get('/login', [TenantSessionController::class, 'create'])->name('login');
