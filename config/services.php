@@ -35,6 +35,7 @@ return [
                 ? 'C:\Program Files\Google\Chrome\Application\chrome.exe'
                 : '/usr/bin/chromium',
         ),
+        'temp_path' => env('BROWSERSHOT_TEMP_PATH', storage_path('framework/cache/browsershot')),
     ],
 
     'slack' => [

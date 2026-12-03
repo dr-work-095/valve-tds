@@ -51,28 +51,46 @@ class GenerateDatasheetPdfJob implements ShouldQueue
             $filename = preg_replace('/[^A-Za-z0-9._-]+/', '-', $filename) ?: 'datasheet.pdf';
             $relativePath = $tenant->tenant_uid.'/datasheets/'.$filename;
             $absolutePath = Storage::disk('tenant_private')->path($relativePath);
+            $tempPath = rtrim((string) config('services.browsershot.temp_path'), DIRECTORY_SEPARATOR);
+            $temporaryPdfPath = $tempPath.DIRECTORY_SEPARATOR.Str::uuid().'.pdf';
 
-            if (! is_dir(dirname($absolutePath))) {
-                mkdir(dirname($absolutePath), 0755, true);
+            if ((! is_dir($tempPath) && ! mkdir($tempPath, 0700, true) && ! is_dir($tempPath))
+                || ! is_writable($tempPath)) {
+                throw new RuntimeException("The Browsershot temporary directory is not writable: {$tempPath}");
             }
 
-            Browsershot::html($html)
-                ->setChromePath((string) config('services.browsershot.chrome_path'))
-                ->showBackground()
-                ->showBrowserHeaderAndFooter()
-                ->hideHeader()
-                ->footerHtml(
-                    '<div style="width: 100%; margin: 0 13mm; color: #778397; font-family: Arial, Helvetica, sans-serif; font-size: 7px;">'
-                    .'<span style="float: left;">Industrial Valve Engineering Datasheet - Standard Specification Template</span>'
-                    .'<span style="float: right;">Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>'
-                    .'</div>',
-                )
-                ->format('A4')
-                ->margins(12, 13, 17, 13)
-                ->save($absolutePath);
+            if (! is_dir(dirname($absolutePath)) && ! mkdir(dirname($absolutePath), 0755, true) && ! is_dir(dirname($absolutePath))) {
+                throw new RuntimeException('Unable to create the tenant datasheet directory.');
+            }
 
-            if (! is_file($absolutePath) || filesize($absolutePath) < 100) {
-                throw new RuntimeException('The generated PDF is empty or invalid.');
+            try {
+                Browsershot::html($html)
+                    ->setChromePath((string) config('services.browsershot.chrome_path'))
+                    ->setCustomTempPath($tempPath)
+                    ->showBackground()
+                    ->showBrowserHeaderAndFooter()
+                    ->hideHeader()
+                    ->footerHtml(
+                        '<div style="width: 100%; margin: 0 13mm; color: #778397; font-family: Arial, Helvetica, sans-serif; font-size: 7px;">'
+                        .'<span style="float: left;">Industrial Valve Engineering Datasheet - Standard Specification Template</span>'
+                        .'<span style="float: right;">Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>'
+                        .'</div>',
+                    )
+                    ->format('A4')
+                    ->margins(12, 13, 17, 13)
+                    ->save($temporaryPdfPath);
+
+                if (! is_file($temporaryPdfPath) || filesize($temporaryPdfPath) < 100) {
+                    throw new RuntimeException('The generated PDF is empty or invalid.');
+                }
+
+                if (! copy($temporaryPdfPath, $absolutePath)) {
+                    throw new RuntimeException('Unable to move the generated PDF into tenant storage.');
+                }
+            } finally {
+                if (is_file($temporaryPdfPath)) {
+                    unlink($temporaryPdfPath);
+                }
             }
 
             $datasheet->update([

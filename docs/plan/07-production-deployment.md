@@ -158,6 +158,7 @@ REDIS_PASSWORD=null
 
 FILESYSTEM_DISK=local
 CHROME_PATH=/snap/bin/chromium
+BROWSERSHOT_TEMP_PATH=/home/ubuntu/.cache/valvedesk-browsershot
 
 LOG_CHANNEL=daily
 LOG_LEVEL=warning
@@ -266,7 +267,14 @@ ls -l "$HOME/valvedesk-chrome.png"
 
 Snap redirects its private `/tmp` directory, so do not use `/tmp` for this
 verification. DBus and UPower AppArmor warnings are non-fatal when Chromium
-reports that the screenshot was written successfully.
+reports that the screenshot was written successfully. The configured
+`BROWSERSHOT_TEMP_PATH` must be writable by the `ubuntu` account so Snap Chromium
+can read Browsershot's temporary HTML and write the PDF before it is copied into
+Laravel storage:
+
+```sh
+install -d -m 700 /home/ubuntu/.cache/valvedesk-browsershot
+```
 
 ## 6. Configure storage and permissions
 
