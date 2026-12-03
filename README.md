@@ -12,7 +12,7 @@
 The application uses a central database for Super Admin and tenant-user identities,
 with `stancl/tenancy` for database-per-tenant workspaces. Local development can use
 the default SQLite configuration; deployments should configure the central MySQL
-database as `tds_central`.
+database as `valvedesk_central`.
 
 ```sh
 composer install
@@ -35,8 +35,8 @@ backups, monitoring, and rollback.
 Central tenants use an auto-increment numeric `tenants.id` primary key. A separate
 unique `tenants.tenant_uid` is generated from the company name, for example
 `tenant_northplant`, using lowercase alphanumeric characters and a numeric suffix
-for duplicates. The tenancy database prefix is `tds_`, producing names such as
-`tds_tenant_northplant`. `users.tenant_id` stores `tenant_uid`, not the numeric
+for duplicates. The tenancy database prefix is `valvedesk_`, producing names such as
+`valvedesk_tenant_northplant`. `users.tenant_id` stores `tenant_uid`, not the numeric
 tenant ID. A null subscription end date means no automatic expiry; suspended or
 expired tenants remain blocked.
 

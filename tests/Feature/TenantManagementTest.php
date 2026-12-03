@@ -58,7 +58,7 @@ class TenantManagementTest extends TestCase
         $this->assertGreaterThan(0, $firstTenant->getKey());
         $this->assertSame('tenant_northplant1', $firstTenant->tenant_uid);
         $this->assertSame('tenant_northplant12', $secondTenant->tenant_uid);
-        $this->assertSame('tds_tenant_northplant1', $firstTenant->database()->getName());
+        $this->assertSame('valvedesk_tenant_northplant1', $firstTenant->database()->getName());
     }
 
     public function test_duplicate_company_names_generate_unique_tenant_uids(): void

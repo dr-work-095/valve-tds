@@ -108,8 +108,8 @@ session/user-bound; tenant UIDs must never be accepted from arbitrary request in
   `tenants.tenant_uid` is the unique tenancy key and uses
   `tenant_<lowercase-alphanumeric-company-name>` (for example,
   `tenant_northplant`). Duplicate company names receive a numeric suffix.
-  With the tenancy database prefix `tds_`, tenant database names use
-  `tds_<tenant_uid>`, for example `tds_tenant_northplant`.
+  With the tenancy database prefix `valvedesk_`, tenant database names use
+  `valvedesk_<tenant_uid>`, for example `valvedesk_tenant_northplant`.
 - Central `users.tenant_id` is a foreign key to `tenants.tenant_uid`, not
   `tenants.id`.
 - Separate `admin` and `web` guards, providers, login/logout routes, and
@@ -164,7 +164,7 @@ rollback or tenant provisioning checks against production data.
   adds `tenants.tenant_uid`, backfills company-based UIDs, updates
   `users.tenant_id`, and converts `tenants.id` to an auto-increment primary key.
 - [ ] Confirm tenant database create privileges and verify generated tenant
-  database names follow `tds_tenant_<lowercase-alphanumeric-company-name>`.
+  database names follow `valvedesk_tenant_<lowercase-alphanumeric-company-name>`.
 - [ ] Run `php artisan admin:create`; verify valid input creates an admin,
   duplicate email and mismatched/short passwords are rejected, and no default
   credentials exist.

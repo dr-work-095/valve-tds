@@ -8,11 +8,11 @@ scheduling, PDF rendering, backups, verification, and rollback.
 
 | Component | Production requirement |
 |---|---|
-| PHP | PHP 8.3 or 8.4 with the required Laravel extensions |
-| Web server | Nginx with PHP-FPM; document root must be `public/` |
-| Central database | MySQL 8.0+ or MariaDB, named `tds_central` in the examples |
-| Tenant databases | Separate MySQL databases named `tds_<tenant_uid>` |
-| Queue | Redis 7 recommended, or the Laravel database queue on `tds_central` |
+| PHP | PHP 8.4 with the required Laravel extensions |
+| Web server | Apache with PHP 8.4 FPM; document root must be `public/` |
+| Central database | MySQL 8.0+ or MariaDB, named `valvedesk_central` in the examples |
+| Tenant databases | Separate MySQL databases named `valvedesk_<tenant_uid>` |
+| Queue | Redis 7 |
 | Cache/session | Redis recommended |
 | Private files | Persistent `storage/app/tenants/` volume |
 | PDF renderer | Chrome/Chromium plus Spatie Browsershot |
@@ -30,27 +30,40 @@ Run all server setup commands as a sudo-capable deployment administrator.
 ```sh
 sudo apt update
 sudo apt upgrade -y
-sudo apt install -y nginx mysql-server redis-server supervisor \
-  curl unzip git nodejs npm chromium-browser fonts-noto fonts-liberation
+sudo apt install -y apache2 mysql-server redis-server supervisor \
+  curl unzip git chromium-browser fonts-noto fonts-liberation \
+  certbot python3-certbot-apache
 ```
 
-On Ubuntu, install PHP 8.3/8.4 using the server's approved PHP repository or
+Install Node.js 22. The current frontend and Puppeteer dependencies require at
+least Node.js 22.13:
+
+```sh
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+node --version
+npm --version
+```
+
+Do not install the Ubuntu `nodejs` and `npm` packages from the default
+repository before these commands; older Ubuntu releases can provide Node.js 12.
+
+On Ubuntu, install PHP 8.4 using the server's approved PHP repository or
 the system package source, then install Laravel's required extensions:
 
 ```sh
 sudo apt install -y \
-  php8.3-cli php8.3-fpm php8.3-mysql php8.3-mbstring \
-  php8.3-xml php8.3-curl php8.3-zip php8.3-bcmath php8.3-gd
+  php8.4-cli php8.4-fpm php8.4-mysql php8.4-mbstring \
+  php8.4-xml php8.4-curl php8.4-zip php8.4-bcmath php8.4-gd
 ```
 
-Adjust `php8.3` to `php8.4` consistently if the server uses PHP 8.4.
 Restart services after installation:
 
 ```sh
-sudo systemctl enable --now nginx
+sudo systemctl enable --now apache2
 sudo systemctl enable --now mysql
 sudo systemctl enable --now redis-server
-sudo systemctl enable --now php8.3-fpm
+sudo systemctl enable --now php8.4-fpm
 ```
 
 Install Composer:
@@ -79,39 +92,40 @@ Required PHP modules include `pdo_mysql`, `mbstring`, `xml`, `curl`, `zip`,
 
 ## 3. First-time server and application setup
 
-Create an application Linux user and application directory:
+Create the application directory as the `ubuntu` deployment user:
 
 ```sh
-sudo adduser --disabled-password --gecos "" valvetds
-sudo mkdir -p /var/www/valvetds
-sudo chown -R valvetds:valvetds /var/www/valvetds
+sudo mkdir -p /var/www/valvedesk.in
+sudo chown -R ubuntu:ubuntu /var/www/valvedesk.in
 sudo chmod 755 /var/www
 ```
 
 Clone the reviewed release and check out the approved tag or branch:
 
 ```sh
-sudo -u valvetds -H git clone <repository-url> /var/www/valvetds
-cd /var/www/valvetds
-sudo -u valvetds -H git checkout <approved-tag-or-commit>
+git clone <repository-url> /var/www/valvedesk.in
+cd /var/www/valvedesk.in
+git checkout <approved-tag-or-commit>
 ```
 
 Do not create a `.env` file from a checked-in secret. Create it on the server
 with restricted permissions:
 
 ```sh
-cd /var/www/valvetds
-sudo -u valvetds -H cp .env.example .env
+cd /var/www/valvedesk.in
+cp .env.example .env
 sudo chmod 640 .env
 ```
 
 Generate the application key:
 
 ```sh
-sudo -u valvetds -H php artisan key:generate --force
+php artisan key:generate --force
 ```
 
-Set these minimum production values in `.env`:
+Set literal production values in `.env`. Do not use shell-style fallback
+expressions such as `${DB_HOST:-127.0.0.1}`; Laravel treats `:-` as part of the
+environment variable name rather than as a shell default:
 
 ```dotenv
 APP_NAME="ValveTDS"
@@ -123,7 +137,7 @@ APP_URL=https://<production-domain>
 CENTRAL_DB_CONNECTION=mysql
 CENTRAL_DB_HOST=127.0.0.1
 CENTRAL_DB_PORT=3306
-CENTRAL_DB_DATABASE=tds_central
+CENTRAL_DB_DATABASE=valvedesk_central
 CENTRAL_DB_USERNAME=<central-app-user>
 CENTRAL_DB_PASSWORD=<central-app-password>
 
@@ -131,7 +145,7 @@ CENTRAL_DB_PASSWORD=<central-app-password>
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=tds_central
+DB_DATABASE=valvedesk_central
 DB_USERNAME=<central-app-user>
 DB_PASSWORD=<central-app-password>
 
@@ -143,7 +157,7 @@ REDIS_PORT=6379
 REDIS_PASSWORD=null
 
 FILESYSTEM_DISK=local
-CHROME_PATH=/usr/bin/chromium
+CHROME_PATH=/snap/bin/chromium
 
 LOG_CHANNEL=daily
 LOG_LEVEL=warning
@@ -160,9 +174,9 @@ Never commit populated `.env`, database passwords, mail credentials, or cloud
 credentials. Replace the production placeholders from a secret manager or secure
 server-only configuration.
 
-### 3.1 Recommended Redis mode
+### 3.1 Redis configuration
 
-Redis mode is preferred for live queue and cache reliability:
+Redis is used for queues, cache, and sessions:
 
 ```dotenv
 QUEUE_CONNECTION=redis
@@ -171,25 +185,20 @@ SESSION_DRIVER=redis
 REDIS_QUEUE_CONNECTION=default
 ```
 
-If Redis is unavailable, database mode can be used temporarily:
+Verify that Redis is running before deploying:
 
-```dotenv
-QUEUE_CONNECTION=database
-DB_QUEUE_CONNECTION=central
-DB_QUEUE_TABLE=jobs
-DB_QUEUE_RETRY_AFTER=300
-QUEUE_FAILED_DRIVER=database-uuids
+```sh
+redis-cli ping
 ```
 
-Database queue mode requires the central migrations to create `jobs`,
-`job_batches`, and `failed_jobs`.
+The command should return `PONG`.
 
 ## 4. Central and tenant MySQL setup
 
 Create the central database:
 
 ```sql
-CREATE DATABASE tds_central
+CREATE DATABASE valvedesk_central
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 ```
@@ -198,24 +207,29 @@ Create a dedicated application account. Restrict host, password, network access,
 and privileges to this account.
 
 ```sql
-CREATE USER 'valvetds_app'@'127.0.0.1'
+CREATE USER 'valvedesk_app'@'127.0.0.1'
   IDENTIFIED BY '<strong-random-password>';
 
-GRANT ALL PRIVILEGES ON `tds_central`.* TO 'valvetds_app'@'127.0.0.1';
-GRANT ALL PRIVILEGES ON `tds_%`.* TO 'valvetds_app'@'127.0.0.1';
+CREATE USER 'valvedesk_app'@'localhost' IDENTIFIED BY '<strong-random-password>';
+
+GRANT ALL PRIVILEGES ON `valvedesk_central`.* TO 'valvedesk_app'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON `valvedesk_%`.* TO 'valvedesk_app'@'127.0.0.1';
+GRANT ALL PRIVILEGES ON valvedesk_central.* TO 'valvedesk_app'@'localhost';
+GRANT ALL PRIVILEGES ON `valvedesk_%`.* TO 'valvedesk_app'@'localhost';
+
 FLUSH PRIVILEGES;
 ```
 
 MySQL wildcard database privileges allow the tenant database manager to create
-and migrate only databases matching `tds_%`. Do not grant global
+and migrate only databases matching `valvedesk_%`. Do not grant global
 administrative privileges to the application account. The exact least-privilege
 grant should be validated for the selected MySQL or MariaDB release.
 
 Verify the account before deployment:
 
 ```sh
-mysql -h 127.0.0.1 -u valvetds_app -p \
-  -e "SELECT 1 FROM tds_central.admins LIMIT 1;"
+mysql -h 127.0.0.1 -u valvedesk_app -p \
+  -e "SELECT 1 FROM valvedesk_central.admins LIMIT 1;"
 ```
 
 The final verification may fail until migrations create `admins`; that is
@@ -230,53 +244,58 @@ and must be tested with a disposable tenant.
 Use production-only Composer dependencies and the locked dependency set:
 
 ```sh
-cd /var/www/valvetds
-sudo -u valvetds -H composer install --no-dev --optimize-autoloader --no-interaction
-sudo -u valvetds -H npm ci --ignore-scripts
-sudo -u valvetds -H npm run build
+cd /var/www/valvedesk.in
+composer install --no-dev --optimize-autoloader --no-interaction
+npm ci --ignore-scripts
+npm run build
 ```
 
 The second npm command is intentionally run without scripts; Puppeteer may need
 to download Chrome in a different path. For a server-managed Chrome,
 `CHROME_PATH` controls the browser used by Browsershot.
 
-Verify the browser and Puppeteer executable:
+Verify the browser executable. Ubuntu may install Chromium through Snap, in
+which case use its system path rather than relying on shell resolution:
 
 ```sh
-sudo -u valvetds -H which chromium || sudo -u valvetds -H which google-chrome
-sudo -u valvetds -H chromium --no-sandbox --headless --disable-gpu \
-  --screenshot=/tmp/valvetds-chrome.png about:blank
-ls -l /tmp/valvetds-chrome.png
+command -v chromium || command -v google-chrome
+/snap/bin/chromium --no-sandbox --headless --disable-gpu \
+  --screenshot="$HOME/valvedesk-chrome.png" about:blank
+ls -l "$HOME/valvedesk-chrome.png"
 ```
+
+Snap redirects its private `/tmp` directory, so do not use `/tmp` for this
+verification. DBus and UPower AppArmor warnings are non-fatal when Chromium
+reports that the screenshot was written successfully.
 
 ## 6. Configure storage and permissions
 
 ```sh
-cd /var/www/valvetds
+cd /var/www/valvedesk.in
 sudo mkdir -p storage/app/tenants
-sudo chown -R valvetds:www-data storage bootstrap/cache
+sudo chown -R ubuntu:www-data storage bootstrap/cache
 sudo find storage bootstrap/cache -type d -exec chmod 775 {} +
 sudo find storage bootstrap/cache -type f -exec chmod 664 {} +
-sudo -u valvetds -H php artisan storage:link
+php artisan storage:link
 ```
 
-Nginx and queue workers must run as users that can read and write tenant private
-storage. Never add `storage/app/tenants/` to `public/storage`.
+Apache, PHP-FPM, and queue workers must run as users that can read and write
+tenant private storage. Never add `storage/app/tenants/` to `public/storage`.
 
 ## 7. Initial database migration and Super Admin
 
 Clear stale cached configuration before the first migration:
 
 ```sh
-cd /var/www/valvetds
-sudo -u valvetds -H php artisan optimize:clear
-sudo -u valvetds -H php artisan migrate --database=central --force
+cd /var/www/valvedesk.in
+php artisan optimize:clear
+php artisan migrate --database=central --force
 ```
 
 Migrate existing tenant databases:
 
 ```sh
-sudo -u valvetds -H php artisan tenants:migrate --force --no-interaction
+php artisan tenants:migrate --force --no-interaction
 ```
 
 On a new server with no tenants yet, this command reports that no tenant
@@ -285,7 +304,7 @@ databases are available and succeeds without creating tenant data.
 Create the initial Super Admin interactively:
 
 ```sh
-sudo -u valvetds -H php artisan admin:create
+php artisan admin:create
 ```
 
 The command prompts for name, email, password, and confirmation. It is
@@ -293,7 +312,7 @@ intentionally interactive and must not receive a password in shell history or
 deployment variables. Optional smoke verification:
 
 ```sh
-sudo -u valvetds -H php artisan tinker --execute \
+php artisan tinker --execute \
   'App\Models\Admin::query()->count();'
 ```
 
@@ -306,82 +325,69 @@ job.
 After the `.env` and first migration are correct:
 
 ```sh
-cd /var/www/valvetds
-sudo -u valvetds -H php artisan config:cache
-sudo -u valvetds -H php artisan route:cache
-sudo -u valvetds -H php artisan view:cache
-sudo -u valvetds -H php artisan event:cache
-sudo -u valvetds -H php artisan optimize
+cd /var/www/valvedesk.in
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan event:cache
+php artisan optimize
 ```
 
 If `.env` changes, clear and rebuild caches:
 
 ```sh
-sudo -u valvetds -H php artisan optimize:clear
-sudo -u valvetds -H php artisan optimize
-sudo -u valvetds -H php artisan queue:restart
+php artisan optimize:clear
+php artisan optimize
+php artisan queue:restart
 ```
 
-## 9. Configure Nginx
+## 9. Configure Apache
 
-Create `/etc/nginx/sites-available/valvetds`:
-
-```nginx
-server {
-    listen 80;
-    listen [::]:80;
-    server_name <production-domain>;
-    return 301 https://$host$request_uri;
-}
-
-server {
-    listen 443 ssl http2;
-    listen [::]:443 ssl http2;
-    server_name <production-domain>;
-    root /var/www/valvetds/public;
-
-    ssl_certificate /etc/letsencrypt/live/<production-domain>/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/<production-domain>/privkey.pem;
-
-    add_header X-Frame-Options "SAMEORIGIN" always;
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-
-    index index.php;
-    charset utf-8;
-    client_max_body_size 5m;
-
-    location / {
-        try_files $uri $uri/ /index.php?$query_string;
-    }
-
-    location = /favicon.ico { access_log off; log_not_found off; }
-    location = /robots.txt { access_log off; log_not_found off; }
-
-    location ~ \.php$ {
-        include fastcgi_params;
-        fastcgi_pass unix:/var/run/php/php8.3-fpm.sock;
-        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
-        fastcgi_param HTTP_PROXY "";
-        fastcgi_hide_header X-Powered-By;
-    }
-
-    location ~ /\.(?!well-known).* {
-        deny all;
-    }
-}
-```
-
-Adjust the PHP-FPM socket if PHP 8.4 is in use.
-
-Enable HTTPS and the site:
+Enable the modules required for Laravel routing, PHP-FPM, HTTPS, and response
+headers:
 
 ```sh
-sudo ln -s /etc/nginx/sites-available/valvetds \
-  /etc/nginx/sites-enabled/valvetds
-sudo nginx -t
-sudo systemctl reload nginx
-sudo certbot --nginx -d <production-domain> --redirect
+sudo a2enmod proxy proxy_fcgi rewrite headers ssl
+```
+
+Create `/etc/apache2/sites-available/valvedesk.conf`:
+
+```apache
+<VirtualHost *:80>
+    ServerName <production-domain>
+    DocumentRoot /var/www/valvedesk.in/public
+
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+    LimitRequestBody 5242880
+
+    <Directory /var/www/valvedesk.in/public>
+        Options -Indexes +FollowSymLinks
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    <FilesMatch "\.php$">
+        SetHandler "proxy:unix:/run/php/php8.4-fpm.sock|fcgi://localhost/"
+    </FilesMatch>
+
+    ErrorLog ${APACHE_LOG_DIR}/valvedesk-error.log
+    CustomLog ${APACHE_LOG_DIR}/valvedesk-access.log combined
+</VirtualHost>
+```
+
+Laravel's `public/.htaccess` handles front-controller rewrites.
+
+Enable the site, then validate and reload Apache:
+
+```sh
+sudo a2ensite valvedesk
+sudo a2dissite 000-default
+sudo apache2ctl configtest
+sudo systemctl reload apache2
+sudo certbot --apache -d <production-domain> --redirect
 ```
 
 ## 10. Configure Supervisor
@@ -395,47 +401,45 @@ The application dispatches three operational queue types:
 | `low` | Reserved scheduled/low-priority jobs | 60 seconds |
 | `default` | General fallback work | 300 seconds |
 
-Create `/etc/supervisor/conf.d/valvetds-workers.conf`:
+Create `/etc/supervisor/conf.d/valvedesk-workers.conf`:
 
 ```ini
-[program:valvetds-provisioning]
+[program:valvedesk-provisioning]
 process_name=%(program_name)s_%(process_num)02d
-command=/usr/bin/php /var/www/valvetds/artisan queue:work redis --queue=provisioning --sleep=3 --tries=3 --timeout=270
-directory=/var/www/valvetds
+command=/usr/bin/php /var/www/valvedesk.in/artisan queue:work redis --queue=provisioning --sleep=3 --tries=3 --timeout=270
+directory=/var/www/valvedesk.in
 autostart=true
 autorestart=true
 stopasgroup=true
 killasgroup=true
-user=valvetds
+user=ubuntu
 numprocs=1
 redirect_stderr=true
-stdout_logfile=/var/www/valvetds/storage/logs/provisioning-worker.log
+stdout_logfile=/var/www/valvedesk.in/storage/logs/provisioning-worker.log
 stopwaitsecs=300
 
-[program:valvetds-high-low]
+[program:valvedesk-high-low]
 process_name=%(program_name)s_%(process_num)02d
-command=/usr/bin/php /var/www/valvetds/artisan queue:work redis --queue=high,low,default --sleep=3 --tries=3 --timeout=60
-directory=/var/www/valvetds
+command=/usr/bin/php /var/www/valvedesk.in/artisan queue:work redis --queue=high,low,default --sleep=3 --tries=3 --timeout=60
+directory=/var/www/valvedesk.in
 autostart=true
 autorestart=true
 stopasgroup=true
 killasgroup=true
-user=valvetds
+user=ubuntu
 numprocs=2
 redirect_stderr=true
-stdout_logfile=/var/www/valvetds/storage/logs/application-worker.log
+stdout_logfile=/var/www/valvedesk.in/storage/logs/application-worker.log
 stopwaitsecs=90
 ```
-
-For database queue mode, replace `redis` with `database`.
 
 Load and start the workers:
 
 ```sh
-sudo chown -R valvetds:valvetds /var/www/valvetds/storage/logs
+sudo chown -R ubuntu:ubuntu /var/www/valvedesk.in/storage/logs
 sudo supervisorctl reread
 sudo supervisorctl update
-sudo supervisorctl start valvetds-provisioning:* valvetds-high-low:*
+sudo supervisorctl start valvedesk-provisioning:* valvedesk-high-low:*
 sudo supervisorctl status
 ```
 
@@ -450,21 +454,21 @@ The application schedules `app:expire-overdue-tenants` daily at 01:00.
 Install the application cron entry:
 
 ```sh
-sudo -u valvetds -H crontab -e
+crontab -e
 ```
 
 Add:
 
 ```cron
-* * * * * cd /var/www/valvetds && php artisan schedule:run >> /dev/null 2>&1
+* * * * * cd /var/www/valvedesk.in && php artisan schedule:run >> /dev/null 2>&1
 ```
 
 Verify the schedule:
 
 ```sh
-cd /var/www/valvetds
-sudo -u valvetds -H php artisan schedule:list
-sudo -u valvetds -H php artisan app:expire-overdue-tenants
+cd /var/www/valvedesk.in
+php artisan schedule:list
+php artisan app:expire-overdue-tenants
 ```
 
 Use `onOneServer` and `withoutOverlapping` settings for scheduled work. If
@@ -474,48 +478,48 @@ locks are shared.
 ## 12. Every-deployment release procedure
 
 Run this procedure only after code has passed CI and the release tag/commit has
-been reviewed. Execute it from the application directory as `valvetds`.
+been reviewed. Execute it from the application directory as `ubuntu`.
 
 ```sh
-cd /var/www/valvetds
+cd /var/www/valvedesk.in
 
 # Optional: place the application in maintenance mode.
-sudo -u valvetds -H php artisan down --secret=<temporary-private-bypass-token>
+php artisan down --secret=<temporary-private-bypass-token>
 
 # Install the exact reviewed release.
-sudo -u valvetds -H git fetch --tags --prune
-sudo -u valvetds -H git checkout --detach <approved-tag-or-commit>
+git fetch --tags --prune
+git checkout --detach <approved-tag-or-commit>
 
 # Install dependencies and rebuild assets.
-sudo -u valvetds -H composer install --no-dev --optimize-autoloader --no-interaction
-sudo -u valvetds -H npm ci --ignore-scripts
-sudo -u valvetds -H npm run build
+composer install --no-dev --optimize-autoloader --no-interaction
+npm ci --ignore-scripts
+npm run build
 
 # Clear stale caches before schema and configuration updates.
-sudo -u valvetds -H php artisan optimize:clear
+php artisan optimize:clear
 
 # Apply central database migrations.
-sudo -u valvetds -H php artisan migrate --database=central --force
+php artisan migrate --database=central --force
 
 # Apply migrations to every existing tenant database.
-sudo -u valvetds -H php artisan tenants:migrate --force --no-interaction
+php artisan tenants:migrate --force --no-interaction
 
 # Rebuild optimized caches.
-sudo -u valvetds -H php artisan config:cache
-sudo -u valvetds -H php artisan route:cache
-sudo -u valvetds -H php artisan view:cache
-sudo -u valvetds -H php artisan event:cache
-sudo -u valvetds -H php artisan optimize
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan event:cache
+php artisan optimize
 
 # Gracefully terminate old queue workers.
-sudo -u valvetds -H php artisan queue:restart
+php artisan queue:restart
 
-# Reload the web server after a PHP-FPM or Nginx configuration change.
-sudo systemctl reload nginx
-sudo systemctl reload php8.3-fpm
+# Reload the web server and PHP-FPM after configuration changes.
+sudo systemctl reload apache2
+sudo systemctl reload php8.4-fpm
 
 # Bring the application back online.
-sudo -u valvetds -H php artisan up
+php artisan up
 ```
 
 Do not run `npm ci --ignore-scripts` if the environment requires Puppeteer to
@@ -552,7 +556,7 @@ Tenants are created through the Super Admin or Sales portal:
 4. Select a plan and submit.
 5. Confirm the provisioning job is dispatched to `provisioning`.
 6. Watch the tenant provisioning status on the tenant edit page.
-7. Confirm a database named `tds_<tenant_uid>` is created.
+7. Confirm a database named `valvedesk_<tenant_uid>` is created.
 8. Confirm tenant migrations complete.
 9. Confirm the tenant private directories are created:
    `logos`, `schematics`, and `datasheets`.
@@ -561,10 +565,10 @@ Tenants are created through the Super Admin or Sales portal:
 Check provisioning manually:
 
 ```sh
-cd /var/www/valvetds
-sudo -u valvetds -H php artisan queue:failed
-sudo -u valvetds -H php artisan queue:monitor redis --queues=provisioning,high,low,default
-sudo -u valvetds -H php artisan tenants:list
+cd /var/www/valvedesk.in
+php artisan queue:failed
+php artisan queue:monitor redis --queues=provisioning,high,low,default
+php artisan tenants:list
 ```
 
 For a provisioning failure, correct the underlying database/browser/storage
@@ -576,8 +580,8 @@ Do not manually change `provisioning_status` in the database.
 
 Back up all of these components together or with matching timestamps:
 
-1. Central database `tds_central`
-2. Every tenant database matching `tds_%`
+1. Central database `valvedesk_central`
+2. Every tenant database matching `valvedesk_%`
 3. `storage/app/tenants/`
 4. Production `.env`, if stored outside a secret manager
 5. Application release tag/commit identifier
@@ -585,19 +589,19 @@ Back up all of these components together or with matching timestamps:
 Example central and tenant database backup commands:
 
 ```sh
-sudo install -d -m 700 -o valvetds -g valvetds /var/backups/valvetds
-cd /var/backups/valvetds
+sudo install -d -m 700 -o ubuntu -g ubuntu /var/backups/valvedesk
+cd /var/backups/valvedesk
 
 TIMESTAMP=$(date -u +%Y%m%dT%H%M%SZ)
-sudo -u valvetds -H mysqldump \
+mysqldump \
   --single-transaction --routines --triggers \
-  -h 127.0.0.1 -u <backup-user> -p tds_central \
-  | gzip -9 > "tds_central-${TIMESTAMP}.sql.gz"
+  -h 127.0.0.1 -u <backup-user> -p valvedesk_central \
+  | gzip -9 > "valvedesk_central-${TIMESTAMP}.sql.gz"
 
 mysql -h 127.0.0.1 -u <backup-user> -p -N \
   -e "SHOW DATABASES LIKE 'tds\_%'" |
 while read DATABASE_NAME; do
-  sudo -u valvetds -H mysqldump \
+  mysqldump \
     --single-transaction --routines --triggers \
     -h 127.0.0.1 -u <backup-user> -p "$DATABASE_NAME" \
     | gzip -9 > "${DATABASE_NAME}-${TIMESTAMP}.sql.gz"
@@ -609,9 +613,9 @@ not a shell argument. Encrypt and copy the output to off-site or object storage
 and define retention separately:
 
 ```sh
-sudo -u valvetds -H tar -czf \
+tar -czf \
   "tenant-files-${TIMESTAMP}.tar.gz" \
-  -C /var/www/valvetds storage/app/tenants
+  -C /var/www/valvedesk.in storage/app/tenants
 ```
 
 Daily backup automation should verify:
@@ -634,19 +638,19 @@ curl -fSs https://<production-domain>/up
 curl -I https://<production-domain>/login
 curl -I https://<production-domain>/admin/login
 
-cd /var/www/valvetds
-sudo -u valvetds -H php artisan migrate:status --database=central
-sudo -u valvetds -H php artisan schedule:list
-sudo -u valvetds -H php artisan queue:monitor \
+cd /var/www/valvedesk.in
+php artisan migrate:status --database=central
+php artisan schedule:list
+php artisan queue:monitor \
   redis --queues=provisioning,high,low,default
-sudo -u valvetds -H php artisan queue:failed
+php artisan queue:failed
 sudo supervisorctl status
 ```
 
 Monitor at minimum:
 
 - HTTP 200 from `/up`
-- PHP-FPM and Nginx availability
+- PHP 8.4 FPM and Apache availability
 - Supervisor worker count and restart events
 - Queue depth and failed jobs
 - Central and tenant database connectivity
@@ -665,27 +669,27 @@ database schema.
 1. Place the application in maintenance mode.
 2. Record the currently deployed commit/tag and migration status.
 3. Stop or let queue jobs drain; do not process tenant data with mismatched code.
-4. Deploy the previous reviewed release to `/var/www/valvetds`.
+4. Deploy the previous reviewed release to `/var/www/valvedesk.in`.
 5. Do not run migrations backward unless the migration is explicitly reversible
    and an operations-reviewed rollback plan approves it.
 6. Restore the database backup only if the previous application cannot safely
    read the deployed schema.
 7. Restore `storage/app/tenants/` only when the backup timestamp matches the
    database snapshot.
-8. Clear caches, rebuild optimized files, restart workers, reload Nginx, and verify.
+8. Clear caches, rebuild optimized files, restart workers, reload Apache, and verify.
 
 ```sh
-cd /var/www/valvetds
-sudo -u valvetds -H php artisan down --secret=<rollback-bypass-token>
-sudo -u valvetds -H git checkout --detach <previous-approved-tag>
-sudo -u valvetds -H composer install --no-dev --optimize-autoloader --no-interaction
-sudo -u valvetds -H npm ci --ignore-scripts
-sudo -u valvetds -H npm run build
-sudo -u valvetds -H php artisan optimize:clear
-sudo -u valvetds -H php artisan optimize
-sudo -u valvetds -H php artisan queue:restart
-sudo systemctl reload nginx
-sudo -u valvetds -H php artisan up
+cd /var/www/valvedesk.in
+php artisan down --secret=<rollback-bypass-token>
+git checkout --detach <previous-approved-tag>
+composer install --no-dev --optimize-autoloader --no-interaction
+npm ci --ignore-scripts
+npm run build
+php artisan optimize:clear
+php artisan optimize
+php artisan queue:restart
+sudo systemctl reload apache2
+php artisan up
 ```
 
 If a tenant database migration has already run successfully, do not assume a

@@ -41,7 +41,7 @@ class ProvisionTenantDatabase implements ShouldBeUnique, ShouldQueue
         $tenantUid = (string) $tenant->tenant_uid;
         $databaseName = $tenant->database()->getName();
 
-        if (! preg_match('/\Atds_tenant_[a-z0-9]{1,57}\z/', (string) $databaseName)) {
+        if (! preg_match('/\Avalvedesk_tenant_[a-z0-9]{1,47}\z/', (string) $databaseName)) {
             throw new RuntimeException('The generated tenant database name is invalid.');
         }
 

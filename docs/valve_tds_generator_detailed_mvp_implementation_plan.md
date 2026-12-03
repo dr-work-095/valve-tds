@@ -5,7 +5,7 @@
 | Layer / Domain | Technology & Architectural Standard |
 | :--- | :--- |
 | **Backend Framework** | **Laravel 13.\*** (PHP 8.3+ / 8.4+) |
-| **Multi-Tenancy Engine** | **stancl/tenancy v3** (Database-per-Tenant Isolation: `tds_central` + `tds_{tenant_uid}`) |
+| **Multi-Tenancy Engine** | **stancl/tenancy v3** (Database-per-Tenant Isolation: `valvedesk_central` + `valvedesk_{tenant_uid}`) |
 | **Database Engine** | **MySQL 8.0+** (Strict mode, `utf8mb4`, InnoDB) |
 | **Frontend & Asset Bundling** | **HTML Blade Templates + Vite + Tailwind CSS + Vanilla JS / jQuery** |
 | **Form Input Controls** | **Native HTML Autocomplete (`<datalist>`) / Searchable Autocomplete Elements** for rapid part, material, size, and standard selection |
@@ -18,7 +18,7 @@
 
 ## 2. Database Schema Specifications
 
-### 2.1 Central Database (`tds_central`)
+### 2.1 Central Database (`valvedesk_central`)
 Stores SaaS Super Admins, tenant profiles, manual subscription states, and central tenant user logins.
 
 #### Table: `admins` (Super Admin Guard)
@@ -79,7 +79,7 @@ and `tenants.subscription_ends_at` columns are migrated and removed.
 
 ---
 
-### 2.2 Tenant Database (`tds_{tenant_uid}`)
+### 2.2 Tenant Database (`valvedesk_{tenant_uid}`)
 Automatically provisioned per company. Each tenant maintains its own isolated master catalogs (`materials`, `valve_models`, `valve_dimensions`, `valve_bom_templates`).
 
 #### Table: `company_settings` (Single-Row Configuration)
@@ -179,7 +179,7 @@ Pre-seeded automatically during `ProvisionTenantDatabase` with ~25–30 standard
     2. `web` guard -> backed by central `users` table (tenant app routes).
   * Custom `InitializeUserTenant` middleware registered after `Authenticate` on the `web` route group.
 * **Logic Conditions:**
-  * **Guard Isolation:** Requests to `/admin/*` must never initialize a tenant database connection; they operate exclusively on `tds_central`.
+  * **Guard Isolation:** Requests to `/admin/*` must never initialize a tenant database connection; they operate exclusively on `valvedesk_central`.
   * **Tenant Resolution:** When a `web` user authenticates, the middleware reads `auth()->user()->tenant_id`, resolves `tenants.tenant_uid`, and initializes that tenant. It never accepts a tenant UID from a request parameter. If `tenant_id` is missing or `users.is_active == false`, force logout and redirect to login.
   * **Subscription Gatekeeper:** Before calling `tenancy()->initialize($tenant)`, check the central `tenant_subscriptions` record:
     * If status is `suspended` or `expired`, block access and show a *"Subscription Inactive — Contact Administrator"* screen.
@@ -201,7 +201,7 @@ Pre-seeded automatically during `ProvisionTenantDatabase` with ~25–30 standard
 * **Logic Conditions:**
   * **Database Provisioning Sequence:**
     1. In one central transaction, create the `tenants` record (with a generated unique `tenant_uid`), initial `tenant_subscriptions` snapshot, plan-history entry, and Company Admin `users` record (`role = 'admin'`).
-    2. After commit, dispatch `ProvisionTenantDatabase` to create MySQL database `tds_{tenant_uid}`, run tenant migrations, seed `company_settings` (`id = 1`), **pre-seed the tenant's `materials` catalog** with standard ASTM/ASME/PTFE grades, and create private directory `storage/app/tenants/{tenant_uid}/{logos,schematics,datasheets}`.
+    2. After commit, dispatch `ProvisionTenantDatabase` to create MySQL database `valvedesk_{tenant_uid}`, run tenant migrations, seed `company_settings` (`id = 1`), **pre-seed the tenant's `materials` catalog** with standard ASTM/ASME/PTFE grades, and create private directory `storage/app/tenants/{tenant_uid}/{logos,schematics,datasheets}`.
   * **Manual Subscription Lifecycle:** Assignment/change starts immediately and snapshots catalog terms. Early renewal carries unused time forward; renewal after expiry starts on the renewal date. Expired and suspended subscriptions are blocked before tenant initialization.
   * **Plan Limits Enforcement:** Use the assigned subscription's saved limits, with explicit tenant-specific overrides taking precedence. A catalog edit does not silently alter existing subscription limits.
 
@@ -253,7 +253,7 @@ Pre-seeded automatically during `ProvisionTenantDatabase` with ~25–30 standard
 * **Deliverables:**
   * **Print-Ready Blade PDF Template:** A4 portrait engineering layout (`8mm` margins), company letterhead + logo, document/revision metadata block, side-by-side 2D GA drawing + BOM table, design standards block, dimensions table, notes, and sign-off footer.
   * **Background Job (`GenerateDatasheetPdfJob`):** Runs on the `high` priority Redis queue using **Spatie Browsershot** (Headless Chrome) and saves output to `storage/app/tenants/{tenant_uid}/datasheets/`.
-  * **Fan-Out Nightly Scheduler:** Runs once daily via `chunkById(100)` to expire overdue trial/active tenants in `tds_central`.
+  * **Fan-Out Nightly Scheduler:** Runs once daily via `chunkById(100)` to expire overdue trial/active tenants in `valvedesk_central`.
 * **Logic Conditions:**
   * **Queue Priority Routing:** User-triggered `GenerateDatasheetPdfJob` dispatches to `--queue=high` (timeout: `60s`, tries: `3`). Scheduled maintenance jobs dispatch to `--queue=low`.
   * **Download Readiness Guard:** In the DataTables listing, show a *"Generating..."* badge while `status == 'queued'`, enable the **Download PDF** button once `status == 'generated'`, and show a **Retry PDF** button if `status == 'failed'`.
@@ -266,7 +266,7 @@ Pre-seeded automatically during `ProvisionTenantDatabase` with ~25–30 standard
 Every tabular listing in both the Super Admin Portal and Tenant App uses **DataTables** (with jQuery bundled via Vite):
 * **Server-Side Processing:** Enabled (`serverSide: true`, `processing: true`) for `generated_datasheets`, `valve_dimensions`, `materials`, and `tenants` so queries remain fast as records grow.
 * **Standard Controls:** Global search box, per-column dropdown filters (e.g., filter datasheets by *Valve Model*, *Status*, or *Sales Engineer*; filter materials by *Category*), page length selector (`10 / 25 / 50 / 100`), and responsive horizontal scroll.
-* **Tenant Isolation:** Every DataTables AJAX endpoint runs inside the `InitializeUserTenant` middleware, guaranteeing queries execute strictly against the authenticated user's `tds_{tenant_uid}` database.
+* **Tenant Isolation:** Every DataTables AJAX endpoint runs inside the `InitializeUserTenant` middleware, guaranteeing queries execute strictly against the authenticated user's `valvedesk_{tenant_uid}` database.
 
 ### 4.2 HTML Autocomplete Standards (All Forms)
 To minimize typing and eliminate spelling inconsistencies across engineering forms, all repetitive text and catalog inputs use **native HTML `<input list="...">` + `<datalist>` autocomplete elements** (or lightweight jQuery-enhanced autocomplete inputs where ID binding is required):
@@ -292,10 +292,10 @@ To minimize typing and eliminate spelling inconsistencies across engineering for
 2. Install `puppeteer` globally or inside the project root and verify Browsershot can render a test PDF from CLI.
 
 ### Step 3: MySQL Multi-Tenant User Privileges
-1. Create the central database `tds_central`.
-2. Create a dedicated MySQL application user (`valvetds_user`) and grant:
-   * `ALL PRIVILEGES` on `tds_central.*`
-   * `CREATE`, `DROP`, `ALTER`, and `ALL PRIVILEGES` on wildcard `tds_tenant_%.*` so `ProvisionTenantDatabase` can dynamically create and migrate tenant schemas named with `tenant_uid`.
+1. Create the central database `valvedesk_central`.
+2. Create a dedicated MySQL application user (`valvedesk_app`) and grant:
+   * `ALL PRIVILEGES` on `valvedesk_central.*`
+   * `CREATE`, `DROP`, `ALTER`, and `ALL PRIVILEGES` on wildcard `valvedesk_tenant_%.*` so `ProvisionTenantDatabase` can dynamically create and migrate tenant schemas named with `tenant_uid`.
 
 ### Step 4: Application Deployment & Asset Compilation
 1. Clone repository to `/var/www/valvetds` and configure `.env` (`APP_ENV=production`, `APP_DEBUG=false`, `QUEUE_CONNECTION=redis`, `SESSION_DRIVER=redis`, central DB credentials).
@@ -307,4 +307,4 @@ To minimize typing and eliminate spelling inconsistencies across engineering for
 ### Step 5: Queue Workers (Supervisor) & Cron Scheduler
 1. Configure **Supervisor** (`/etc/supervisor/conf.d/valvetds-worker.conf`) to manage **2–4 worker processes** listening to priority queues in order: `--queue=high,low --sleep=3 --tries=3 --timeout=60`.
 2. Add the single **Laravel Scheduler Cron** entry under `www-data` crontab (`* * * * * cd /var/www/valvetds && php artisan schedule:run >> /dev/null 2>&1`).
-3. Configure daily automated off-site backups (`mysqldump` for `tds_central` + all `tds_tenant_*` databases + `storage/app/tenants/`).
+3. Configure daily automated off-site backups (`mysqldump` for `valvedesk_central` + all `valvedesk_tenant_*` databases + `storage/app/tenants/`).

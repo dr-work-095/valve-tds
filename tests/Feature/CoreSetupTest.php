@@ -93,7 +93,7 @@ class CoreSetupTest extends TestCase
             ->assertSee('Tenant database verified for this request');
         $this->assertFalse(tenancy()->initialized);
         $this->assertSame('central', DB::getDefaultConnection());
-        $this->assertSame('tds_'.$tenant->tenant_uid, $tenant->database()->getName());
+        $this->assertSame('valvedesk_'.$tenant->tenant_uid, $tenant->database()->getName());
     }
 
     public function test_overdue_subscription_is_marked_expired_and_blocked(): void
