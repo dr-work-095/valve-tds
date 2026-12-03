@@ -158,7 +158,7 @@ REDIS_PASSWORD=null
 
 FILESYSTEM_DISK=local
 CHROME_PATH=/snap/bin/chromium
-BROWSERSHOT_TEMP_PATH=/home/ubuntu/.cache/valvedesk-browsershot
+BROWSERSHOT_TEMP_PATH=/home/ubuntu/valvedesk-browsershot
 
 LOG_CHANNEL=daily
 LOG_LEVEL=warning
@@ -273,8 +273,11 @@ can read Browsershot's temporary HTML and write the PDF before it is copied into
 Laravel storage:
 
 ```sh
-install -d -m 700 /home/ubuntu/.cache/valvedesk-browsershot
+install -d -m 700 /home/ubuntu/valvedesk-browsershot
 ```
+
+Use a non-hidden directory under the user's home. Snap Chromium's AppArmor
+policy does not grant access to hidden home-directory paths such as `.cache`.
 
 ## 6. Configure storage and permissions
 
