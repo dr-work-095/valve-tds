@@ -729,3 +729,14 @@ php artisan test --compact
 composer audit
 vendor/bin/pint --dirty --format agent
 ```
+
+
+
+=====
+
+
+test -x /snap/bin/chromium && echo "Chromium found"
+php artisan optimize:clear
+php artisan config:cache
+php artisan queue:restart
+sudo supervisorctl restart valvedesk-provisioning:* valvedesk-high-low:*

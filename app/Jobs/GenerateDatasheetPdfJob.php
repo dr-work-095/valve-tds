@@ -57,7 +57,7 @@ class GenerateDatasheetPdfJob implements ShouldQueue
             }
 
             Browsershot::html($html)
-                ->setChromePath(env('CHROME_PATH', 'C:\Program Files\Google\Chrome\Application\chrome.exe'))
+                ->setChromePath((string) config('services.browsershot.chrome_path'))
                 ->showBackground()
                 ->showBrowserHeaderAndFooter()
                 ->hideHeader()
