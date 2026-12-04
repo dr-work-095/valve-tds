@@ -59,8 +59,13 @@ class GenerateDatasheetPdfJob implements ShouldQueue
                 throw new RuntimeException("The Browsershot temporary directory is not writable: {$tempPath}");
             }
 
-            if (! is_dir(dirname($absolutePath)) && ! mkdir(dirname($absolutePath), 0755, true) && ! is_dir(dirname($absolutePath))) {
+            $datasheetDirectory = dirname($absolutePath);
+            if (! is_dir($datasheetDirectory) && ! mkdir($datasheetDirectory, 0755, true) && ! is_dir($datasheetDirectory)) {
                 throw new RuntimeException('Unable to create the tenant datasheet directory.');
+            }
+
+            if (! chmod($datasheetDirectory, 0755)) {
+                throw new RuntimeException('Unable to set readable permissions on the tenant datasheet directory.');
             }
 
             try {
@@ -86,6 +91,10 @@ class GenerateDatasheetPdfJob implements ShouldQueue
 
                 if (! copy($temporaryPdfPath, $absolutePath)) {
                     throw new RuntimeException('Unable to move the generated PDF into tenant storage.');
+                }
+
+                if (! chmod($absolutePath, 0644)) {
+                    throw new RuntimeException('Unable to set readable permissions on the generated PDF.');
                 }
             } finally {
                 if (is_file($temporaryPdfPath)) {

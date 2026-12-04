@@ -129,8 +129,14 @@ class ProvisionTenantDatabase implements ShouldBeUnique, ShouldQueue
     private function createPrivateDirectories(string $tenantId): void
     {
         foreach (['logos', 'schematics', 'datasheets'] as $directory) {
-            if (! Storage::disk('tenant_private')->makeDirectory($tenantId.'/'.$directory)) {
+            $relativePath = $tenantId.'/'.$directory;
+
+            if (! Storage::disk('tenant_private')->makeDirectory($relativePath)) {
                 throw new RuntimeException("Unable to create the tenant {$directory} directory.");
+            }
+
+            if (! chmod(Storage::disk('tenant_private')->path($relativePath), 0755)) {
+                throw new RuntimeException("Unable to set readable permissions on the tenant {$directory} directory.");
             }
         }
     }

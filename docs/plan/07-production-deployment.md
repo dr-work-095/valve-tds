@@ -292,6 +292,9 @@ php artisan storage:link
 
 Apache, PHP-FPM, and queue workers must run as users that can read and write
 tenant private storage. Never add `storage/app/tenants/` to `public/storage`.
+The provisioning and PDF jobs explicitly set tenant directories to `0755` and
+generated PDFs to `0644` so PHP-FPM can serve private downloads when workers run
+as `ubuntu`; those files remain outside the public web root.
 
 ## 7. Initial database migration and Super Admin
 
