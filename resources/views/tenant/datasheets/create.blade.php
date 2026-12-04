@@ -43,7 +43,7 @@
                         <select id="valve_model_id" name="valve_model_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
                             <option value="">Select a ready model</option>
                             @foreach ($models as $model)
-                                <option value="{{ $model->id }}" @selected((string) old('valve_model_id') === (string) $model->id)>{{ $model->name }} — {{ $model->valve_category }} — {{ $model->valve_type }}</option>
+                                <option value="{{ $model['id'] }}" @selected((string) old('valve_model_id') === (string) $model['id'])>{{ $model['name'] }} — {{ $model['valve_category'] }} — {{ $model['valve_type'] }}</option>
                             @endforeach
                         </select>
                         @error('valve_model_id')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror

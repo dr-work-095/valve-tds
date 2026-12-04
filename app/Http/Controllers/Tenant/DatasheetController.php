@@ -44,7 +44,15 @@ class DatasheetController extends Controller
         return view('tenant.datasheets.create', [
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
-            'models' => (new ValveModelReadiness)->selectableQuery()->orderBy('name')->get(),
+            'models' => (new ValveModelReadiness)->selectableQuery()
+                ->orderBy('name')
+                ->get()
+                ->map(fn (ValveModel $model): array => [
+                    'id' => $model->id,
+                    'name' => $model->name,
+                    'valve_category' => (string) $model->valve_category,
+                    'valve_type' => (string) $model->valve_type,
+                ]),
         ]);
     }
 
