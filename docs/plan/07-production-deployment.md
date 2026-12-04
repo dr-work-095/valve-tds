@@ -287,6 +287,8 @@ sudo mkdir -p storage/app/tenants
 sudo chown -R ubuntu:www-data storage bootstrap/cache
 sudo find storage bootstrap/cache -type d -exec chmod 775 {} +
 sudo find storage bootstrap/cache -type f -exec chmod 664 {} +
+sudo find storage/app/tenants -type d -exec chmod 755 {} +
+sudo find storage/app/tenants -type f -exec chmod 644 {} +
 php artisan storage:link
 ```
 
@@ -295,6 +297,25 @@ tenant private storage. Never add `storage/app/tenants/` to `public/storage`.
 The provisioning and PDF jobs explicitly set tenant directories to `0755` and
 generated PDFs to `0644` so PHP-FPM can serve private downloads when workers run
 as `ubuntu`; those files remain outside the public web root.
+
+If tenant files existed before these permission safeguards were introduced,
+repair them once:
+
+```sh
+cd /var/www/valvedesk.in
+sudo chown -R ubuntu:www-data storage/app/tenants
+sudo find storage/app/tenants -type d -exec chmod 755 {} +
+sudo find storage/app/tenants -type f -exec chmod 644 {} +
+sudo systemctl reload php8.4-fpm
+```
+
+Verify that PHP-FPM can read an existing tenant PDF:
+
+```sh
+sudo -u www-data test -r \
+  storage/app/tenants/<tenant_uid>/datasheets/<datasheet-file>.pdf \
+  && echo "Readable by PHP-FPM"
+```
 
 ## 7. Initial database migration and Super Admin
 
@@ -517,6 +538,11 @@ php artisan migrate --database=central --force
 
 # Apply migrations to every existing tenant database.
 php artisan tenants:migrate --force --no-interaction
+
+# Preserve ownership and readable permissions for existing private tenant files.
+sudo chown -R ubuntu:www-data storage/app/tenants
+sudo find storage/app/tenants -type d -exec chmod 755 {} +
+sudo find storage/app/tenants -type f -exec chmod 644 {} +
 
 # Rebuild optimized caches.
 php artisan config:cache
