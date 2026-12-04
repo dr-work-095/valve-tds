@@ -57,7 +57,8 @@
     $revisionNumber = preg_match('/\ARev ([0-9]{1,6})\z/', $documentRevision, $revisionMatches) === 1
         ? $revisionMatches[1]
         : '—';
-    $accessories = old('datasheet_fields.actuation.mounted_accessories', $actuation['mounted_accessories'] ?? []);
+    $selectedAccessories = old('datasheet_fields.actuation.mounted_accessories', $actuation['mounted_accessories'] ?? []);
+    $selectedAccessories = is_array($selectedAccessories) ? $selectedAccessories : [];
     $category = old('snapshot_edits.model.valve_category', $model['valve_category'] ?? '');
     $input = function (
         string $section,
@@ -767,7 +768,7 @@
                                             <div class="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3">
                                                 @foreach ($accessories as $accessory)
                                                     <label class="inline-flex items-center gap-1">
-                                                        <input type="checkbox" name="datasheet_fields[actuation][mounted_accessories][]" value="{{ $accessory->value }}" @checked(in_array($accessory->value, old('datasheet_fields.actuation.mounted_accessories', $actuation['mounted_accessories'] ?? []), true))>
+                                                        <input type="checkbox" name="datasheet_fields[actuation][mounted_accessories][]" value="{{ $accessory->value }}" @checked(in_array($accessory->value, $selectedAccessories, true))>
                                                         {{ $accessory->value }}
                                                     </label>
                                                 @endforeach
