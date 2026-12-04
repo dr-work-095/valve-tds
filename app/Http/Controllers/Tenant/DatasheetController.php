@@ -28,6 +28,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class DatasheetController extends Controller
 {
@@ -369,25 +370,56 @@ class DatasheetController extends Controller
         return redirect()->route('tenant.datasheets.index')->with('status', 'Revision '.$revision->revision.' created.');
     }
 
-    public function download(int $datasheet): BinaryFileResponse
+    public function download(int $datasheet): BinaryFileResponse|Response
     {
-        $datasheet = GeneratedDatasheet::findOrFail($datasheet);
-        if ($datasheet->status !== 'generated' || ! $datasheet->pdf_path) {
-            abort(404);
-        }
-
         $tenantUid = (string) tenancy()->tenant->tenant_uid;
+        $storedDatasheet = GeneratedDatasheet::find($datasheet);
+
+        if (! $storedDatasheet) {
+            return response(
+                "PDF download debug: datasheet {$datasheet} was not found for tenant {$tenantUid}.",
+                404,
+            )->header('Content-Type', 'text/plain');
+        }
+
+        if ($storedDatasheet->status !== 'generated') {
+            return response(
+                "PDF download debug: datasheet {$datasheet} has status '{$storedDatasheet->status}', expected 'generated'.",
+                404,
+            )->header('Content-Type', 'text/plain');
+        }
+
+        if (! $storedDatasheet->pdf_path) {
+            return response(
+                "PDF download debug: datasheet {$datasheet} has no stored pdf_path.",
+                404,
+            )->header('Content-Type', 'text/plain');
+        }
+
         $expectedPrefix = $tenantUid.'/datasheets/';
-        if (! str_starts_with($datasheet->pdf_path, $expectedPrefix)) {
-            abort(404);
-        }
-        if (! Storage::disk('tenant_private')->exists($datasheet->pdf_path)) {
-            abort(404);
+        if (! str_starts_with($storedDatasheet->pdf_path, $expectedPrefix)) {
+            return response(
+                "PDF download debug: stored pdf_path '{$storedDatasheet->pdf_path}' does not start with '{$expectedPrefix}'.",
+                404,
+            )->header('Content-Type', 'text/plain');
         }
 
-        $absolutePath = Storage::disk('tenant_private')->path($datasheet->pdf_path);
+        $absolutePath = Storage::disk('tenant_private')->path($storedDatasheet->pdf_path);
+        if (! Storage::disk('tenant_private')->exists($storedDatasheet->pdf_path)) {
+            return response(
+                "PDF download debug: relative path '{$storedDatasheet->pdf_path}' does not exist on the tenant_private disk.",
+                404,
+            )->header('Content-Type', 'text/plain');
+        }
 
-        return response()->download($absolutePath, basename($datasheet->pdf_path), [
+        if (! is_file($absolutePath) || ! is_readable($absolutePath)) {
+            return response(
+                "PDF download debug: relative path '{$storedDatasheet->pdf_path}' exists but is not a readable file for the PHP-FPM user.",
+                404,
+            )->header('Content-Type', 'text/plain');
+        }
+
+        return response()->download($absolutePath, basename($storedDatasheet->pdf_path), [
             'Content-Type' => 'application/pdf',
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store, no-cache',
