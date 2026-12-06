@@ -91,13 +91,6 @@ class DatasheetController extends Controller
         }
 
         $editorSelection = $selection;
-        if ($preloadSource) {
-            $editorSelection = array_replace($selection, [
-                'client_name' => '',
-                'project_reference' => '',
-                'document_number' => '',
-            ]);
-        }
 
         $bomMaterials = [];
         $bomTemplates = $model->bomTemplates()

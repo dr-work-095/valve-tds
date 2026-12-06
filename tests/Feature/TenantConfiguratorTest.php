@@ -1012,7 +1012,7 @@ class TenantConfiguratorTest extends TestCase
         tenancy()->end();
     }
 
-    public function test_datasheet_editor_preloads_the_latest_generated_match_and_blanks_project_details(): void
+    public function test_datasheet_editor_preloads_engineering_values_and_keeps_step_one_details(): void
     {
         Queue::fake();
         [$tenant, $sales] = $this->createTenantUser('sales');
@@ -1140,10 +1140,10 @@ class TenantConfiguratorTest extends TestCase
             ->assertSee('value="Latest coating value"', false)
             ->assertSee('name="datasheet_fields[identification][service_fluid_name]" value="Latest process fluid"', false)
             ->assertSee('name="bom_materials[0][material_id]" value="'.$preloadedMaterial->id.'"', false)
-            ->assertSee('name="document_number" value=""', false)
-            ->assertSee('name="client_name" value=""', false)
-            ->assertSee('name="project_reference" value=""', false)
-            ->assertSee('name="document_revision" value=""', false)
+            ->assertSee('name="document_number" value="TDS-SETUP"', false)
+            ->assertSee('name="client_name" value="Setup Client"', false)
+            ->assertSee('name="project_reference" value="SETUP-PROJECT"', false)
+            ->assertSee('name="document_revision" value="Rev 0"', false)
             ->assertSee('type="date" name="datasheet_fields[revision][date]" value=""', false)
             ->assertSee('name="datasheet_fields[document_status]" value=""', false)
             ->assertSee('name="datasheet_fields[identification][equipment_tag]" value=""', false)

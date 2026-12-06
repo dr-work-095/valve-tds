@@ -50,7 +50,7 @@
     );
     $fireSafeOtherSelected = $fireSafeTestStandard === \App\Enums\FireSafeTestStandard::Other->value;
     $revision = $fields['revision'] ?? [];
-    $documentRevision = old('document_revision', $preloadSource ? '' : 'Rev 0');
+    $documentRevision = old('document_revision', $selection['document_revision'] ?? 'Rev 0');
     $documentRevision = is_string($documentRevision) ? $documentRevision : '';
     $submittedRevisionDate = old('datasheet_fields.revision.date', $revision['date'] ?? $revisionDate);
     $revisionDate = is_string($submittedRevisionDate) ? $submittedRevisionDate : '';
