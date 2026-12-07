@@ -65,6 +65,14 @@
                             </a>
                         @endif
                     @else
+                        <a href="{{ route('tenant.contacts.index') }}"
+                            @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.contacts.*')])
+                            @if (request()->routeIs('tenant.contacts.*')) aria-current="page" @endif>
+                            <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                <circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 7a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 4.6V20"/>
+                            </svg>
+                            <span class="nav-label">Contacts</span>
+                        </a>
                         @if ($user->role === 'admin')
                             <a href="{{ route('tenant.settings.edit') }}"
                                 @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.settings.*')])

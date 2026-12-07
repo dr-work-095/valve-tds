@@ -9,6 +9,8 @@ use App\Http\Controllers\Admin\TenantSubscriptionController;
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Tenant\CompanySettingsController;
+use App\Http\Controllers\Tenant\CustomerController;
+use App\Http\Controllers\Tenant\CustomerDataTableController;
 use App\Http\Controllers\Tenant\DatasheetController;
 use App\Http\Controllers\Tenant\DatasheetDataTableController;
 use App\Http\Controllers\Tenant\MaterialController;
@@ -77,6 +79,18 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
 Route::middleware(['auth:web', 'tenant.initialize'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'tenant'])->name('dashboard');
+    Route::get('/contacts/data', CustomerDataTableController::class)->name('tenant.contacts.data');
+    Route::resource('contacts', CustomerController::class)
+        ->parameters(['contacts' => 'customer'])
+        ->names([
+            'index' => 'tenant.contacts.index',
+            'create' => 'tenant.contacts.create',
+            'store' => 'tenant.contacts.store',
+            'show' => 'tenant.contacts.show',
+            'edit' => 'tenant.contacts.edit',
+            'update' => 'tenant.contacts.update',
+            'destroy' => 'tenant.contacts.destroy',
+        ]);
     Route::get('/datasheets/data', DatasheetDataTableController::class)->name('tenant.datasheets.data');
     Route::resource('datasheets', DatasheetController::class)
         ->only(['index', 'create', 'store'])

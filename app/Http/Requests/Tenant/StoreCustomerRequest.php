@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Http\Requests\Tenant;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreCustomerRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('tenant.customers', 'name')->whereNull('deleted_at'),
+            ],
+            'code' => [
+                'nullable',
+                'string',
+                'max:100',
+                Rule::unique('tenant.customers', 'code')->whereNull('deleted_at'),
+            ],
+            'contact_name' => ['nullable', 'string', 'max:255'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:50'],
+            'alternate_phone' => ['nullable', 'string', 'max:50'],
+            'gstin' => ['nullable', 'string', 'max:50'],
+            'website' => ['nullable', 'url', 'max:255'],
+            'billing_address' => ['nullable', 'string', 'max:4000'],
+            'shipping_address' => ['nullable', 'string', 'max:4000'],
+            'notes' => ['nullable', 'string', 'max:4000'],
+            'is_active' => ['sometimes', 'boolean'],
+        ];
+    }
+}
