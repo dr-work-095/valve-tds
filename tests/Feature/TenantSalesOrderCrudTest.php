@@ -44,6 +44,7 @@ class TenantSalesOrderCrudTest extends TestCase
 
         $response = $this->actingAs($user, 'web')->post(route('tenant.sales-orders.store'), [
             ...$this->validOrderPayload($customer),
+            'action' => 'approve',
             'items' => [[
                 'valve_selection' => $model->id.':'.$dimension->id,
                 'description' => 'Gate Valve / DN100 / Class 150',
@@ -61,6 +62,7 @@ class TenantSalesOrderCrudTest extends TestCase
         $salesOrder = SalesOrder::with('items')->firstOrFail();
         $response->assertRedirect(route('tenant.sales-orders.show', $salesOrder));
         $this->assertSame('SO-2026-0001', $salesOrder->order_number);
+        $this->assertSame('approved', $salesOrder->status);
         $this->assertSame('200.00', $salesOrder->subtotal);
         $this->assertSame('20.00', $salesOrder->discount_total);
         $this->assertSame('32.40', $salesOrder->tax_total);
@@ -98,6 +100,30 @@ class TenantSalesOrderCrudTest extends TestCase
         $this->assertSame('177.00', $salesOrder->grand_total);
         $this->assertSame(1, $salesOrder->items()->count());
         $this->assertNull($salesOrder->items()->first()->valve_dimension_id);
+        tenancy()->end();
+    }
+
+    public function test_sales_order_can_be_saved_as_draft(): void
+    {
+        [$tenant, $user] = $this->createTenantUser();
+        $this->prepareTenantDatabase($tenant);
+        [$customer] = $this->createOrderReferences($tenant);
+
+        $this->actingAs($user, 'web')->post(route('tenant.sales-orders.store'), [
+            ...$this->validOrderPayload($customer),
+            'action' => 'draft',
+            'items' => [[
+                'valve_selection' => '',
+                'description' => 'Draft item',
+                'quantity' => 1,
+                'unit' => 'Nos',
+                'unit_price' => 10,
+                'fulfilment_type' => 'trading',
+            ]],
+        ])->assertRedirect();
+
+        tenancy()->initialize($tenant);
+        $this->assertSame('draft', SalesOrder::firstOrFail()->status);
         tenancy()->end();
     }
 
@@ -164,6 +190,24 @@ class TenantSalesOrderCrudTest extends TestCase
 
         tenancy()->initialize($tenant);
         $this->assertNotNull(SalesOrder::withTrashed()->findOrFail($salesOrder->id)->deleted_at);
+        tenancy()->end();
+    }
+
+    public function test_sales_order_pdf_streams_inline_without_storing_a_file(): void
+    {
+        [$tenant, $user] = $this->createTenantUser();
+        $this->prepareTenantDatabase($tenant);
+        [$customer] = $this->createOrderReferences($tenant);
+        $salesOrder = $this->createSalesOrder($tenant, $customer);
+
+        $this->actingAs($user, 'web')
+            ->get(route('tenant.sales-orders.pdf', $salesOrder))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertHeader('content-disposition', 'inline; filename=SO-2026-0001.pdf');
+
+        tenancy()->initialize($tenant);
+        $this->assertDatabaseCount('sales_orders', 1);
         tenancy()->end();
     }
 

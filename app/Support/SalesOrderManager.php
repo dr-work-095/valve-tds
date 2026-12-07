@@ -27,7 +27,7 @@ class SalesOrderManager
                 'project_reference' => $data['project_reference'] ?? null,
                 'order_date' => $data['order_date'],
                 'requested_delivery_date' => $data['requested_delivery_date'] ?? null,
-                'status' => 'draft',
+                'status' => ($data['action'] ?? 'draft') === 'approve' ? 'approved' : 'draft',
                 'notes' => $data['notes'] ?? null,
                 'created_by_user_id' => (int) Auth::guard('web')->id(),
             ]);
@@ -53,6 +53,7 @@ class SalesOrderManager
                 'order_date' => $data['order_date'],
                 'requested_delivery_date' => $data['requested_delivery_date'] ?? null,
                 'notes' => $data['notes'] ?? null,
+                'status' => ($data['action'] ?? 'draft') === 'approve' ? 'approved' : 'draft',
                 'updated_by_user_id' => (int) Auth::guard('web')->id(),
             ]);
 

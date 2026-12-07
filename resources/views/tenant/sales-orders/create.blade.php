@@ -113,8 +113,11 @@
 
             <div class="flex items-center justify-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-700">
                 <a href="{{ route('tenant.sales-orders.index') }}" class="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">Cancel</a>
-                <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
-                    {{ $editing ? 'Save sales order' : 'Create sales order' }}
+                <button type="submit" name="action" value="draft" class="rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-600">
+                    Save as draft
+                </button>
+                <button type="submit" name="action" value="approve" class="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
+                    Save and approve
                 </button>
             </div>
         </form>

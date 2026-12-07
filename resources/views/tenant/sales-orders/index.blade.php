@@ -42,6 +42,14 @@
         <script>
             $(function () {
                 const money = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const iconMarkup = (name) => {
+                    const paths = {
+                        eye: '<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/>',
+                        'file-text': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
+                        pencil: '<path d="m18.5 3.5 2 2L8 18l-4 1 1-4Z"/><path d="m13.5 6.5 4 4"/>',
+                    };
+                    return `<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
+                };
                 const table = $('#salesOrdersTable').DataTable({
                     serverSide: true,
                     pageLength: 10,
@@ -68,13 +76,22 @@
 
                         const actions = row.querySelectorAll('td')[6];
                         actions.innerHTML = '';
-                        const links = [['View', data.view_url]];
-                        if (data.is_editable) links.push(['Edit', data.edit_url]);
-                        links.forEach(([label, href]) => {
+                        const links = [
+                            ['View sales order', data.view_url, 'eye', 'text-blue-600 hover:bg-blue-50'],
+                            ['View PDF', data.pdf_url, 'file-text', 'text-red-600 hover:bg-red-50'],
+                        ];
+                        if (data.is_editable) links.push(['Edit sales order', data.edit_url, 'pencil', 'text-amber-600 hover:bg-amber-50']);
+                        links.forEach(([label, href, iconName, color]) => {
                             const link = document.createElement('a');
-                            link.className = 'inline-flex items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50';
+                            link.className = `inline-flex h-8 w-8 items-center justify-center rounded-lg ${color}`;
                             link.href = href;
-                            link.textContent = label;
+                            link.title = label;
+                            link.setAttribute('aria-label', label);
+                            link.innerHTML = iconMarkup(iconName);
+                            if (label === 'View PDF') {
+                                link.target = '_blank';
+                                link.rel = 'noopener';
+                            }
                             actions.appendChild(link);
                         });
                     }

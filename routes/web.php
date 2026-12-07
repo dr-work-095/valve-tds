@@ -94,6 +94,8 @@ Route::middleware(['auth:web', 'tenant.initialize'])->group(function () {
             'update' => 'tenant.sales-orders.update',
             'destroy' => 'tenant.sales-orders.destroy',
         ]);
+    Route::get('/sales-orders/{salesOrder}/pdf', [SalesOrderController::class, 'pdf'])
+        ->name('tenant.sales-orders.pdf');
     Route::get('/contacts/data', CustomerDataTableController::class)->name('tenant.contacts.data');
     Route::resource('contacts', CustomerController::class)
         ->parameters(['contacts' => 'customer'])

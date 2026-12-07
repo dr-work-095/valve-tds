@@ -9,8 +9,11 @@ use App\Models\Customer;
 use App\Models\SalesOrder;
 use App\Models\ValveModel;
 use App\Support\SalesOrderManager;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class SalesOrderController extends Controller
@@ -34,9 +37,12 @@ class SalesOrderController extends Controller
     public function store(StoreSalesOrderRequest $request, SalesOrderManager $manager): RedirectResponse
     {
         $salesOrder = $manager->create($request->validated());
+        $message = $salesOrder->status === 'approved'
+            ? 'Sales order saved and approved.'
+            : 'Sales order saved as draft.';
 
         return redirect()->route('tenant.sales-orders.show', $salesOrder)
-            ->with('status', 'Sales order created.');
+            ->with('status', $message);
     }
 
     public function show(int $salesOrder): View
@@ -69,9 +75,12 @@ class SalesOrderController extends Controller
         $salesOrder = SalesOrder::findOrFail($salesOrder);
         $this->ensureDraft($salesOrder);
         $manager->update($salesOrder, $request->validated());
+        $message = $salesOrder->fresh()->status === 'approved'
+            ? 'Sales order saved and approved.'
+            : 'Sales order saved as draft.';
 
         return redirect()->route('tenant.sales-orders.show', $salesOrder)
-            ->with('status', 'Sales order updated.');
+            ->with('status', $message);
     }
 
     public function destroy(int $salesOrder): RedirectResponse
@@ -82,6 +91,28 @@ class SalesOrderController extends Controller
 
         return redirect()->route('tenant.sales-orders.index')
             ->with('status', 'Sales order deleted.');
+    }
+
+    public function pdf(int $salesOrder): Response
+    {
+        $salesOrder = SalesOrder::with('items')->findOrFail($salesOrder);
+        $company = (array) (DB::connection('tenant')->table('company_settings')->where('id', 1)->first() ?? []);
+        $pdf = Pdf::loadView('tenant.sales-orders.pdf', [
+            'salesOrder' => $salesOrder,
+            'company' => $company,
+        ])
+            ->setPaper('a4', 'portrait')
+            ->setOption('defaultFont', 'DejaVu Sans')
+            ->setOption('isRemoteEnabled', false)
+            ->setOption('isPhpEnabled', false);
+        $filename = preg_replace('/[^A-Za-z0-9._-]+/', '-', $salesOrder->order_number) ?: 'sales-order';
+
+        return $pdf->stream($filename.'.pdf', [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$filename.'.pdf"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store, no-cache',
+        ]);
     }
 
     private function formData(): array

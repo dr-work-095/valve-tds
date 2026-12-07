@@ -13,16 +13,19 @@
                 <h1 class="mt-1 text-2xl font-semibold text-slate-900 dark:text-white">{{ $salesOrder->order_number }}</h1>
                 <p class="mt-1 text-sm text-slate-500">{{ $salesOrder->order_date->format('d M Y') }} · {{ \Illuminate\Support\Str::headline($salesOrder->status) }}</p>
             </div>
-            @if ($salesOrder->status === 'draft')
-                <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center justify-end gap-2">
+                <a href="{{ route('tenant.sales-orders.pdf', $salesOrder) }}" target="_blank" rel="noopener" title="View PDF" aria-label="View PDF" class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50">
+                    <i data-lucide="file-text" class="h-5 w-5" aria-hidden="true"></i>
+                </a>
+                @if ($salesOrder->status === 'draft')
                     <a href="{{ route('tenant.sales-orders.edit', $salesOrder) }}" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Edit sales order</a>
                     <form method="POST" action="{{ route('tenant.sales-orders.destroy', $salesOrder) }}" onsubmit="return confirm('Delete this draft sales order?');">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50">Delete</button>
                     </form>
-                </div>
-            @endif
+                @endif
+            </div>
         </div>
 
         <dl class="mt-6 grid gap-x-8 gap-y-4 border-y border-slate-100 py-5 text-sm sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-700">

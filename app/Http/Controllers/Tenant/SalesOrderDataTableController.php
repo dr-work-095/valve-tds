@@ -60,6 +60,7 @@ class SalesOrderDataTableController extends Controller
                 'items_count' => $salesOrder->items_count,
                 'view_url' => route('tenant.sales-orders.show', $salesOrder),
                 'edit_url' => route('tenant.sales-orders.edit', $salesOrder),
+                'pdf_url' => route('tenant.sales-orders.pdf', $salesOrder),
                 'is_editable' => $salesOrder->status === 'draft',
             ]),
         ]);

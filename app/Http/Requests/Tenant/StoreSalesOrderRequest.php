@@ -51,6 +51,7 @@ class StoreSalesOrderRequest extends FormRequest
             'order_date' => ['required', 'date'],
             'requested_delivery_date' => ['nullable', 'date', 'after_or_equal:order_date'],
             'notes' => ['nullable', 'string', 'max:4000'],
+            'action' => ['sometimes', Rule::in(['draft', 'approve'])],
             'items' => ['required', 'array', 'min:1'],
             'items.*.valve_selection' => ['nullable', 'string', 'regex:/\A\d+:\d+\z/'],
             'items.*.valve_model_id' => [
