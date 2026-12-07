@@ -16,6 +16,8 @@ use App\Http\Controllers\Tenant\DatasheetDataTableController;
 use App\Http\Controllers\Tenant\MaterialController;
 use App\Http\Controllers\Tenant\MaterialDataTableController;
 use App\Http\Controllers\Tenant\MediaController;
+use App\Http\Controllers\Tenant\PurchaseOrderController;
+use App\Http\Controllers\Tenant\PurchaseOrderDataTableController;
 use App\Http\Controllers\Tenant\SalesOrderController;
 use App\Http\Controllers\Tenant\SalesOrderDataTableController;
 use App\Http\Controllers\Tenant\ValveBomTemplateController;
@@ -81,6 +83,21 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
 Route::middleware(['auth:web', 'tenant.initialize'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'tenant'])->name('dashboard');
+    Route::get('/purchase-orders/data', PurchaseOrderDataTableController::class)
+        ->name('tenant.purchase-orders.data');
+    Route::resource('purchase-orders', PurchaseOrderController::class)
+        ->parameters(['purchase-orders' => 'purchaseOrder'])
+        ->names([
+            'index' => 'tenant.purchase-orders.index',
+            'create' => 'tenant.purchase-orders.create',
+            'store' => 'tenant.purchase-orders.store',
+            'show' => 'tenant.purchase-orders.show',
+            'edit' => 'tenant.purchase-orders.edit',
+            'update' => 'tenant.purchase-orders.update',
+            'destroy' => 'tenant.purchase-orders.destroy',
+        ]);
+    Route::get('/purchase-orders/{purchaseOrder}/pdf', [PurchaseOrderController::class, 'pdf'])
+        ->name('tenant.purchase-orders.pdf');
     Route::get('/sales-orders/data', SalesOrderDataTableController::class)
         ->name('tenant.sales-orders.data');
     Route::resource('sales-orders', SalesOrderController::class)

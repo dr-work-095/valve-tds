@@ -115,6 +115,14 @@
                             </svg>
                             <span class="nav-label">Sales orders</span>
                         </a>
+                        <a href="{{ route('tenant.purchase-orders.index') }}"
+                            @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.purchase-orders.*')])
+                            @if (request()->routeIs('tenant.purchase-orders.*')) aria-current="page" @endif>
+                            <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                <path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M16 17h2"/>
+                            </svg>
+                            <span class="nav-label">Purchase orders</span>
+                        </a>
                     @endif
                 </nav>
             </div>

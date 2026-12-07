@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class PurchaseOrder extends Model
+{
+    use SoftDeletes;
+
+    protected $connection = 'tenant';
+
+    protected $fillable = [
+        'order_number', 'supplier_id', 'supplier_name', 'supplier_code', 'supplier_snapshot',
+        'order_date', 'expected_delivery_date', 'status', 'notes', 'subtotal', 'discount_total',
+        'tax_total', 'grand_total', 'created_by_user_id', 'updated_by_user_id',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'supplier_snapshot' => 'array',
+            'order_date' => 'date',
+            'expected_delivery_date' => 'date',
+            'subtotal' => 'decimal:2',
+            'discount_total' => 'decimal:2',
+            'tax_total' => 'decimal:2',
+            'grand_total' => 'decimal:2',
+        ];
+    }
+
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'supplier_id');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(PurchaseOrderItem::class)->orderBy('line_number');
+    }
+}
