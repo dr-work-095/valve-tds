@@ -107,25 +107,28 @@
     <meta charset="UTF-8">
     <title>{{ $datasheet->document_number }} — Industrial Valve Engineering Datasheet</title>
     <style>
-        @page { size: A4 portrait; margin: 12mm 13mm 17mm 13mm; }
+        @page { size: A4 portrait; margin: 0; }
         * { box-sizing: border-box; }
         html, body { margin: 0; padding: 0; }
-        body { font-family: Arial, Helvetica, sans-serif; color: #202938; font-size: 7.35pt; line-height: 1.18; }
-        .page { position: relative; width: 100%; page-break-after: always; }
-        .page:last-child { page-break-after: auto; }
-        .doc-header { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0 0 5px; }
+        body { font-family: "DejaVu Sans", sans-serif; color: #202938; font-size: 6.85pt; line-height: 1.1; }
+        .page { position: relative; padding: 12mm 15mm 18mm; }
+        .page + .page { page-break-before: always; }
+        .pdf-footer { position: fixed; left: 15mm; right: 15mm; bottom: 7mm; color: #303b4c; font-size: 6.7pt; }
+        .pdf-footer .page-count { float: right; }
+        .pdf-page-number::after { content: counter(page); }
+        .doc-header { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0 0 3px; }
         .doc-header td { border: .65px solid #344052; padding: 4px 6px; vertical-align: middle; }
         .brand { width: 55%; }
         .meta { width: 45%; }
-        .brand-title { font-size: 12pt; font-weight: bold; letter-spacing: .25px; line-height: 1.35; }
+        .brand-title { font-size: 10.5pt; font-weight: bold; letter-spacing: .2px; line-height: 1.25; }
         .brand-sub { margin-top: 1px; color: #4b5563; font-size: 7pt; }
         .logo { display: block; max-width: 42mm; max-height: 18mm; margin-bottom: 3px; object-fit: contain; }
         .meta-table { width: 100%; border-collapse: collapse; font-size: 7pt; }
         .meta-table td { border: 0; padding: 2px 3px; }
         .meta-table td:first-child { width: 43%; font-weight: bold; white-space: nowrap; }
-        table.data { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0 0 6px; }
-        table.data td, table.data th { border: .55px solid #344052; padding: 3.1px 5px; vertical-align: middle; overflow-wrap: break-word; }
-        .section-title th { padding: 4px 6px !important; background: #202b3d; color: #fff; text-align: left; font-size: 8pt; font-weight: bold; letter-spacing: .15px; }
+        table.data { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0 0 3px; }
+        table.data td, table.data th { border: .55px solid #344052; padding: 2px 4px; vertical-align: middle; overflow-wrap: break-word; }
+        .section-title th { padding: 3px 5px !important; background: #202b3d; color: #fff; text-align: left; font-size: 7.3pt; font-weight: bold; letter-spacing: .15px; }
         .label { background: #f7f8fa; color: #303b4c; font-weight: bold; }
         .center { text-align: center; }
         .right { text-align: right; }
@@ -139,6 +142,10 @@
     </style>
 </head>
 <body>
+<div class="pdf-footer">
+    Industrial Valve Engineering Datasheet - Standard Specification Template
+    <span class="page-count">Page <span class="pdf-page-number"></span> of 2</span>
+</div>
 <div class="page">
     <table class="doc-header">
         <tr>

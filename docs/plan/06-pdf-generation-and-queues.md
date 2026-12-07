@@ -9,8 +9,7 @@ behavior.
 ## Prerequisites
 
 - Complete [Phase 5](05-sales-configurator-and-revisions.md).
-- Verify Redis, queue workers, Browsershot, Puppeteer/Chrome, and required runtime
-  libraries in the target environment.
+- Verify Redis, queue workers, and the PHP extensions required by DOMPDF.
 - Confirm the PDF worker can securely re-establish the correct tenant connection and
   storage context from a queued job without relying on the originating HTTP request.
 
@@ -36,7 +35,7 @@ behavior.
 2. Store only identifiers needed to load the record and tenant context; load the
    immutable snapshot at execution time.
 3. Re-establish tenant context explicitly in the worker and always clean it up.
-4. Render with Browsershot using the supported Chrome/Puppeteer configuration.
+4. Render with DOMPDF using the supported Laravel wrapper configuration.
 5. Save output under the tenant's private datasheets directory with a safe,
    collision-resistant filename.
 6. Mark the record `generated` and persist its private path only after the file has
@@ -79,7 +78,7 @@ behavior.
   chunks and is idempotent.
 - Tests cover queued/generated/failed transitions, retries, secure downloads,
   snapshot rendering, and expiry scheduling. Include an environment-level smoke test
-  that renders a real PDF with Chrome.
+  that renders a real PDF with DOMPDF.
 
 ## Exit deliverables
 
@@ -102,8 +101,8 @@ Phase 6 is implemented for the current MVP surface:
   documents, and project-planning dates as separate rows.
 - The PDF header includes the client name alongside document, revision, and project
   metadata.
-- `spatie/browsershot` and Puppeteer are installed; Chrome is configurable through
-  `CHROME_PATH`.
+- `barryvdh/laravel-dompdf` and DOMPDF are installed; PDF generation has no
+  Chromium or Node/Puppeteer runtime dependency.
 - Job retries use 3 attempts with a 60-second timeout and are queued with backoff.
 - Generated datasheets expose secure tenant-owned downloads; failed datasheets expose
   retry actions; queued datasheets show Generating.

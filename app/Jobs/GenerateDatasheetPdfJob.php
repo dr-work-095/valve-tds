@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\GeneratedDatasheet;
 use App\Models\Tenant;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\InteractsWithQueue;
@@ -11,7 +12,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
-use Spatie\Browsershot\Browsershot;
 use Throwable;
 
 class GenerateDatasheetPdfJob implements ShouldQueue
@@ -51,13 +51,8 @@ class GenerateDatasheetPdfJob implements ShouldQueue
             $filename = preg_replace('/[^A-Za-z0-9._-]+/', '-', $filename) ?: 'datasheet.pdf';
             $relativePath = $tenant->tenant_uid.'/datasheets/'.$filename;
             $absolutePath = Storage::disk('tenant_private')->path($relativePath);
-            $tempPath = rtrim((string) config('services.browsershot.temp_path'), DIRECTORY_SEPARATOR);
-            $temporaryPdfPath = $tempPath.DIRECTORY_SEPARATOR.Str::uuid().'.pdf';
-
-            if ((! is_dir($tempPath) && ! mkdir($tempPath, 0700, true) && ! is_dir($tempPath))
-                || ! is_writable($tempPath)) {
-                throw new RuntimeException("The Browsershot temporary directory is not writable: {$tempPath}");
-            }
+            $jobId = (string) Str::uuid();
+            $temporaryPdfPath = $absolutePath.'.'.$jobId.'.tmp';
 
             $datasheetDirectory = dirname($absolutePath);
             if (! is_dir($datasheetDirectory) && ! mkdir($datasheetDirectory, 0755, true) && ! is_dir($datasheetDirectory)) {
@@ -69,27 +64,19 @@ class GenerateDatasheetPdfJob implements ShouldQueue
             }
 
             try {
-                Browsershot::html($html)
-                    ->setChromePath((string) config('services.browsershot.chrome_path'))
-                    ->setCustomTempPath($tempPath)
-                    ->showBackground()
-                    ->showBrowserHeaderAndFooter()
-                    ->hideHeader()
-                    ->footerHtml(
-                        '<div style="width: 100%; margin: 0 13mm; color: #778397; font-family: Arial, Helvetica, sans-serif; font-size: 7px;">'
-                        .'<span style="float: left;">Industrial Valve Engineering Datasheet - Standard Specification Template</span>'
-                        .'<span style="float: right;">Page <span class="pageNumber"></span> of <span class="totalPages"></span></span>'
-                        .'</div>',
-                    )
-                    ->format('A4')
-                    ->margins(12, 13, 17, 13)
-                    ->save($temporaryPdfPath);
+                $pdf = Pdf::loadHTML($html)
+                    ->setPaper('a4', 'portrait')
+                    ->setOption('defaultFont', 'DejaVu Sans')
+                    ->setOption('isRemoteEnabled', false)
+                    ->setOption('isPhpEnabled', false);
+
+                $pdf->save($temporaryPdfPath);
 
                 if (! is_file($temporaryPdfPath) || filesize($temporaryPdfPath) < 100) {
                     throw new RuntimeException('The generated PDF is empty or invalid.');
                 }
 
-                if (! copy($temporaryPdfPath, $absolutePath)) {
+                if (! rename($temporaryPdfPath, $absolutePath)) {
                     throw new RuntimeException('Unable to move the generated PDF into tenant storage.');
                 }
 

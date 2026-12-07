@@ -10,7 +10,7 @@
 | **Frontend & Asset Bundling** | **HTML Blade Templates + Vite + Tailwind CSS + Vanilla JS / jQuery** |
 | **Form Input Controls** | **Native HTML Autocomplete (`<datalist>`) / Searchable Autocomplete Elements** for rapid part, material, size, and standard selection |
 | **Listing & Grid Library** | **DataTables** (jQuery-based server-side AJAX processing, search, column filters, pagination) |
-| **Document Export (MVP)** | **PDF Only** via **Spatie Browsershot** (Headless Chrome / Puppeteer) |
+| **Document Export (MVP)** | **PDF Only** via **DOMPDF** |
 | **Queue & Cache Driver** | **Redis 7.x** (`high` and `low` priority queues + session driver) |
 | **Billing Mode (MVP)** | **Manual Super Admin Management** (Offline GST Invoice / NEFT / UPI tracking) |
 
@@ -252,7 +252,7 @@ Pre-seeded automatically during `ProvisionTenantDatabase` with ~25–30 standard
 ### Sub-Phase 1.6: PDF Generation Engine & Priority Queue Setup
 * **Deliverables:**
   * **Print-Ready Blade PDF Template:** A4 portrait engineering layout (`8mm` margins), company letterhead + logo, document/revision metadata block, side-by-side 2D GA drawing + BOM table, design standards block, dimensions table, notes, and sign-off footer.
-  * **Background Job (`GenerateDatasheetPdfJob`):** Runs on the `high` priority Redis queue using **Spatie Browsershot** (Headless Chrome) and saves output to `storage/app/tenants/{tenant_uid}/datasheets/`.
+  * **Background Job (`GenerateDatasheetPdfJob`):** Runs on the `high` priority Redis queue using **DOMPDF** and saves output to `storage/app/tenants/{tenant_uid}/datasheets/`.
   * **Fan-Out Nightly Scheduler:** Runs once daily via `chunkById(100)` to expire overdue trial/active tenants in `valvedesk_central`.
 * **Logic Conditions:**
   * **Queue Priority Routing:** User-triggered `GenerateDatasheetPdfJob` dispatches to `--queue=high` (timeout: `60s`, tries: `3`). Scheduled maintenance jobs dispatch to `--queue=low`.
@@ -280,16 +280,17 @@ To minimize typing and eliminate spelling inconsistencies across engineering for
 ## 5. Production VPS Deployment Checklist
 
 ### Step 1: Server Provisioning & Base Stack
-1. Provision an **Ubuntu 22.04 / 24.04 LTS VPS** (Minimum **4 vCPU / 8 GB RAM** to run Headless Chrome comfortably alongside PHP-FPM and MySQL).
+1. Provision an **Ubuntu 22.04 / 24.04 LTS VPS** (recommended minimum **4 vCPU / 8 GB RAM** to run PHP-FPM and MySQL).
 2. Install core packages:
    * **Nginx** (web server with SSL via Certbot)
    * **PHP 8.3 / 8.4 FPM** with extensions: `mbstring`, `xml`, `bcmath`, `curl`, `zip`, `gd`, `mysql`, `redis`, `intl`
    * **MySQL 8.0+** & **Redis 7.x**
-   * **Node.js (LTS) & npm** (for Vite production asset compilation and Puppeteer)
+   * **Node.js (LTS) & npm** (for Vite production asset compilation)
 
-### Step 2: Headless Chrome Setup (For Spatie Browsershot PDF)
-1. Install Chromium / Google Chrome and required Linux font/graphics libraries (`libnss3`, `libatk-bridge2.0-0`, `libgbm1`, `libasound2`, `fonts-liberation`).
-2. Install `puppeteer` globally or inside the project root and verify Browsershot can render a test PDF from CLI.
+### Step 2: DOMPDF Setup
+1. Install PHP `mbstring` and `xml` plus `gd` for tenant logo image processing.
+2. Verify the PDF queue worker can render and save a test PDF without any
+   external browser executable.
 
 ### Step 3: MySQL Multi-Tenant User Privileges
 1. Create the central database `valvedesk_central`.

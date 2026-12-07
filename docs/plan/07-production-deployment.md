@@ -15,7 +15,7 @@ scheduling, PDF rendering, backups, verification, and rollback.
 | Queue | Redis 7 |
 | Cache/session | Redis recommended |
 | Private files | Persistent `storage/app/tenants/` volume |
-| PDF renderer | Chrome/Chromium plus Spatie Browsershot |
+| PDF renderer | DOMPDF |
 | Background processes | Supervisor |
 | Scheduled work | Laravel scheduler executed once per minute |
 | HTTPS | Required |
@@ -31,12 +31,12 @@ Run all server setup commands as a sudo-capable deployment administrator.
 sudo apt update
 sudo apt upgrade -y
 sudo apt install -y apache2 mysql-server redis-server supervisor \
-  curl unzip git chromium-browser fonts-noto fonts-liberation \
+  curl unzip git fonts-noto fonts-liberation \
   certbot python3-certbot-apache
 ```
 
-Install Node.js 22. The current frontend and Puppeteer dependencies require at
-least Node.js 22.13:
+Install Node.js 22. The current frontend toolchain requires at least Node.js
+22.13:
 
 ```sh
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
@@ -83,7 +83,6 @@ php -v
 composer --version
 node --version
 npm --version
-chromium --version 2>/dev/null || google-chrome --version 2>/dev/null
 php -m
 ```
 
@@ -157,8 +156,6 @@ REDIS_PORT=6379
 REDIS_PASSWORD=null
 
 FILESYSTEM_DISK=local
-CHROME_PATH=/snap/bin/chromium
-BROWSERSHOT_TEMP_PATH=/home/ubuntu/valvedesk-browsershot
 
 LOG_CHANNEL=daily
 LOG_LEVEL=warning
@@ -247,37 +244,12 @@ Use production-only Composer dependencies and the locked dependency set:
 ```sh
 cd /var/www/valvedesk.in
 composer install --no-dev --optimize-autoloader --no-interaction
-npm ci --ignore-scripts
+npm ci
 npm run build
 ```
 
-The second npm command is intentionally run without scripts; Puppeteer may need
-to download Chrome in a different path. For a server-managed Chrome,
-`CHROME_PATH` controls the browser used by Browsershot.
-
-Verify the browser executable. Ubuntu may install Chromium through Snap, in
-which case use its system path rather than relying on shell resolution:
-
-```sh
-command -v chromium || command -v google-chrome
-/snap/bin/chromium --no-sandbox --headless --disable-gpu \
-  --screenshot="$HOME/valvedesk-chrome.png" about:blank
-ls -l "$HOME/valvedesk-chrome.png"
-```
-
-Snap redirects its private `/tmp` directory, so do not use `/tmp` for this
-verification. DBus and UPower AppArmor warnings are non-fatal when Chromium
-reports that the screenshot was written successfully. The configured
-`BROWSERSHOT_TEMP_PATH` must be writable by the `ubuntu` account so Snap Chromium
-can read Browsershot's temporary HTML and write the PDF before it is copied into
-Laravel storage:
-
-```sh
-install -d -m 700 /home/ubuntu/valvedesk-browsershot
-```
-
-Use a non-hidden directory under the user's home. Snap Chromium's AppArmor
-policy does not grant access to hidden home-directory paths such as `.cache`.
+PDF generation uses DOMPDF inside PHP. Chromium, Puppeteer, browser profiles, and
+the `valvedesk-browsershot` temporary directory are not required.
 
 ## 6. Configure storage and permissions
 
@@ -527,7 +499,7 @@ git checkout --detach <approved-tag-or-commit>
 
 # Install dependencies and rebuild assets.
 composer install --no-dev --optimize-autoloader --no-interaction
-npm ci --ignore-scripts
+npm ci
 npm run build
 
 # Clear stale caches before schema and configuration updates.
@@ -561,10 +533,6 @@ sudo systemctl reload php8.4-fpm
 # Bring the application back online.
 php artisan up
 ```
-
-Do not run `npm ci --ignore-scripts` if the environment requires Puppeteer to
-download its own browser. In that case, verify the downloaded browser and set
-`CHROME_PATH` explicitly.
 
 Do not run `php artisan migrate:rollback` during normal deployment. Preserve
 tenant data and use the documented rollback/recovery procedure.
@@ -723,7 +691,7 @@ cd /var/www/valvedesk.in
 php artisan down --secret=<rollback-bypass-token>
 git checkout --detach <previous-approved-tag>
 composer install --no-dev --optimize-autoloader --no-interaction
-npm ci --ignore-scripts
+npm ci
 npm run build
 php artisan optimize:clear
 php artisan optimize
@@ -775,7 +743,6 @@ vendor/bin/pint --dirty --format agent
 =====
 
 
-test -x /snap/bin/chromium && echo "Chromium found"
 php artisan optimize:clear
 php artisan config:cache
 php artisan queue:restart

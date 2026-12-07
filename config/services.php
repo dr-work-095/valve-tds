@@ -28,16 +28,6 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
-    'browsershot' => [
-        'chrome_path' => env(
-            'CHROME_PATH',
-            PHP_OS_FAMILY === 'Windows'
-                ? 'C:\Program Files\Google\Chrome\Application\chrome.exe'
-                : '/usr/bin/chromium',
-        ),
-        'temp_path' => env('BROWSERSHOT_TEMP_PATH', storage_path('framework/cache/browsershot')),
-    ],
-
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

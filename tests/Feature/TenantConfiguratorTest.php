@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TenantConfiguratorTest extends TestCase
@@ -130,6 +131,47 @@ class TenantConfiguratorTest extends TestCase
         $this->expectExceptionMessage('The sample datasheet seeder can only run in local or testing environments.');
 
         (new TenantSampleDatasheetSeeder)->run();
+    }
+
+    public function test_pdf_job_renders_the_datasheet_without_a_browser(): void
+    {
+        Queue::fake();
+        [$tenant] = $this->createTenantUser('sales');
+        $this->prepareTenantDatabase($tenant);
+        (new TenantSampleDatasheetSeeder)->run();
+
+        tenancy()->initialize($tenant);
+        $datasheetId = GeneratedDatasheet::where('document_number', 'SAMPLE-DS-VAL-204-A')
+            ->value('id');
+        tenancy()->end();
+
+        (new GenerateDatasheetPdfJob((int) $tenant->getKey(), (int) $datasheetId))->handle();
+
+        tenancy()->initialize($tenant);
+        $datasheet = GeneratedDatasheet::findOrFail($datasheetId);
+        $pdfContents = Storage::disk('tenant_private')->get($datasheet->pdf_path);
+
+        $this->assertSame('generated', $datasheet->status);
+        $this->assertStringStartsWith('%PDF-', $pdfContents);
+        $this->assertGreaterThan(100, strlen($pdfContents));
+        $this->assertSame(2, preg_match_all('/\/Type\s*\/Page\b/', $pdfContents));
+        preg_match('/\/MediaBox\s*\[\s*0(?:\.0+)?\s+0(?:\.0+)?\s+([0-9.]+)\s+([0-9.]+)\s*\]/', $pdfContents, $mediaBox);
+        $this->assertEqualsWithDelta(595.28, (float) $mediaBox[1], 0.1);
+        $this->assertEqualsWithDelta(841.89, (float) $mediaBox[2], 0.1);
+        $this->assertEqualsWithDelta(8.27, (float) $mediaBox[1] / 72, 0.01);
+        $this->assertEqualsWithDelta(11.69, (float) $mediaBox[2] / 72, 0.01);
+
+        $pageStreams = $this->extractPdfPageStreams($pdfContents);
+        preg_match(
+            '/([0-9.]+)\s+([0-9.]+)\s+m\s+([0-9.]+)\s+([0-9.]+)\s+l\s+S/',
+            $pageStreams[0],
+            $firstHeaderLine,
+        );
+        $this->assertGreaterThanOrEqual(42, (float) $firstHeaderLine[1]);
+        $this->assertGreaterThanOrEqual(800, (float) $firstHeaderLine[2]);
+
+        Storage::disk('tenant_private')->deleteDirectory($tenant->tenant_uid);
+        tenancy()->end();
     }
 
     public function test_snapshot_is_immutable_and_revision_has_monotonic_unique_number(): void
@@ -393,8 +435,9 @@ class TenantConfiguratorTest extends TestCase
         $this->assertStringNotContainsString('2026-12-10', $pdfHtml);
         $this->assertStringNotContainsString('□ NACE MR0175', $pdfHtml);
         $this->assertStringContainsString('<td class="center">3</td>', $pdfHtml);
-        $this->assertStringNotContainsString('Page 1 of 2', $pdfHtml);
-        $this->assertStringNotContainsString('Page 2 of 2', $pdfHtml);
+        $this->assertStringContainsString('@page { size: A4 portrait; margin: 0; }', $pdfHtml);
+        $this->assertStringContainsString('padding: 12mm 15mm 18mm', $pdfHtml);
+        $this->assertStringContainsString('Page <span class="pdf-page-number"></span> of 2', $pdfHtml);
         $this->assertStringNotContainsString('Selected Dimension Measurements', $pdfHtml);
         $this->assertStringContainsString('R. Patel', $pdfHtml);
 
@@ -1423,6 +1466,28 @@ class TenantConfiguratorTest extends TestCase
             'valve_model_id' => $model->id,
             'dimension_id' => $otherDimension->id,
         ])->assertSessionHasErrors('dimension_id');
+    }
+
+    private function extractPdfPageStreams(string $pdfContents): array
+    {
+        preg_match_all('/(\d+) 0 obj(.*?)endobj/s', $pdfContents, $objects, PREG_SET_ORDER);
+        $streams = [];
+        $pages = [];
+
+        foreach ($objects as $object) {
+            $streams[(int) $object[1]] = $object[2];
+            if (preg_match('/\/Type\s*\/Page\b/', $object[2])) {
+                $pages[] = $object[2];
+            }
+        }
+
+        return array_map(function (string $page) use ($streams): string {
+            preg_match('/\/Contents\s+(\d+) 0 R/', $page, $contentsReference);
+            preg_match('/stream\r?\n(.*?)\r?\nendstream/s', $streams[(int) $contentsReference[1]], $streamMatch);
+            $decoded = @gzuncompress($streamMatch[1]);
+
+            return $decoded === false ? $streamMatch[1] : $decoded;
+        }, $pages);
     }
 
     private function createTenantUser(string $role): array
