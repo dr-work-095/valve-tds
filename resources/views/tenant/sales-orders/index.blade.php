@@ -1,0 +1,90 @@
+<x-layouts.dashboard :page-title="'Sales orders'" :admin-mode="false" :tenant="$tenant" :user="$user">
+    @if (session('status'))
+        <div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('status') }}</div>
+    @endif
+    <section class="overflow-hidden dark:bg-slate-800">
+        <div class="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-slate-700/60">
+            <div>
+                <h2 class="text-base font-medium text-slate-900 dark:text-white">Sales orders</h2>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Track customer orders and line items.</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <input id="salesOrdersSearch" type="search" placeholder="Search sales orders" aria-label="Search sales orders" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:bg-white sm:w-64 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+                <a href="{{ route('tenant.sales-orders.create') }}" class="inline-flex shrink-0 items-center rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-700">
+                    <i data-lucide="plus" class="mr-2 h-4 w-4" aria-hidden="true"></i>
+                    New sales order
+                </a>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table id="salesOrdersTable" class="w-full text-left text-sm">
+                <thead>
+                    <tr>
+                        <th class="px-6">SO number</th>
+                        <th class="px-6">Customer</th>
+                        <th class="px-6">PO / reference</th>
+                        <th class="px-6">Order date</th>
+                        <th class="px-6">Total</th>
+                        <th class="px-6">Status</th>
+                        <th class="px-6">Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </section>
+    @push('styles')
+        <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.dataTables.min.css">
+    @endpush
+    @push('scripts')
+        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+        <script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
+        <script>
+            $(function () {
+                const money = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const table = $('#salesOrdersTable').DataTable({
+                    serverSide: true,
+                    pageLength: 10,
+                    lengthMenu: [10, 25, 50, 100],
+                    dom: 't<"dt-footer"ip>',
+                    ajax: @json(route('tenant.sales-orders.data')),
+                    order: [[3, 'desc']],
+                    columns: [
+                        { data: 'order_number' },
+                        { data: 'customer_name' },
+                        { data: 'customer_po_number', render: value => value || '—' },
+                        { data: 'order_date' },
+                        { data: 'grand_total', render: value => money.format(value || 0) },
+                        { data: 'status' },
+                        { data: 'view_url', orderable: false }
+                    ],
+                    createdRow: function (row, data) {
+                        const status = row.querySelectorAll('td')[5];
+                        status.innerHTML = '';
+                        const badge = document.createElement('span');
+                        badge.className = 'inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600';
+                        badge.textContent = data.status;
+                        status.appendChild(badge);
+
+                        const actions = row.querySelectorAll('td')[6];
+                        actions.innerHTML = '';
+                        const links = [['View', data.view_url]];
+                        if (data.is_editable) links.push(['Edit', data.edit_url]);
+                        links.forEach(([label, href]) => {
+                            const link = document.createElement('a');
+                            link.className = 'inline-flex items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50';
+                            link.href = href;
+                            link.textContent = label;
+                            actions.appendChild(link);
+                        });
+                    }
+                });
+                let timeout;
+                $('#salesOrdersSearch').on('input', function () {
+                    clearTimeout(timeout);
+                    timeout = setTimeout(() => table.search(this.value).draw(), 300);
+                });
+            });
+        </script>
+    @endpush
+</x-layouts.dashboard>

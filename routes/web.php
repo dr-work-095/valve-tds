@@ -16,6 +16,8 @@ use App\Http\Controllers\Tenant\DatasheetDataTableController;
 use App\Http\Controllers\Tenant\MaterialController;
 use App\Http\Controllers\Tenant\MaterialDataTableController;
 use App\Http\Controllers\Tenant\MediaController;
+use App\Http\Controllers\Tenant\SalesOrderController;
+use App\Http\Controllers\Tenant\SalesOrderDataTableController;
 use App\Http\Controllers\Tenant\ValveBomTemplateController;
 use App\Http\Controllers\Tenant\ValveDimensionController;
 use App\Http\Controllers\Tenant\ValveModelController;
@@ -79,6 +81,19 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
 Route::middleware(['auth:web', 'tenant.initialize'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'tenant'])->name('dashboard');
+    Route::get('/sales-orders/data', SalesOrderDataTableController::class)
+        ->name('tenant.sales-orders.data');
+    Route::resource('sales-orders', SalesOrderController::class)
+        ->parameters(['sales-orders' => 'salesOrder'])
+        ->names([
+            'index' => 'tenant.sales-orders.index',
+            'create' => 'tenant.sales-orders.create',
+            'store' => 'tenant.sales-orders.store',
+            'show' => 'tenant.sales-orders.show',
+            'edit' => 'tenant.sales-orders.edit',
+            'update' => 'tenant.sales-orders.update',
+            'destroy' => 'tenant.sales-orders.destroy',
+        ]);
     Route::get('/contacts/data', CustomerDataTableController::class)->name('tenant.contacts.data');
     Route::resource('contacts', CustomerController::class)
         ->parameters(['contacts' => 'customer'])

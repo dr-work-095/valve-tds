@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class SalesOrder extends Model
+{
+    use SoftDeletes;
+
+    protected $connection = 'tenant';
+
+    protected $fillable = [
+        'order_number',
+        'customer_id',
+        'customer_name',
+        'customer_code',
+        'customer_snapshot',
+        'customer_po_number',
+        'project_reference',
+        'order_date',
+        'requested_delivery_date',
+        'status',
+        'notes',
+        'subtotal',
+        'discount_total',
+        'tax_total',
+        'grand_total',
+        'created_by_user_id',
+        'updated_by_user_id',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'customer_snapshot' => 'array',
+            'order_date' => 'date',
+            'requested_delivery_date' => 'date',
+            'subtotal' => 'decimal:2',
+            'discount_total' => 'decimal:2',
+            'tax_total' => 'decimal:2',
+            'grand_total' => 'decimal:2',
+        ];
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(SalesOrderItem::class)->orderBy('line_number');
+    }
+}

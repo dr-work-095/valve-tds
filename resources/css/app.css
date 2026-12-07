@@ -72,12 +72,12 @@
 }
 
 /* DataTables styling for the Materials listing */
-:is(#materialsTable_wrapper, #contactsTable_wrapper) table.dataTable {
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) table.dataTable {
     border-collapse: collapse !important;
     width: 100% !important;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper) table.dataTable thead th {
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) table.dataTable thead th {
     border-bottom: 1px solid rgb(241 245 249) !important;
     background: rgb(248 250 252 / 70%) !important;
     padding: 0.875rem 1rem !important;
@@ -89,7 +89,7 @@
     white-space: nowrap;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper) table.dataTable tbody td {
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) table.dataTable tbody td {
     border-bottom: 1px solid rgb(241 245 249) !important;
     padding: 0.875rem 1rem !important;
     color: rgb(51 65 85) !important;
@@ -98,18 +98,18 @@
     vertical-align: middle;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper) table.dataTable tbody tr:hover {
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) table.dataTable tbody tr:hover {
     background: rgb(248 250 252) !important;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .dataTables_info,
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .dataTables_paginate {
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dataTables_info,
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dataTables_paginate {
     padding: 0.75rem 1rem;
     color: rgb(100 116 139) !important;
     font-size: 0.75rem;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .dataTables_processing {
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dataTables_processing {
     border: 1px solid rgb(226 232 240);
     border-radius: 0.75rem;
     background: white;
@@ -117,7 +117,7 @@
     color: rgb(51 65 85);
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-footer {
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -128,26 +128,26 @@
     padding: 0.75rem 1rem;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-footer .dt-info {
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-footer .dt-info {
     margin: 0;
     color: rgb(100 116 139);
     font-size: 0.75rem;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-footer .dt-paging {
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-footer .dt-paging {
     display: flex;
     align-items: center;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-paging nav,
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .dataTables_paginate {
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-paging nav,
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dataTables_paginate {
     display: flex;
     align-items: center;
     gap: 0.25rem;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-paging-button,
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .paginate_button {
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-paging-button,
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .paginate_button {
     display: inline-flex !important;
     width: 2rem;
     height: 2rem;
@@ -169,24 +169,24 @@
     transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-paging-button:not(.disabled):hover,
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .paginate_button:not(.disabled):hover {
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-paging-button:not(.disabled):hover,
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .paginate_button:not(.disabled):hover {
     border-color: rgb(203 213 225) !important;
     background: rgb(248 250 252) !important;
     color: rgb(15 23 42) !important;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-paging-button.current,
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-paging-button.current:hover,
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .paginate_button.current,
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .paginate_button.current:hover {
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-paging-button.current,
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-paging-button.current:hover,
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .paginate_button.current,
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .paginate_button.current:hover {
     border-color: rgb(37 99 235) !important;
     background: rgb(37 99 235) !important;
     color: white !important;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-paging-button.disabled,
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .paginate_button.disabled {
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-paging-button.disabled,
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .paginate_button.disabled {
     border-color: rgb(241 245 249) !important;
     background: rgb(248 250 252) !important;
     color: rgb(148 163 184) !important;
@@ -194,67 +194,67 @@
     opacity: 1;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-paging-button.ellipsis,
-:is(#materialsTable_wrapper, #contactsTable_wrapper) .paginate_button.ellipsis {
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-paging-button.ellipsis,
+:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .paginate_button.ellipsis {
     border: 0 !important;
     background: transparent !important;
     cursor: default;
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper) table.dataTable thead th {
+html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) table.dataTable thead th {
     border-bottom-color: rgb(51 65 85) !important;
     background: rgb(15 23 42 / 40%) !important;
     color: rgb(100 116 139);
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper) table.dataTable tbody td {
+html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) table.dataTable tbody td {
     border-bottom-color: rgb(51 65 85 / 50%) !important;
     color: rgb(203 213 225);
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper) table.dataTable tbody tr:hover {
+html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) table.dataTable tbody tr:hover {
     background: rgb(51 65 85 / 20%) !important;
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper) .dataTables_processing,
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-footer {
+html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dataTables_processing,
+html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-footer {
     border-color: rgb(51 65 85);
     background: rgb(30 41 59);
     color: rgb(203 213 225);
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-paging-button,
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper) .paginate_button {
+html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-paging-button,
+html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .paginate_button {
     border-color: rgb(51 65 85) !important;
     background: rgb(30 41 59) !important;
     color: rgb(203 213 225) !important;
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-paging-button:not(.disabled):hover,
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper) .paginate_button:not(.disabled):hover {
+html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-paging-button:not(.disabled):hover,
+html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .paginate_button:not(.disabled):hover {
     border-color: rgb(71 85 105) !important;
     background: rgb(51 65 85) !important;
     color: rgb(248 250 252) !important;
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-paging-button.disabled,
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper) .paginate_button.disabled {
+html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-paging-button.disabled,
+html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .paginate_button.disabled {
     border-color: rgb(51 65 85) !important;
     background: rgb(30 41 59) !important;
     color: rgb(100 116 139) !important;
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-paging-button.current,
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-paging-button.current:hover,
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper) .paginate_button.current,
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper) .paginate_button.current:hover {
+html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-paging-button.current,
+html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-paging-button.current:hover,
+html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .paginate_button.current,
+html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .paginate_button.current:hover {
     border-color: rgb(37 99 235) !important;
     background: rgb(37 99 235) !important;
     color: white !important;
 }
 
 @media (max-width: 639px) {
-    :is(#materialsTable_wrapper, #contactsTable_wrapper) .dt-footer {
+    :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper) .dt-footer {
         flex-direction: column;
         align-items: center;
     }
