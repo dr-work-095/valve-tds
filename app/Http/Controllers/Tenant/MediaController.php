@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
+use App\Support\UserActivityService;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class MediaController extends Controller
 {
+    public function __construct(private UserActivityService $activities) {}
+
     public function __invoke(string $category, string $path): BinaryFileResponse
     {
         if (! in_array($category, ['logos', 'schematics'], true)
@@ -25,6 +28,11 @@ class MediaController extends Controller
 
         $absolutePath = Storage::disk('tenant_private')->path($relativePath);
         $mime = Storage::disk('tenant_private')->mimeType($relativePath) ?: 'application/octet-stream';
+        $this->activities->addActivityForCurrentUser(
+            'media',
+            null,
+            "Downloaded {$category} media {$path}.",
+        );
 
         $response = new BinaryFileResponse($absolutePath, 200, [
             'Content-Type' => $mime,

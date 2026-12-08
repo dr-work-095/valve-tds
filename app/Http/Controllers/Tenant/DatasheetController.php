@@ -18,6 +18,7 @@ use App\Models\ValveDimension;
 use App\Models\ValveModel;
 use App\Support\DatasheetSnapshotBuilder;
 use App\Support\TenantPlanLimits;
+use App\Support\UserActivityService;
 use App\Support\ValveModelReadiness;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -31,8 +32,16 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DatasheetController extends Controller
 {
+    public function __construct(private UserActivityService $activities) {}
+
     public function index(): View
     {
+        $this->activities->addActivityForCurrentUser(
+            'datasheet',
+            null,
+            'Visited datasheets list.',
+        );
+
         return view('tenant.datasheets.index', [
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
@@ -41,6 +50,12 @@ class DatasheetController extends Controller
 
     public function create(): View
     {
+        $this->activities->addActivityForCurrentUser(
+            'datasheet',
+            null,
+            'Opened create datasheet page.',
+        );
+
         return view('tenant.datasheets.create', [
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
@@ -60,6 +75,11 @@ class DatasheetController extends Controller
     {
         $draft = (string) Str::uuid();
         session()->put('tenant_datasheet_drafts.'.$draft, $request->validated());
+        $this->activities->addActivityForCurrentUser(
+            'datasheet',
+            null,
+            'Opened datasheet setup for valve model '.(int) $request->validated()['valve_model_id'].'.',
+        );
 
         return redirect()->route('tenant.datasheets.editor', $draft);
     }
@@ -68,6 +88,11 @@ class DatasheetController extends Controller
     {
         $selection = session()->get('tenant_datasheet_drafts.'.$draft);
         abort_unless(is_array($selection), 404);
+        $this->activities->addActivityForCurrentUser(
+            'datasheet',
+            null,
+            'Visited datasheet editor.',
+        );
 
         $model = (new ValveModelReadiness)
             ->selectableQuery()
@@ -211,6 +236,11 @@ class DatasheetController extends Controller
             : 'PREVIEW';
         $datasheet->revision = $validated['document_revision'] ?? null;
         $datasheet->client_name = $validated['client_name'] ?? null;
+        $this->activities->addActivityForCurrentUser(
+            'datasheet',
+            null,
+            'Previewed datasheet draft.',
+        );
 
         return view('tenant.datasheets.pdf', [
             'datasheet' => $datasheet,
@@ -222,6 +252,11 @@ class DatasheetController extends Controller
     {
         $selection = session()->get('tenant_datasheet_drafts.'.$draft);
         abort_unless(is_array($selection), 404);
+        $this->activities->addActivityForCurrentUser(
+            'datasheet',
+            null,
+            'Returned from datasheet editor to setup.',
+        );
 
         session()->forget('tenant_datasheet_drafts.'.$draft);
 
@@ -308,6 +343,11 @@ class DatasheetController extends Controller
         if ($request->filled('draft_id')) {
             session()->forget('tenant_datasheet_drafts.'.$request->input('draft_id'));
         }
+        $this->activities->addActivityForCurrentUser(
+            'datasheet',
+            (int) $datasheet->getKey(),
+            "Datasheet {$datasheet->document_number} {$datasheet->revision} created and queued.",
+        );
 
         return redirect()->route('tenant.datasheets.index')->with('status', 'Datasheet created.');
     }
@@ -366,6 +406,11 @@ class DatasheetController extends Controller
             (int) $tenant->getKey(),
             (int) $revision->id,
         );
+        $this->activities->addActivityForCurrentUser(
+            'datasheet',
+            (int) $revision->getKey(),
+            "Revision {$revision->revision} created for datasheet {$revision->document_number} and queued.",
+        );
 
         return redirect()->route('tenant.datasheets.index')->with('status', 'Revision '.$revision->revision.' created.');
     }
@@ -387,6 +432,11 @@ class DatasheetController extends Controller
         }
 
         $absolutePath = Storage::disk('tenant_private')->path($datasheet->pdf_path);
+        $this->activities->addActivityForCurrentUser(
+            'datasheet',
+            (int) $datasheet->getKey(),
+            "Downloaded PDF for datasheet {$datasheet->document_number} {$datasheet->revision}.",
+        );
 
         return response()->download($absolutePath, basename($datasheet->pdf_path), [
             'Content-Type' => 'application/pdf',
@@ -409,6 +459,11 @@ class DatasheetController extends Controller
         GenerateDatasheetPdfJob::dispatch(
             (int) tenancy()->tenant->getKey(),
             (int) $datasheet->id,
+        );
+        $this->activities->addActivityForCurrentUser(
+            'datasheet',
+            (int) $datasheet->getKey(),
+            "PDF generation retried for datasheet {$datasheet->document_number} {$datasheet->revision}.",
         );
 
         return redirect()->route('tenant.datasheets.index')->with('status', 'PDF generation retry queued.');

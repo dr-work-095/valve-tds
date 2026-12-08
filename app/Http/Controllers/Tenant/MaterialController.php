@@ -8,6 +8,7 @@ use App\Http\Requests\Tenant\StoreMaterialRequest;
 use App\Http\Requests\Tenant\UpdateMaterialRequest;
 use App\Models\Material;
 use App\Models\ValveBomTemplate;
+use App\Support\UserActivityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -15,8 +16,16 @@ use Illuminate\View\View;
 
 class MaterialController extends Controller
 {
+    public function __construct(private UserActivityService $activities) {}
+
     public function index(): View
     {
+        $this->activities->addActivityForCurrentUser(
+            'material',
+            null,
+            'Visited materials list.',
+        );
+
         return view('tenant.materials.index', [
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
@@ -25,6 +34,12 @@ class MaterialController extends Controller
 
     public function create(): View
     {
+        $this->activities->addActivityForCurrentUser(
+            'material',
+            null,
+            'Opened create material page.',
+        );
+
         return view('tenant.materials.create', [
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
@@ -34,7 +49,12 @@ class MaterialController extends Controller
 
     public function store(StoreMaterialRequest $request): RedirectResponse
     {
-        Material::create($request->validated());
+        $material = Material::create($request->validated());
+        $this->activities->addActivityForCurrentUser(
+            'material',
+            (int) $material->getKey(),
+            "Material {$material->name} created as ".($material->is_active ? 'active' : 'inactive').'.',
+        );
 
         return redirect()->route('tenant.materials.index')->with('status', 'Material created.');
     }
@@ -42,6 +62,11 @@ class MaterialController extends Controller
     public function edit(int $material): View
     {
         $material = Material::findOrFail($material);
+        $this->activities->addActivityForCurrentUser(
+            'material',
+            (int) $material->getKey(),
+            "Opened edit page for material {$material->name}.",
+        );
 
         return view('tenant.materials.edit', [
             'material' => $material,
@@ -72,6 +97,11 @@ class MaterialController extends Controller
             }
         }
         $material->update($request->validated());
+        $this->activities->addActivityForCurrentUser(
+            'material',
+            (int) $material->getKey(),
+            "Material {$material->name} updated to ".($material->is_active ? 'active' : 'inactive').'.',
+        );
 
         return redirect()->route('tenant.materials.index')->with('status', 'Material updated.');
     }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ActivityLog;
 use App\Models\Customer;
 use App\Models\SalesOrder;
 use App\Models\Tenant;
@@ -69,6 +70,11 @@ class TenantSalesOrderCrudTest extends TestCase
         $this->assertSame('212.40', $salesOrder->grand_total);
         $this->assertSame(1, $salesOrder->items->count());
         $this->assertSame('Gate Valve', $salesOrder->items->first()->valve_snapshot['model_name']);
+        $activity = ActivityLog::where('module', 'sales_order')
+            ->where('module_ref_id', $salesOrder->id)
+            ->where('message', 'Sales order SO-2026-0001 created and approved.')
+            ->first();
+        $this->assertModelExists($activity);
         tenancy()->end();
     }
 
@@ -123,7 +129,13 @@ class TenantSalesOrderCrudTest extends TestCase
         ])->assertRedirect();
 
         tenancy()->initialize($tenant);
-        $this->assertSame('draft', SalesOrder::firstOrFail()->status);
+        $salesOrder = SalesOrder::firstOrFail();
+        $this->assertSame('draft', $salesOrder->status);
+        $activity = ActivityLog::where('module', 'sales_order')
+            ->where('module_ref_id', $salesOrder->id)
+            ->where('message', 'Sales order SO-2026-0001 created in draft.')
+            ->first();
+        $this->assertModelExists($activity);
         tenancy()->end();
     }
 

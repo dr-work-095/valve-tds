@@ -9,6 +9,7 @@ use App\Models\Tenant;
 use App\Models\TenantSubscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -259,6 +260,16 @@ class CoreSetupTest extends TestCase
         $databasePath = database_path($tenant->database()->getName());
         $this->tenantDatabaseFiles[] = $databasePath;
         file_put_contents($databasePath, '');
+
+        tenancy()->initialize($tenant);
+        Artisan::call('migrate', [
+            '--database' => 'tenant',
+            '--path' => database_path('migrations/tenant'),
+            '--realpath' => true,
+            '--force' => true,
+            '--no-interaction' => true,
+        ]);
+        tenancy()->end();
 
         $user = User::create([
             'tenant_id' => $tenant->tenant_uid,

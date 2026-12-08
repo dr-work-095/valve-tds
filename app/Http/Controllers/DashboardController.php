@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Enums\TenantSubscriptionStatus;
 use App\Models\Admin;
 use App\Models\Tenant;
+use App\Support\UserActivityService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
+    public function __construct(private UserActivityService $activities) {}
+
     public function tenant(): View
     {
         $user = Auth::guard('web')->user();
@@ -17,6 +20,12 @@ class DashboardController extends Controller
             ->with('subscription')
             ->where('tenant_uid', $user->tenant_id)
             ->firstOrFail();
+
+        $this->activities->addActivityForCurrentUser(
+            'dashboard',
+            null,
+            'Visited dashboard.',
+        );
 
         return view('dashboard.tenant', compact('tenant', 'user'));
     }

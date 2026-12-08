@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\UpdateCompanySettingsRequest;
+use App\Support\UserActivityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -12,9 +13,16 @@ use Illuminate\View\View;
 
 class CompanySettingsController extends Controller
 {
+    public function __construct(private UserActivityService $activities) {}
+
     public function edit(): View
     {
         $settings = DB::connection('tenant')->table('company_settings')->where('id', 1)->first();
+        $this->activities->addActivityForCurrentUser(
+            'company_settings',
+            null,
+            'Visited company settings.',
+        );
 
         return view('tenant.settings.edit', [
             'settings' => $settings,
@@ -58,6 +66,11 @@ class CompanySettingsController extends Controller
                     : null,
                 'updated_at' => now(),
             ],
+        );
+        $this->activities->addActivityForCurrentUser(
+            'company_settings',
+            null,
+            'Company settings updated.',
         );
 
         return redirect()->route('tenant.settings.edit')->with('status', 'Company settings updated.');

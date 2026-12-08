@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\SalesOrder;
 use App\Models\ValveModel;
 use App\Support\SalesOrderManager;
+use App\Support\UserActivityService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -18,8 +19,16 @@ use Illuminate\View\View;
 
 class SalesOrderController extends Controller
 {
+    public function __construct(private UserActivityService $activities) {}
+
     public function index(): View
     {
+        $this->activities->addActivityForCurrentUser(
+            'sales_order',
+            null,
+            'Visited sales orders list.',
+        );
+
         return view('tenant.sales-orders.index', [
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
@@ -28,6 +37,12 @@ class SalesOrderController extends Controller
 
     public function create(): View
     {
+        $this->activities->addActivityForCurrentUser(
+            'sales_order',
+            null,
+            'Opened create sales order page.',
+        );
+
         return view('tenant.sales-orders.create', [
             ...$this->formData(),
             'salesOrder' => null,
@@ -40,6 +55,13 @@ class SalesOrderController extends Controller
         $message = $salesOrder->status === 'approved'
             ? 'Sales order saved and approved.'
             : 'Sales order saved as draft.';
+        $this->activities->addActivityForCurrentUser(
+            'sales_order',
+            (int) $salesOrder->getKey(),
+            $salesOrder->status === 'approved'
+                ? "Sales order {$salesOrder->order_number} created and approved."
+                : "Sales order {$salesOrder->order_number} created in draft.",
+        );
 
         return redirect()->route('tenant.sales-orders.show', $salesOrder)
             ->with('status', $message);
@@ -48,6 +70,11 @@ class SalesOrderController extends Controller
     public function show(int $salesOrder): View
     {
         $salesOrder = SalesOrder::with(['items'])->findOrFail($salesOrder);
+        $this->activities->addActivityForCurrentUser(
+            'sales_order',
+            (int) $salesOrder->getKey(),
+            "Viewed sales order {$salesOrder->order_number}.",
+        );
 
         return view('tenant.sales-orders.show', [
             'salesOrder' => $salesOrder,
@@ -60,6 +87,11 @@ class SalesOrderController extends Controller
     {
         $salesOrder = SalesOrder::with('items')->findOrFail($salesOrder);
         $this->ensureDraft($salesOrder);
+        $this->activities->addActivityForCurrentUser(
+            'sales_order',
+            (int) $salesOrder->getKey(),
+            "Opened edit page for sales order {$salesOrder->order_number}.",
+        );
 
         return view('tenant.sales-orders.edit', [
             ...$this->formData(),
@@ -75,9 +107,17 @@ class SalesOrderController extends Controller
         $salesOrder = SalesOrder::findOrFail($salesOrder);
         $this->ensureDraft($salesOrder);
         $manager->update($salesOrder, $request->validated());
-        $message = $salesOrder->fresh()->status === 'approved'
+        $salesOrder = $salesOrder->fresh();
+        $message = $salesOrder->status === 'approved'
             ? 'Sales order saved and approved.'
             : 'Sales order saved as draft.';
+        $this->activities->addActivityForCurrentUser(
+            'sales_order',
+            (int) $salesOrder->getKey(),
+            $salesOrder->status === 'approved'
+                ? "Sales order {$salesOrder->order_number} updated and approved."
+                : "Sales order {$salesOrder->order_number} updated in draft.",
+        );
 
         return redirect()->route('tenant.sales-orders.show', $salesOrder)
             ->with('status', $message);
@@ -87,7 +127,13 @@ class SalesOrderController extends Controller
     {
         $salesOrder = SalesOrder::findOrFail($salesOrder);
         $this->ensureDraft($salesOrder);
+        $orderNumber = $salesOrder->order_number;
         $salesOrder->delete();
+        $this->activities->addActivityForCurrentUser(
+            'sales_order',
+            (int) $salesOrder->getKey(),
+            "Sales order {$orderNumber} deleted.",
+        );
 
         return redirect()->route('tenant.sales-orders.index')
             ->with('status', 'Sales order deleted.');
@@ -106,6 +152,11 @@ class SalesOrderController extends Controller
             ->setOption('isRemoteEnabled', false)
             ->setOption('isPhpEnabled', false);
         $filename = preg_replace('/[^A-Za-z0-9._-]+/', '-', $salesOrder->order_number) ?: 'sales-order';
+        $this->activities->addActivityForCurrentUser(
+            'sales_order',
+            (int) $salesOrder->getKey(),
+            "Downloaded PDF for sales order {$salesOrder->order_number}.",
+        );
 
         return $pdf->stream($filename.'.pdf', [
             'Content-Type' => 'application/pdf',

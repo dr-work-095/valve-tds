@@ -6,14 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\StoreCustomerRequest;
 use App\Http\Requests\Tenant\UpdateCustomerRequest;
 use App\Models\Customer;
+use App\Support\UserActivityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class CustomerController extends Controller
 {
+    public function __construct(private UserActivityService $activities) {}
+
     public function index(): View
     {
+        $this->activities->addActivityForCurrentUser(
+            'customer',
+            null,
+            'Visited contacts list.',
+        );
+
         return view('tenant.contacts.index', [
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
@@ -22,6 +31,12 @@ class CustomerController extends Controller
 
     public function create(): View
     {
+        $this->activities->addActivityForCurrentUser(
+            'customer',
+            null,
+            'Opened create contact page.',
+        );
+
         return view('tenant.contacts.create', [
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
@@ -30,7 +45,12 @@ class CustomerController extends Controller
 
     public function store(StoreCustomerRequest $request): RedirectResponse
     {
-        Customer::create($request->validated());
+        $customer = Customer::create($request->validated());
+        $this->activities->addActivityForCurrentUser(
+            'customer',
+            (int) $customer->getKey(),
+            "Contact {$customer->name} created.",
+        );
 
         return redirect()->route('tenant.contacts.index')->with('status', 'Contact created.');
     }
@@ -38,6 +58,11 @@ class CustomerController extends Controller
     public function show(int $customer): View
     {
         $customer = Customer::findOrFail($customer);
+        $this->activities->addActivityForCurrentUser(
+            'customer',
+            (int) $customer->getKey(),
+            "Viewed contact {$customer->name}.",
+        );
 
         return view('tenant.contacts.show', [
             'customer' => $customer,
@@ -49,6 +74,11 @@ class CustomerController extends Controller
     public function edit(int $customer): View
     {
         $customer = Customer::findOrFail($customer);
+        $this->activities->addActivityForCurrentUser(
+            'customer',
+            (int) $customer->getKey(),
+            "Opened edit page for contact {$customer->name}.",
+        );
 
         return view('tenant.contacts.edit', [
             'customer' => $customer,
@@ -61,6 +91,11 @@ class CustomerController extends Controller
     {
         $customer = Customer::findOrFail($customer);
         $customer->update($request->validated());
+        $this->activities->addActivityForCurrentUser(
+            'customer',
+            (int) $customer->getKey(),
+            "Contact {$customer->name} updated.",
+        );
 
         return redirect()->route('tenant.contacts.show', $customer)->with('status', 'Contact updated.');
     }
@@ -68,7 +103,13 @@ class CustomerController extends Controller
     public function destroy(int $customer): RedirectResponse
     {
         $customer = Customer::findOrFail($customer);
+        $name = $customer->name;
         $customer->delete();
+        $this->activities->addActivityForCurrentUser(
+            'customer',
+            (int) $customer->getKey(),
+            "Contact {$name} deleted.",
+        );
 
         return redirect()->route('tenant.contacts.index')->with('status', 'Contact deleted.');
     }

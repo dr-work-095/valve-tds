@@ -13,6 +13,7 @@ use App\Models\ValveBomTemplate;
 use App\Models\ValveDimension;
 use App\Models\ValveModel;
 use App\Support\TenantPlanLimits;
+use App\Support\UserActivityService;
 use App\Support\ValveModelReadiness;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
@@ -22,8 +23,16 @@ use Illuminate\View\View;
 
 class ValveModelController extends Controller
 {
+    public function __construct(private UserActivityService $activities) {}
+
     public function index(ValveModelReadiness $readiness): View
     {
+        $this->activities->addActivityForCurrentUser(
+            'valve',
+            null,
+            'Visited valve models list.',
+        );
+
         return view('tenant.valve-models.index', [
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
@@ -33,6 +42,12 @@ class ValveModelController extends Controller
 
     public function create(): View
     {
+        $this->activities->addActivityForCurrentUser(
+            'valve',
+            null,
+            'Opened create valve model page.',
+        );
+
         return view('tenant.valve-models.create', [
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
@@ -52,6 +67,11 @@ class ValveModelController extends Controller
                 ->with('standardMaterial')
                 ->orderBy('part_number'),
         ])->findOrFail($valveModel);
+        $this->activities->addActivityForCurrentUser(
+            'valve',
+            (int) $valveModel->getKey(),
+            "Viewed valve model {$valveModel->name}.",
+        );
 
         $optionalMaterialIds = $valveModel->bomTemplates
             ->flatMap(fn (ValveBomTemplate $bom): array => (array) $bom->optional_material_ids)
@@ -99,11 +119,16 @@ class ValveModelController extends Controller
             ->mapWithKeys(fn (array $attribute): array => [$attribute['key'] => $attribute['value']])
             ->all();
 
-        ValveModel::create([
+        $valveModel = ValveModel::create([
             ...$validated,
             'schematic_image_path' => $schematicPath,
             'custom_attributes' => $customAttributes,
         ]);
+        $this->activities->addActivityForCurrentUser(
+            'valve',
+            (int) $valveModel->getKey(),
+            "Valve model {$valveModel->name} created as ".($valveModel->is_active ? 'active' : 'inactive').'.',
+        );
 
         return redirect()->route('tenant.valve-models.index')->with('status', 'Valve model created.');
     }
@@ -111,6 +136,11 @@ class ValveModelController extends Controller
     public function edit(int $valveModel, ValveModelReadiness $readiness): View
     {
         $valveModel = ValveModel::findOrFail($valveModel);
+        $this->activities->addActivityForCurrentUser(
+            'valve',
+            (int) $valveModel->getKey(),
+            "Opened edit page for valve model {$valveModel->name}.",
+        );
 
         return view('tenant.valve-models.edit', [
             'valveModel' => $valveModel,
@@ -164,6 +194,11 @@ class ValveModelController extends Controller
             'schematic_image_path' => $schematicPath,
             'custom_attributes' => $customAttributes,
         ]);
+        $this->activities->addActivityForCurrentUser(
+            'valve',
+            (int) $valveModel->getKey(),
+            "Valve model {$valveModel->name} updated to ".($valveModel->is_active ? 'active' : 'inactive').'.',
+        );
 
         return redirect()->route('tenant.valve-models.index')->with('status', 'Valve model updated.');
     }

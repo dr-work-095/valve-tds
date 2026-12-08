@@ -7,13 +7,21 @@ use App\Http\Requests\Tenant\StoreValveBomTemplateRequest;
 use App\Http\Requests\Tenant\UpdateValveBomTemplateRequest;
 use App\Models\ValveBomTemplate;
 use App\Models\ValveModel;
+use App\Support\UserActivityService;
 use Illuminate\Http\RedirectResponse;
 
 class ValveBomTemplateController extends Controller
 {
+    public function __construct(private UserActivityService $activities) {}
+
     public function index(int $valveModel): RedirectResponse
     {
         $model = ValveModel::findOrFail($valveModel);
+        $this->activities->addActivityForCurrentUser(
+            'valve_bom',
+            (int) $model->getKey(),
+            "Visited BOM rows for valve model {$model->name}.",
+        );
 
         return redirect()->route('tenant.valve-models.edit', $model)->withFragment('bom');
     }
@@ -21,7 +29,12 @@ class ValveBomTemplateController extends Controller
     public function store(StoreValveBomTemplateRequest $request, int $valveModel): RedirectResponse
     {
         $model = ValveModel::findOrFail($valveModel);
-        ValveBomTemplate::create([...$request->validated(), 'valve_model_id' => $model->id]);
+        $bom = ValveBomTemplate::create([...$request->validated(), 'valve_model_id' => $model->id]);
+        $this->activities->addActivityForCurrentUser(
+            'valve_bom',
+            (int) $bom->getKey(),
+            "BOM row created for valve model {$model->name}.",
+        );
 
         return redirect()->route('tenant.valve-models.edit', $model)
             ->with('status', 'BOM row created.')
@@ -30,9 +43,14 @@ class ValveBomTemplateController extends Controller
 
     public function update(UpdateValveBomTemplateRequest $request, int $valveModel, int $bom): RedirectResponse
     {
-        ValveModel::findOrFail($valveModel);
+        $model = ValveModel::findOrFail($valveModel);
         $bom = ValveBomTemplate::where('valve_model_id', $valveModel)->findOrFail($bom);
         $bom->update($request->validated());
+        $this->activities->addActivityForCurrentUser(
+            'valve_bom',
+            (int) $bom->getKey(),
+            "BOM row updated for valve model {$model->name}.",
+        );
 
         return redirect()->route('tenant.valve-models.edit', $valveModel)
             ->with('status', 'BOM row updated.')
@@ -41,8 +59,14 @@ class ValveBomTemplateController extends Controller
 
     public function destroy(int $valveModel, int $bom): RedirectResponse
     {
-        ValveModel::findOrFail($valveModel);
-        ValveBomTemplate::where('valve_model_id', $valveModel)->findOrFail($bom)->delete();
+        $model = ValveModel::findOrFail($valveModel);
+        $bom = ValveBomTemplate::where('valve_model_id', $valveModel)->findOrFail($bom);
+        $bom->delete();
+        $this->activities->addActivityForCurrentUser(
+            'valve_bom',
+            (int) $bom->getKey(),
+            "BOM row deleted from valve model {$model->name}.",
+        );
 
         return redirect()->route('tenant.valve-models.edit', $valveModel)
             ->with('status', 'BOM row deleted.')
