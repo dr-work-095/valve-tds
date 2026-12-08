@@ -41,4 +41,11 @@ class PurchaseOrder extends Model
     {
         return $this->hasMany(PurchaseOrderItem::class)->orderBy('line_number');
     }
+
+    public function salesOrderReferences(): HasMany
+    {
+        return $this->hasMany(PurchaseOrderSalesOrderReference::class)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id');
+    }
 }

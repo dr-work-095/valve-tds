@@ -47,6 +47,7 @@
                         eye: '<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/>',
                         'file-text': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
                         pencil: '<path d="m18.5 3.5 2 2L8 18l-4 1 1-4Z"/><path d="m13.5 6.5 4 4"/>',
+                        'shopping-cart': '<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M3 4h2l2.4 10.5a2 2 0 0 0 2 1.5h7.8a2 2 0 0 0 2-1.6L21 7H6"/>',
                     };
                     return `<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
                 };
@@ -94,6 +95,16 @@
                             }
                             actions.appendChild(link);
                         });
+                        const conversion = document.createElement('form');
+                        conversion.method = 'POST';
+                        conversion.action = data.convert_to_purchase_order_url;
+                        conversion.className = 'inline-flex';
+                        conversion.innerHTML = `
+                            <input type="hidden" name="_token" value="${@json(csrf_token())}">
+                            <button type="submit" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-emerald-600 hover:bg-emerald-50" title="Create purchase order" aria-label="Create purchase order">
+                                ${iconMarkup('shopping-cart')}
+                            </button>`;
+                        actions.appendChild(conversion);
                     }
                 });
                 let timeout;

@@ -8,6 +8,7 @@ use App\Http\Requests\Tenant\UpdatePurchaseOrderRequest;
 use App\Models\Customer;
 use App\Models\Material;
 use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderSalesOrderReference;
 use App\Models\ValveModel;
 use App\Support\PurchaseOrderManager;
 use App\Support\UserActivityService;
@@ -69,6 +70,12 @@ class PurchaseOrderController extends Controller
     public function show(int $purchaseOrder): View
     {
         $purchaseOrder = PurchaseOrder::with('items')->findOrFail($purchaseOrder);
+        $salesOrderReferences = PurchaseOrderSalesOrderReference::query()
+            ->where('purchase_order_id', $purchaseOrder->getKey())
+            ->with(['salesOrder' => fn ($query) => $query->withTrashed()])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
         $this->activities->addActivityForCurrentUser(
             'purchase_order',
             (int) $purchaseOrder->getKey(),
@@ -77,6 +84,7 @@ class PurchaseOrderController extends Controller
 
         return view('tenant.purchase-orders.show', [
             'purchaseOrder' => $purchaseOrder,
+            'salesOrderReferences' => $salesOrderReferences,
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
         ]);

@@ -15,13 +15,19 @@
         <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script><script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
         <script>
             $(function () {
-                const icon = name => `<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${({eye:'<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/>','file-text':'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',pencil:'<path d="m18.5 3.5 2 2L8 18l-4 1 1-4Z"/>'})[name]}</svg>`;
+                const icon = name => `<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${({eye:'<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/>','file-text':'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',pencil:'<path d="m18.5 3.5 2 2L8 18l-4 1 1-4Z"/>','file-plus':'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M12 12v6M9 15h6"/>'})[name]}</svg>`;
                 const money = new Intl.NumberFormat('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
                 const table = $('#purchaseOrdersTable').DataTable({serverSide:true,pageLength:10,lengthMenu:[10,25,50,100],dom:'t<"dt-footer"ip>',ajax:@json(route('tenant.purchase-orders.data')),order:[[2,'desc']],columns:[{data:'order_number'},{data:'supplier_name'},{data:'order_date'},{data:'grand_total',render:v=>money.format(v||0)},{data:'status'},{data:'view_url',orderable:false}],createdRow(row,data){
                     const links=[['View purchase order',data.view_url,'eye','text-blue-600 hover:bg-blue-50'],['View PDF',data.pdf_url,'file-text','text-red-600 hover:bg-red-50']];
                     if(data.is_editable) links.push(['Edit purchase order',data.edit_url,'pencil','text-amber-600 hover:bg-amber-50']);
                     const actions=row.querySelectorAll('td')[5]; actions.innerHTML='';
                     links.forEach(([label,href,name,color])=>{const a=document.createElement('a');a.className=`inline-flex h-8 w-8 items-center justify-center rounded-lg ${color}`;a.href=href;a.title=label;a.ariaLabel=label;a.innerHTML=icon(name);if(label==='View PDF'){a.target='_blank';a.rel='noopener';}actions.appendChild(a);});
+                    const conversion=document.createElement('form');
+                    conversion.method='POST';
+                    conversion.action=data.convert_to_sales_order_url;
+                    conversion.className='inline-flex';
+                    conversion.innerHTML=`<input type="hidden" name="_token" value="${@json(csrf_token())}"><button type="submit" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-emerald-600 hover:bg-emerald-50" title="Create sales order" aria-label="Create sales order">${icon('file-plus')}</button>`;
+                    actions.appendChild(conversion);
                 }});
                 let timeout; $('#purchaseOrdersSearch').on('input',function(){clearTimeout(timeout);timeout=setTimeout(()=>table.search(this.value).draw(),300);});
             });
