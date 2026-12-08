@@ -173,9 +173,8 @@ class ActivityLogTest extends TestCase
         $activity = ActivityLog::where('message', 'User logged out.')
             ->where('user_id', $user->id)
             ->first();
+        $this->assertNotNull($activity);
         tenancy()->end();
-
-        $this->assertModelExists($activity);
     }
 
     public function test_material_creation_logs_the_active_status(): void
