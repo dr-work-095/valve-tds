@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Tenant;
 
+use App\Enums\Unit;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,6 +19,7 @@ class StoreMaterialRequest extends FormRequest
             'code' => ['required', 'string', 'max:100', Rule::unique('tenant.materials', 'code')],
             'name' => ['nullable', 'string', 'max:150'],
             'category' => ['required', 'string', 'max:50'],
+            'unit' => ['nullable', Rule::enum(Unit::class)],
             'is_active' => ['required', 'boolean'],
         ];
     }

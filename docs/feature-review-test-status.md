@@ -1,6 +1,8 @@
 # Feature Review and Test Status
 
-Audit date: 2026-12-01
+Baseline audit date: 2026-12-01
+
+Trading workflow documentation updated: 2026-12-08
 
 ## Summary
 
@@ -12,16 +14,18 @@ Audit date: 2026-12-01
 | Tenant administration | PASS | Tenant, billing, plan, metrics, and provisioning tests |
 | Catalog and configuration | PASS | Material, valve model, dimension, BOM, and limit tests |
 | Datasheet flow | PASS | Setup, preview, editor, snapshot, revision, PDF, and quota tests |
+| Trading workflow | PASS | Contact, Sales Order, and Purchase Order CRUD, calculations, lifecycle, and PDF tests |
 | Media and file handling | PASS | Private tenant storage, MIME, cache, traversal, and cross-tenant tests |
 | Flow gaps | PASS WITH NOTES | One stale dashboard assertion was corrected; no application-flow defect was reproduced |
 | Dependency security | OPEN | Composer audit reports five advisories affecting three Symfony packages |
 
 ## Test Execution
 
-- Full suite: `php artisan test --compact`
-- Result: 92 tests passed, 876 assertions
+- Full-suite baseline before the trading modules: `php artisan test --compact`
+- Baseline result: 92 tests passed, 876 assertions
 - Existing suite status: PASS
 - Targeted setup and tenant-management run: 33 tests passed, 219 assertions
+- Targeted trading workflow run: 18 tests passed, 101 assertions
 - PHPUnit reported one risky marker, but there were no failures or errors
 - Formatting: `vendor/bin/pint --dirty --format agent`
 
@@ -54,6 +58,11 @@ Audit date: 2026-12-01
 | Tenant private media | `tests/Feature/TenantMediaTest.php` | PASS |
 | Admin plan management | `tests/Feature/AdminPlanManagementTest.php` | PASS |
 | Admin account management | `tests/Feature/AdminUserManagementTest.php` | PASS |
+| Contacts | `tests/Feature/TenantContactTest.php` | PASS |
+| Sales Orders | `tests/Feature/TenantSalesOrderCrudTest.php` | PASS |
+| Sales Order form | `tests/Feature/TenantSalesOrderFormTest.php` | PASS |
+| Purchase Orders | `tests/Feature/TenantPurchaseOrderCrudTest.php` | PASS |
+| Purchase Order form | `tests/Feature/TenantPurchaseOrderFormTest.php` | PASS |
 
 ## Audit Findings
 

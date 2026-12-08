@@ -40,9 +40,19 @@ for duplicates. The tenancy database prefix is `valvedesk_`, producing names suc
 tenant ID. A null subscription end date means no automatic expiry; suspended or
 expired tenants remain blocked.
 
-The initial dashboards follow the responsive sidebar, summary-card, and table
-visual language in [`docs/sample.html`](docs/sample.html). Catalog management,
-tenant provisioning workflows, and datasheet features are planned for later phases.
+The tenant application includes:
+
+- Company settings and tenant-isolated Materials, Valve Models, Dimensions, BOMs,
+  and generated datasheets.
+- A shared **Contacts** registry for both customers and suppliers.
+- **Sales Orders** with active-catalog line selection, draft/approval controls,
+  historical snapshots, server-calculated totals, and inline PDF output.
+- **Purchase Orders** for purchasing and outsourcing, with supplier and
+  Material/Valve master selection, draft/approval controls, snapshots, and inline
+  PDF output.
+
+See the [phase-plan index](docs/plan/README.md) and the
+[trading workflow documentation](docs/plan/08-trading-contacts-and-orders.md).
 
 ## About Laravel
 

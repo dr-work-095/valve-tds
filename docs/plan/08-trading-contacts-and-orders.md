@@ -1,0 +1,184 @@
+# Phase 8 - Trading Contacts, Sales Orders, and Purchase Orders
+
+## Status
+
+Implemented on the tenant application. This phase adds the master Contact registry
+and the first order-management workflows for trading, manufacturing, outsourcing,
+job work, and service lines.
+
+## Scope
+
+### 1. Contacts
+
+The UI calls this module **Contacts** because the same business partner can be
+used as a customer on a Sales Order or a supplier on a Purchase Order. The
+underlying table and model remain `customers` and `Customer`.
+
+Contacts are tenant-scoped and contain:
+
+- Required business name and an optional unique code
+- Contact person, email, primary and alternate phone
+- GSTIN and website
+- Billing and shipping addresses
+- Notes and active/inactive state
+- Created/updated timestamps and soft deletion
+
+Contacts intentionally do not contain:
+
+- Party type
+- Currency
+- Payment terms
+- Credit terms
+
+Only the name is required. Active Contact names and non-empty codes must be unique.
+Validation ignores soft-deleted records, allowing a historical contact to be
+archived and its identity reused when required. The DataTables listing supports
+server-side search, sorting, and pagination. The normal UI provides list, create,
+view, and edit actions; soft deletion remains available at the backend resource
+endpoint.
+
+### 2. Sales Orders
+
+Sales Orders represent customer commitments and support:
+
+- Active Contact selection as the customer
+- Customer PO number and project reference
+- Order date and requested delivery date
+- Notes
+- Dynamic line items with quantity, unit, unit price, discount, tax, delivery date,
+  and fulfilment type
+- A combined Valve Model + Valve Dimension selector sourced from active tenant
+  master data
+- Custom service or trading descriptions when no valve configuration is selected
+
+Order numbers use the format `SO-YYYY-0001`. Number allocation is transaction-safe
+and uses a yearly sequence locked inside the tenant database transaction.
+
+An order may be:
+
+- **Draft** - editable and soft deletable
+- **Approved** - read-only; update and delete requests return `403`
+
+Line totals and the order totals are recalculated on the server:
+
+- `subtotal = sum(quantity * unit_price)`
+- `discount_total = sum(discount_amount)`
+- `tax_total = sum(tax_amount)`
+- `grand_total = subtotal - discount_total + tax_total`
+
+The customer name, code, addresses, contact details, and selected valve model and
+dimension are snapshotted on save. Later master-data edits do not change historical
+order details.
+
+### 3. Purchase Orders
+
+Purchase Orders represent supplier and outsourcing commitments and support:
+
+- Active Contact selection as the supplier
+- Order date and expected delivery date
+- Notes
+- Dynamic line items with quantity, unit, unit price, discount, tax, delivery
+  date, and supply type
+- Item selection from active Valve Model + Dimension combinations and active
+  Materials
+- Custom descriptions when no master item is selected
+
+Purchase Orders deliberately do not include a linked Sales Order, Sales Order
+item, supplier quotation, or delivery location.
+
+Order numbers use the format `PO-YYYY-0001`. Purchase and Sales Order sequences
+are independent, and allocation uses the same transaction and row-lock strategy.
+
+Purchase Orders use the same Draft and Approved lifecycle. Supplier details and
+selected Valve/Dimension or Material details are snapshotted at save time.
+Approved orders are immutable through the edit and delete endpoints.
+
+## User interface
+
+All three modules follow the existing tenant catalog UI:
+
+- Responsive DataTables listings with search, sorting, and pagination
+- Compact Blade forms
+- Dynamic add/remove line-item rows
+- Live line and summary totals in the browser
+- Server-side validation and server-calculated authoritative totals
+- Draft and approval actions with distinct visual treatment
+- Lucide view, PDF, and edit controls where applicable
+
+Every operational query is tenant-scoped through the initialized `tenant`
+database connection. Order references are validated against the active tenant's
+Contacts, valve catalog, dimensions, and Materials.
+
+## PDF output
+
+Sales Order and Purchase Order PDFs are generated on demand with DOMPDF and
+streamed inline to the browser. The application does not persist generated order
+PDFs.
+
+The A4 documents use a clean black-and-white commercial layout with:
+
+- Tenant/company letterhead
+- Customer or supplier details and addresses
+- Order number and dates
+- `Items` table
+- Subtotal, discount, tax, and grand total
+- Notes and signature areas
+
+Sales Order PDFs intentionally omit status, commercial terms, and fulfilment
+sections. Responses are private and non-cacheable.
+
+## Tenant database objects
+
+This phase adds these tenant tables:
+
+- `customers`
+- `sales_order_sequences`
+- `sales_orders`
+- `sales_order_items`
+- `purchase_order_sequences`
+- `purchase_orders`
+- `purchase_order_items`
+
+Sales and Purchase Orders retain foreign-key references to their Contact and
+master-item records while also storing display snapshots for historical accuracy.
+
+## Routes
+
+The feature is exposed under authenticated tenant initialization:
+
+| Module | Resource routes | Additional routes |
+|---|---|---|
+| Contacts | `/contacts` | `/contacts/data` |
+| Sales Orders | `/sales-orders` | `/sales-orders/data`, `/sales-orders/{id}/pdf` |
+| Purchase Orders | `/purchase-orders` | `/purchase-orders/data`, `/purchase-orders/{id}/pdf` |
+
+## Verification
+
+Focused coverage exists for:
+
+- Contact create, update, uniqueness, inactive fields, search, and tenant isolation
+- Sales Order create/update/delete, validation, snapshots, numbering, totals,
+  approval locking, listing/detail, and inline PDF
+- Purchase Order create/update/delete, master-item snapshots, totals, listing,
+  and inline PDF
+
+Run the focused feature set with:
+
+```sh
+php artisan test --compact tests/Feature/TenantContactTest.php tests/Feature/TenantSalesOrderCrudTest.php tests/Feature/TenantSalesOrderFormTest.php tests/Feature/TenantPurchaseOrderCrudTest.php tests/Feature/TenantPurchaseOrderFormTest.php
+```
+
+## Current boundaries
+
+- Contacts can represent either customers or suppliers; there is no party-type
+  classification.
+- There is no Sales Order-to-Purchase Order quantity allocation or automatic
+  outsourcing link.
+- There is no receiving, acknowledgement, invoice, payment, or stock ledger
+  workflow in this phase.
+- Approval is a status transition from a draft; no multi-level approval history is
+  recorded yet.
+- On MySQL, the active-record uniqueness contract is enforced by Form Request
+  validation because nullable `deleted_at` values in a composite unique index do
+  not provide strict active-only uniqueness by themselves.
+

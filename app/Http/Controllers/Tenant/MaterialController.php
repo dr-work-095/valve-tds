@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Enums\Unit;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\StoreMaterialRequest;
 use App\Http\Requests\Tenant\UpdateMaterialRequest;
@@ -27,6 +28,7 @@ class MaterialController extends Controller
         return view('tenant.materials.create', [
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
+            'units' => Unit::cases(),
         ]);
     }
 
@@ -45,6 +47,7 @@ class MaterialController extends Controller
             'material' => $material,
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
+            'units' => Unit::cases(),
         ]);
     }
 

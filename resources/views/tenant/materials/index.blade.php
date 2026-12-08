@@ -28,6 +28,7 @@
                         <th class="px-6">Code</th>
                         <th class="px-6">Name</th>
                         <th class="px-6">Category</th>
+                        <th class="px-6">Unit</th>
                         <th class="px-6">Status</th>
                         <th class="px-6">Actions</th>
                     </tr>
@@ -56,6 +57,9 @@
                             data: 'name'
                         }, {
                             data: 'category'
+                        }, {
+                            data: 'unit',
+                            render: data => data ?? '-'
                         },
                         {
                             data: 'is_active',
@@ -67,7 +71,7 @@
                         }
                     ],
                     createdRow: function(row, data) {
-                        const status = row.querySelectorAll('td')[3];
+                        const status = row.querySelectorAll('td')[4];
                         status.innerHTML = '';
                         const badge = document.createElement('span');
                         badge.className = data.is_active ?
@@ -76,7 +80,7 @@
                         badge.textContent = data.is_active ? 'Active' : 'Inactive';
                         status.appendChild(badge);
 
-                        const action = row.querySelectorAll('td')[4];
+                        const action = row.querySelectorAll('td')[5];
                         action.innerHTML = '';
                         const link = document.createElement('a');
                         link.className =

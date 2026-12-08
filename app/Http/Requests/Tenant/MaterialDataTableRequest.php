@@ -22,7 +22,7 @@ class MaterialDataTableRequest extends FormRequest
             'search.value' => ['nullable', 'string', 'max:100'],
             'category' => ['nullable', 'string', 'max:50'],
             'order' => ['sometimes', 'array'],
-            'order.0.column' => ['nullable', 'integer', Rule::in([0, 1, 2, 3])],
+            'order.0.column' => ['nullable', 'integer', Rule::in([0, 1, 2, 3, 4])],
             'order.0.dir' => ['nullable', Rule::in(['asc', 'desc'])],
         ];
     }

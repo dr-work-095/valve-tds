@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Unit;
 use App\Models\Material;
 use App\Models\Tenant;
 use App\Models\User;
@@ -97,24 +98,46 @@ class TenantCatalogTest extends TestCase
             'code' => 'CUSTOM-316',
             'name' => 'Custom Stainless',
             'category' => 'Trim/Stem',
+            'unit' => Unit::Kg->value,
             'is_active' => 1,
         ])->assertRedirect(route('tenant.materials.index'));
 
         tenancy()->initialize($tenant);
         $material = Material::where('code', 'CUSTOM-316')->firstOrFail();
         $this->assertModelExists($material);
+        $this->assertSame(Unit::Kg, $material->unit);
         tenancy()->end();
 
         $this->actingAs($admin, 'web')->put(route('tenant.materials.update', $material), [
             'code' => 'CUSTOM-316',
             'name' => 'Custom Stainless Revised',
             'category' => 'Seat/Seal',
+            'unit' => '',
             'is_active' => 0,
         ])->assertRedirect(route('tenant.materials.index'));
 
         tenancy()->initialize($tenant);
         $this->assertSame('Custom Stainless Revised', $material->fresh()->name);
+        $this->assertNull($material->fresh()->unit);
         $this->assertFalse($material->fresh()->is_active);
+        tenancy()->end();
+    }
+
+    public function test_material_unit_must_be_a_valid_optional_enum_value(): void
+    {
+        [$tenant, $admin] = $this->createTenantUser('admin');
+        $this->prepareTenantDatabase($tenant);
+
+        $this->actingAs($admin, 'web')->post(route('tenant.materials.store'), [
+            'code' => 'CUSTOM-INVALID-UNIT',
+            'name' => 'Custom Material',
+            'category' => 'Trim/Stem',
+            'unit' => 'Invalid',
+            'is_active' => 1,
+        ])->assertSessionHasErrors('unit');
+
+        tenancy()->initialize($tenant);
+        $this->assertSame(0, Material::where('code', 'CUSTOM-INVALID-UNIT')->count());
         tenancy()->end();
     }
 

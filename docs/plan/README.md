@@ -15,6 +15,7 @@ into sequenced implementation work and verifiable exit criteria.
 | 5 | [Sales configurator, snapshots, and revisions](05-sales-configurator-and-revisions.md) | Sales users can create immutable, revision-controlled datasheet records. |
 | 6 | [PDF generation and priority queues](06-pdf-generation-and-queues.md) | Datasheets render asynchronously and can be securely downloaded or retried. |
 | 7 | [Production VPS deployment and operations](07-production-deployment.md) | The application is deployed with workers, scheduler, and backups. |
+| 8 | [Trading Contacts, Sales Orders, and Purchase Orders](08-trading-contacts-and-orders.md) | Tenant users manage Contacts and draft/approved trading and outsourcing orders with inline PDFs. |
 
 ## Related plans and follow-up work
 
@@ -25,6 +26,9 @@ into sequenced implementation work and verifiable exit criteria.
   documents the implemented Admin/Sales account management, Sales tenant
   operations, auditable plan history, and separate tenant Basic information,
   Billing, and Metrics pages.
+- [Trading Contacts, Sales Orders, and Purchase Orders](08-trading-contacts-and-orders.md) —
+  documents the implemented tenant Contact registry, transactional order
+  numbering, line-item snapshots, draft/approval controls, and runtime PDFs.
 
 ## Cross-phase requirements
 

@@ -21,11 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant.admin' => EnsureTenantAdmin::class,
         ]);
         $middleware->redirectGuestsTo(function (Request $request): string {
-            $telescopePath = trim((string) config('telescope.path', 'telescope'), '/');
-            $isTelescopeRequest = $telescopePath !== ''
-                && $request->is($telescopePath, "{$telescopePath}/*");
-
-            return $request->is('admin/*') || $isTelescopeRequest
+            return $request->is('admin/*')
                 ? route('admin.login')
                 : route('login');
         });

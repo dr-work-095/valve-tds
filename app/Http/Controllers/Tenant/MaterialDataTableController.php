@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 
 class MaterialDataTableController extends Controller
 {
-    private const COLUMNS = [0 => 'code', 1 => 'name', 2 => 'category', 3 => 'is_active'];
+    private const COLUMNS = [0 => 'code', 1 => 'name', 2 => 'category', 3 => 'unit', 4 => 'is_active'];
 
     public function __invoke(MaterialDataTableRequest $request): JsonResponse
     {
@@ -22,7 +22,8 @@ class MaterialDataTableController extends Controller
             $query->where(function ($query) use ($search): void {
                 $query->where('code', 'like', '%'.$search.'%')
                     ->orWhere('name', 'like', '%'.$search.'%')
-                    ->orWhere('category', 'like', '%'.$search.'%');
+                    ->orWhere('category', 'like', '%'.$search.'%')
+                    ->orWhere('unit', 'like', '%'.$search.'%');
             });
         }
         if (isset($validated['category'])) {
@@ -47,6 +48,7 @@ class MaterialDataTableController extends Controller
                 'code' => $material->code,
                 'name' => $material->name,
                 'category' => $material->category,
+                'unit' => $material->unit?->value,
                 'is_active' => $material->is_active,
                 'edit_url' => route('tenant.materials.edit', $material),
             ]),
