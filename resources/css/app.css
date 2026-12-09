@@ -117,13 +117,13 @@
     }
 }
 
-/* DataTables styling for the Materials listing */
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) table.dataTable {
+/* Shared DataTables styling (apply `.app-datatable` to the table container) */
+.app-datatable table.dataTable {
     border-collapse: collapse !important;
     width: 100% !important;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) table.dataTable thead th {
+.app-datatable table.dataTable thead th {
     border-bottom: 1px solid rgb(241 245 249) !important;
     background: rgb(248 250 252 / 70%) !important;
     padding: 0.875rem 1rem !important;
@@ -135,7 +135,7 @@
     white-space: nowrap;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) table.dataTable tbody td {
+.app-datatable table.dataTable tbody td {
     border-bottom: 1px solid rgb(241 245 249) !important;
     padding: 0.875rem 1rem !important;
     color: rgb(51 65 85) !important;
@@ -144,18 +144,18 @@
     vertical-align: middle;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) table.dataTable tbody tr:hover {
+.app-datatable table.dataTable tbody tr:hover {
     background: rgb(248 250 252) !important;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dataTables_info,
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dataTables_paginate {
+.app-datatable .dataTables_info,
+.app-datatable .dataTables_paginate {
     padding: 0.75rem 1rem;
     color: rgb(100 116 139) !important;
     font-size: 0.75rem;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dataTables_processing {
+.app-datatable .dataTables_processing {
     border: 1px solid rgb(226 232 240);
     border-radius: 0.75rem;
     background: white;
@@ -163,7 +163,7 @@
     color: rgb(51 65 85);
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-footer {
+.app-datatable .dt-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -174,26 +174,26 @@
     padding: 0.75rem 1rem;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-footer .dt-info {
+.app-datatable .dt-footer .dt-info {
     margin: 0;
     color: rgb(100 116 139);
     font-size: 0.75rem;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-footer .dt-paging {
+.app-datatable .dt-footer .dt-paging {
     display: flex;
     align-items: center;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-paging nav,
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dataTables_paginate {
+.app-datatable .dt-paging nav,
+.app-datatable .dataTables_paginate {
     display: flex;
     align-items: center;
     gap: 0.25rem;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-paging-button,
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .paginate_button {
+.app-datatable .dt-paging-button,
+.app-datatable .paginate_button {
     display: inline-flex !important;
     width: 2rem;
     height: 2rem;
@@ -215,24 +215,24 @@
     transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-paging-button:not(.disabled):hover,
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .paginate_button:not(.disabled):hover {
+.app-datatable .dt-paging-button:not(.disabled):hover,
+.app-datatable .paginate_button:not(.disabled):hover {
     border-color: rgb(203 213 225) !important;
     background: rgb(248 250 252) !important;
     color: rgb(15 23 42) !important;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-paging-button.current,
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-paging-button.current:hover,
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .paginate_button.current,
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .paginate_button.current:hover {
+.app-datatable .dt-paging-button.current,
+.app-datatable .dt-paging-button.current:hover,
+.app-datatable .paginate_button.current,
+.app-datatable .paginate_button.current:hover {
     border-color: rgb(37 99 235) !important;
     background: rgb(37 99 235) !important;
     color: white !important;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-paging-button.disabled,
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .paginate_button.disabled {
+.app-datatable .dt-paging-button.disabled,
+.app-datatable .paginate_button.disabled {
     border-color: rgb(241 245 249) !important;
     background: rgb(248 250 252) !important;
     color: rgb(148 163 184) !important;
@@ -240,211 +240,74 @@
     opacity: 1;
 }
 
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-paging-button.ellipsis,
-:is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .paginate_button.ellipsis {
+.app-datatable .dt-paging-button.ellipsis,
+.app-datatable .paginate_button.ellipsis {
     border: 0 !important;
     background: transparent !important;
     cursor: default;
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) table.dataTable thead th {
+.app-datatable div.dt-container .dt-paging .dt-paging-button.current,
+.app-datatable div.dt-container .dt-paging .dt-paging-button.current:hover {
+    border-color: rgb(37 99 235) !important;
+    background: rgb(37 99 235) !important;
+    color: white !important;
+}
+
+html.dark .app-datatable table.dataTable thead th {
     border-bottom-color: rgb(51 65 85) !important;
     background: rgb(15 23 42 / 40%) !important;
     color: rgb(100 116 139);
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) table.dataTable tbody td {
+html.dark .app-datatable table.dataTable tbody td {
     border-bottom-color: rgb(51 65 85 / 50%) !important;
     color: rgb(203 213 225);
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) table.dataTable tbody tr:hover {
+html.dark .app-datatable table.dataTable tbody tr:hover {
     background: rgb(51 65 85 / 20%) !important;
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dataTables_processing,
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-footer {
+html.dark .app-datatable .dataTables_processing,
+html.dark .app-datatable .dt-footer {
     border-color: rgb(51 65 85);
     background: rgb(30 41 59);
     color: rgb(203 213 225);
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-paging-button,
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .paginate_button {
+html.dark .app-datatable .dt-paging-button,
+html.dark .app-datatable .paginate_button {
     border-color: rgb(51 65 85) !important;
     background: rgb(30 41 59) !important;
     color: rgb(203 213 225) !important;
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-paging-button:not(.disabled):hover,
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .paginate_button:not(.disabled):hover {
+html.dark .app-datatable .dt-paging-button:not(.disabled):hover,
+html.dark .app-datatable .paginate_button:not(.disabled):hover {
     border-color: rgb(71 85 105) !important;
     background: rgb(51 65 85) !important;
     color: rgb(248 250 252) !important;
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-paging-button.disabled,
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .paginate_button.disabled {
+html.dark .app-datatable .dt-paging-button.disabled,
+html.dark .app-datatable .paginate_button.disabled {
     border-color: rgb(51 65 85) !important;
     background: rgb(30 41 59) !important;
     color: rgb(100 116 139) !important;
 }
 
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-paging-button.current,
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-paging-button.current:hover,
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .paginate_button.current,
-html.dark :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .paginate_button.current:hover {
+html.dark .app-datatable .dt-paging-button.current,
+html.dark .app-datatable .dt-paging-button.current:hover,
+html.dark .app-datatable .paginate_button.current,
+html.dark .app-datatable .paginate_button.current:hover {
     border-color: rgb(37 99 235) !important;
     background: rgb(37 99 235) !important;
     color: white !important;
 }
 
 @media (max-width: 639px) {
-    :is(#materialsTable_wrapper, #contactsTable_wrapper, #salesOrdersTable_wrapper, #purchaseOrdersTable_wrapper) .dt-footer {
-        flex-direction: column;
-        align-items: center;
-    }
-}
-
-/* Shared listing-table styling for Datasheets, Valve Models, and Tenants */
-#datasheetsTable_wrapper table.dataTable,
-#valveModelsTable_wrapper table.dataTable,
-#tenantsTable_wrapper table.dataTable {
-    border-collapse: collapse !important;
-    width: 100% !important;
-}
-
-#datasheetsTable_wrapper table.dataTable thead th,
-#valveModelsTable_wrapper table.dataTable thead th,
-#tenantsTable_wrapper table.dataTable thead th {
-    border-bottom: 1px solid rgb(241 245 249) !important;
-    background: rgb(248 250 252 / 70%) !important;
-    padding: 0.875rem 1rem !important;
-    color: rgb(100 116 139) !important;
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-#datasheetsTable_wrapper table.dataTable tbody td,
-#valveModelsTable_wrapper table.dataTable tbody td,
-#tenantsTable_wrapper table.dataTable tbody td {
-    border-bottom: 1px solid rgb(241 245 249) !important;
-    padding: 0.875rem 1rem !important;
-    color: rgb(51 65 85) !important;
-    font-size: 0.875rem;
-    font-weight: 500;
-    vertical-align: middle;
-}
-
-#datasheetsTable_wrapper table.dataTable tbody tr:hover,
-#valveModelsTable_wrapper table.dataTable tbody tr:hover,
-#tenantsTable_wrapper table.dataTable tbody tr:hover {
-    background: rgb(248 250 252) !important;
-}
-
-#datasheetsTable_wrapper .dt-footer,
-#valveModelsTable_wrapper .dt-footer,
-#tenantsTable_wrapper .dt-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    border-top: 1px solid rgb(241 245 249);
-    border-radius: 0 0 1rem 1rem;
-    background: white;
-    padding: 0.75rem 1rem;
-}
-
-#datasheetsTable_wrapper .dt-info,
-#valveModelsTable_wrapper .dt-info,
-#tenantsTable_wrapper .dt-info {
-    color: rgb(100 116 139);
-    font-size: 0.75rem;
-}
-
-#datasheetsTable_wrapper .dt-paging nav,
-#valveModelsTable_wrapper .dt-paging nav,
-#tenantsTable_wrapper .dt-paging nav {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-}
-
-#datasheetsTable_wrapper .dt-paging-button,
-#datasheetsTable_wrapper .paginate_button,
-#valveModelsTable_wrapper .dt-paging-button,
-#tenantsTable_wrapper .dt-paging-button,
-#valveModelsTable_wrapper .paginate_button,
-#tenantsTable_wrapper .paginate_button {
-    display: inline-flex !important;
-    width: 2rem;
-    height: 2rem;
-    min-width: 2rem !important;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid rgb(226 232 240) !important;
-    border-radius: 0.5rem !important;
-    background: white !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    color: rgb(71 85 105) !important;
-    font-size: 0.75rem !important;
-    font-weight: 600;
-    text-decoration: none !important;
-}
-
-#datasheetsTable_wrapper .dt-paging-button.current,
-#datasheetsTable_wrapper .paginate_button.current,
-#valveModelsTable_wrapper .dt-paging-button.current,
-#tenantsTable_wrapper .dt-paging-button.current,
-#valveModelsTable_wrapper .paginate_button.current,
-#tenantsTable_wrapper .paginate_button.current {
-    border-color: rgb(37 99 235) !important;
-    background: rgb(37 99 235) !important;
-    color: white !important;
-}
-
-#datasheetsTable_wrapper .dt-paging-button.disabled,
-#datasheetsTable_wrapper .paginate_button.disabled,
-#valveModelsTable_wrapper .dt-paging-button.disabled,
-#tenantsTable_wrapper .dt-paging-button.disabled,
-#valveModelsTable_wrapper .paginate_button.disabled,
-#tenantsTable_wrapper .paginate_button.disabled {
-    border-color: rgb(241 245 249) !important;
-    background: rgb(248 250 252) !important;
-    color: rgb(148 163 184) !important;
-}
-
-html.dark #datasheetsTable_wrapper table.dataTable thead th,
-html.dark #valveModelsTable_wrapper table.dataTable thead th,
-html.dark #tenantsTable_wrapper table.dataTable thead th {
-    border-bottom-color: rgb(51 65 85) !important;
-    background: rgb(15 23 42 / 40%) !important;
-    color: rgb(100 116 139);
-}
-
-html.dark #datasheetsTable_wrapper table.dataTable tbody td,
-html.dark #valveModelsTable_wrapper table.dataTable tbody td,
-html.dark #tenantsTable_wrapper table.dataTable tbody td {
-    border-bottom-color: rgb(51 65 85 / 50%) !important;
-    color: rgb(203 213 225);
-}
-
-html.dark #datasheetsTable_wrapper .dt-footer,
-html.dark #valveModelsTable_wrapper .dt-footer,
-html.dark #tenantsTable_wrapper .dt-footer {
-    border-color: rgb(51 65 85);
-    background: rgb(30 41 59);
-    color: rgb(203 213 225);
-}
-
-@media (max-width: 639px) {
-    #datasheetsTable_wrapper .dt-footer,
-    #valveModelsTable_wrapper .dt-footer,
-    #tenantsTable_wrapper .dt-footer {
+    .app-datatable .dt-footer {
         flex-direction: column;
         align-items: center;
     }

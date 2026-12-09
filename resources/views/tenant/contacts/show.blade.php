@@ -157,174 +157,50 @@
 
         {{-- Tab 2: Sales Orders --}}
         <div id="customer-sales-orders-panel" role="tabpanel" aria-labelledby="customer-sales-orders-tab" data-customer-orders-panel="sales" tabindex="0" class="py-6" hidden>
-            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
+            <section class="app-datatable overflow-hidden dark:bg-slate-800">
                 <div class="overflow-x-auto">
                     <table id="customerSalesOrdersTable" class="w-full text-left text-sm">
                         <thead>
                             <tr>
-                                <th>SO number</th>
-                                <th>Customer</th>
-                                <th>PO / reference</th>
-                                <th>Order date</th>
-                                <th class="text-right">Total</th>
-                                <th>Status</th>
-                                <th class="text-right">Action</th>
+                                <th class="px-6">SO number</th>
+                                <th class="px-6">Customer</th>
+                                <th class="px-6">PO / reference</th>
+                                <th class="px-6">Order date</th>
+                                <th class="px-6">Total</th>
+                                <th class="px-6">Status</th>
+                                <th class="px-6">Action</th>
                             </tr>
                         </thead>
                         <tbody></tbody>
                     </table>
                 </div>
-            </div>
+            </section>
         </div>
 
         {{-- Tab 3: Purchase Orders --}}
         <div id="customer-purchase-orders-panel" role="tabpanel" aria-labelledby="customer-purchase-orders-tab" data-customer-orders-panel="purchase" tabindex="0" class="py-6" hidden>
-            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800">
+            <section class="app-datatable overflow-hidden dark:bg-slate-800">
                 <div class="overflow-x-auto">
                     <table id="customerPurchaseOrdersTable" class="w-full text-left text-sm">
                         <thead>
                             <tr>
-                                <th>PO number</th>
-                                <th>Supplier</th>
-                                <th>Order date</th>
-                                <th class="text-right">Total</th>
-                                <th>Status</th>
-                                <th class="text-right">Action</th>
+                                <th class="px-6">PO number</th>
+                                <th class="px-6">Supplier</th>
+                                <th class="px-6">Order date</th>
+                                <th class="px-6">Total</th>
+                                <th class="px-6">Status</th>
+                                <th class="px-6">Action</th>
                             </tr>
                         </thead>
                         <tbody></tbody>
                     </table>
                 </div>
-            </div>
+            </section>
         </div>
     </div>
 
     @push('styles')
         <link rel="stylesheet" href="https://cdn.datatables.net/2.1.8/css/dataTables.dataTables.min.css">
-        <style>
-            #customerSalesOrdersTable_wrapper table.dataTable,
-            #customerPurchaseOrdersTable_wrapper table.dataTable {
-                border-collapse: collapse;
-                width: 100% !important;
-                margin: 0 !important;
-            }
-
-            #customerSalesOrdersTable_wrapper table.dataTable thead th,
-            #customerPurchaseOrdersTable_wrapper table.dataTable thead th {
-                background-color: #f8fafc;
-                border-bottom: 1px solid #e2e8f0;
-                color: #64748b;
-                font-size: 0.75rem;
-                font-weight: 600;
-                letter-spacing: 0.04em;
-                padding: 0.75rem 1.25rem;
-                text-transform: uppercase;
-                white-space: nowrap;
-            }
-
-            #customerSalesOrdersTable_wrapper table.dataTable tbody td,
-            #customerPurchaseOrdersTable_wrapper table.dataTable tbody td {
-                border-bottom: 1px solid #f1f5f9;
-                color: #334155;
-                padding: 0.875rem 1.25rem;
-                vertical-align: middle;
-            }
-
-            #customerSalesOrdersTable_wrapper table.dataTable tbody tr:last-child td,
-            #customerPurchaseOrdersTable_wrapper table.dataTable tbody tr:last-child td {
-                border-bottom: none;
-            }
-
-            #customerSalesOrdersTable_wrapper table.dataTable tbody tr:hover td,
-            #customerPurchaseOrdersTable_wrapper table.dataTable tbody tr:hover td {
-                background-color: #f8fafc;
-            }
-
-            #customerSalesOrdersTable_wrapper .dt-footer,
-            #customerPurchaseOrdersTable_wrapper .dt-footer {
-                align-items: center;
-                background-color: #fcfcfd;
-                border-top: 1px solid #f1f5f9;
-                display: flex;
-                flex-wrap: wrap;
-                gap: 0.75rem;
-                justify-content: space-between;
-                padding: 0.875rem 1.25rem;
-            }
-
-            #customerSalesOrdersTable_wrapper .dt-info,
-            #customerPurchaseOrdersTable_wrapper .dt-info {
-                color: #64748b;
-                font-size: 0.8125rem;
-                padding: 0;
-            }
-
-            #customerSalesOrdersTable_wrapper .dt-paging .dt-paging-button,
-            #customerPurchaseOrdersTable_wrapper .dt-paging .dt-paging-button {
-                border: 1px solid transparent !important;
-                border-radius: 0.5rem !important;
-                color: #475569 !important;
-                font-size: 0.8125rem;
-                font-weight: 500;
-                margin-left: 0.125rem;
-                padding: 0.3rem 0.65rem !important;
-            }
-
-            #customerSalesOrdersTable_wrapper .dt-paging .dt-paging-button:hover:not(.disabled):not(.current),
-            #customerPurchaseOrdersTable_wrapper .dt-paging .dt-paging-button:hover:not(.disabled):not(.current) {
-                background: #f1f5f9 !important;
-                color: #0f172a !important;
-            }
-
-            #customerSalesOrdersTable_wrapper .dt-paging .dt-paging-button.current,
-            #customerPurchaseOrdersTable_wrapper .dt-paging .dt-paging-button.current {
-                background: #eff6ff !important;
-                border-color: #bfdbfe !important;
-                color: #1d4ed8 !important;
-                font-weight: 600;
-            }
-
-            .dark #customerSalesOrdersTable_wrapper table.dataTable thead th,
-            .dark #customerPurchaseOrdersTable_wrapper table.dataTable thead th {
-                background-color: rgba(15, 23, 42, 0.45);
-                border-bottom-color: #334155;
-                color: #94a3b8;
-            }
-
-            .dark #customerSalesOrdersTable_wrapper table.dataTable tbody td,
-            .dark #customerPurchaseOrdersTable_wrapper table.dataTable tbody td {
-                border-bottom-color: rgba(51, 65, 85, 0.6);
-                color: #e2e8f0;
-            }
-
-            .dark #customerSalesOrdersTable_wrapper table.dataTable tbody tr:hover td,
-            .dark #customerPurchaseOrdersTable_wrapper table.dataTable tbody tr:hover td {
-                background-color: rgba(51, 65, 85, 0.35);
-            }
-
-            .dark #customerSalesOrdersTable_wrapper .dt-footer,
-            .dark #customerPurchaseOrdersTable_wrapper .dt-footer {
-                background-color: rgba(15, 23, 42, 0.25);
-                border-top-color: #334155;
-            }
-
-            .dark #customerSalesOrdersTable_wrapper .dt-info,
-            .dark #customerPurchaseOrdersTable_wrapper .dt-info {
-                color: #94a3b8;
-            }
-
-            .dark #customerSalesOrdersTable_wrapper .dt-paging .dt-paging-button,
-            .dark #customerPurchaseOrdersTable_wrapper .dt-paging .dt-paging-button {
-                color: #cbd5e1 !important;
-            }
-
-            .dark #customerSalesOrdersTable_wrapper .dt-paging .dt-paging-button.current,
-            .dark #customerPurchaseOrdersTable_wrapper .dt-paging .dt-paging-button.current {
-                background: rgba(30, 58, 138, 0.45) !important;
-                border-color: rgba(59, 130, 246, 0.4) !important;
-                color: #93c5fd !important;
-            }
-        </style>
     @endpush
 
     @push('scripts')
@@ -349,22 +225,10 @@
                 let salesOrdersTable;
                 let purchaseOrdersTable;
 
-                const statusStyles = {
-                    approved: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-500/30',
-                    completed: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-500/30',
-                    confirmed: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-500/30',
-                    draft: 'bg-slate-100 text-slate-600 ring-slate-500/20 dark:bg-slate-700 dark:text-slate-200 dark:ring-slate-500/30',
-                    pending: 'bg-amber-50 text-amber-700 ring-amber-600/20 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-500/30',
-                    cancelled: 'bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-500/30',
-                    rejected: 'bg-rose-50 text-rose-700 ring-rose-600/20 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-500/30',
-                };
-
                 const setStatusBadge = (row, index, status) => {
                     const cell = row.cells[index];
                     const badge = document.createElement('span');
-                    const normalized = String(status ?? '').trim().toLowerCase();
-                    const tone = statusStyles[normalized] || statusStyles.draft;
-                    badge.className = `inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${tone}`;
+                    badge.className = 'inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-200';
                     badge.textContent = status;
                     cell.replaceChildren(badge);
                 };
@@ -390,13 +254,13 @@
                         ajax: @json(route('tenant.contacts.sales-orders.data', $customer)),
                         order: [[3, 'desc']],
                         columns: [
-                            { data: 'order_number', render: renderText, className: 'font-medium text-slate-900 dark:text-white whitespace-nowrap' },
+                            { data: 'order_number', render: renderText },
                             { data: 'customer_name', render: renderText },
                             { data: 'customer_po_number', render: renderText },
-                            { data: 'order_date', render: renderText, className: 'whitespace-nowrap text-slate-500 dark:text-slate-400' },
-                            { data: 'grand_total', render: (value) => money.format(value || 0), className: 'text-right font-medium tabular-nums whitespace-nowrap' },
+                            { data: 'order_date', render: renderText },
+                            { data: 'grand_total', render: (value) => money.format(value || 0) },
                             { data: 'status', render: renderText },
-                            { data: 'view_url', orderable: false, searchable: false, className: 'text-right whitespace-nowrap' },
+                            { data: 'view_url', orderable: false, searchable: false },
                         ],
                         createdRow: function (row, data) {
                             setStatusBadge(row, 5, data.status);
@@ -422,12 +286,12 @@
                         ajax: @json(route('tenant.contacts.purchase-orders.data', $customer)),
                         order: [[2, 'desc']],
                         columns: [
-                            { data: 'order_number', render: renderText, className: 'font-medium text-slate-900 dark:text-white whitespace-nowrap' },
+                            { data: 'order_number', render: renderText },
                             { data: 'supplier_name', render: renderText },
-                            { data: 'order_date', render: renderText, className: 'whitespace-nowrap text-slate-500 dark:text-slate-400' },
-                            { data: 'grand_total', render: (value) => money.format(value || 0), className: 'text-right font-medium tabular-nums whitespace-nowrap' },
+                            { data: 'order_date', render: renderText },
+                            { data: 'grand_total', render: (value) => money.format(value || 0) },
                             { data: 'status', render: renderText },
-                            { data: 'view_url', orderable: false, searchable: false, className: 'text-right whitespace-nowrap' },
+                            { data: 'view_url', orderable: false, searchable: false },
                         ],
                         createdRow: function (row, data) {
                             setStatusBadge(row, 4, data.status);

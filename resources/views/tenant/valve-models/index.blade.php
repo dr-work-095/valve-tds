@@ -1,6 +1,6 @@
 <x-layouts.dashboard :page-title="'Valve models'" :admin-mode="false" :tenant="$tenant" :user="$user">
     @if (session('status')) <div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('status') }}</div> @endif
-    <section class="overflow-hidden dark:bg-slate-800">
+    <section class="app-datatable overflow-hidden dark:bg-slate-800">
         <div class="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-slate-700/60">
             <div>
                 <h2 class="text-base font-medium text-slate-900 dark:text-white">Valve models</h2>
