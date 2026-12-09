@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Customer;
+use App\Models\PurchaseOrder;
+use App\Models\SalesOrder;
 use App\Models\Tenant;
 use App\Models\User;
 use Database\Seeders\TenantDatabaseSeeder;
@@ -149,6 +151,87 @@ class TenantContactTest extends TestCase
         $this->assertSame('Dhruv Patel', $contact->contact_name);
         $this->assertFalse($contact->is_active);
         tenancy()->end();
+    }
+
+    public function test_contact_detail_shows_related_order_metrics_and_scoped_ajax_listings(): void
+    {
+        [$tenant, $user] = $this->createTenantUser();
+        $this->prepareTenantDatabase($tenant);
+        $customer = $this->createContact($tenant);
+
+        tenancy()->initialize($tenant);
+        $otherCustomer = Customer::create([
+            'name' => 'Other Contact',
+            'code' => 'OTHER-001',
+        ]);
+        SalesOrder::create([
+            'order_number' => 'SO-CUSTOMER-1',
+            'customer_id' => $customer->id,
+            'customer_name' => $customer->name,
+            'customer_code' => $customer->code,
+            'customer_snapshot' => $customer->only(['name', 'code']),
+            'order_date' => '2026-12-01',
+            'status' => 'approved',
+            'grand_total' => 118.50,
+            'created_by_user_id' => 1,
+        ]);
+        SalesOrder::create([
+            'order_number' => 'SO-OTHER-1',
+            'customer_id' => $otherCustomer->id,
+            'customer_name' => $otherCustomer->name,
+            'customer_code' => $otherCustomer->code,
+            'customer_snapshot' => $otherCustomer->only(['name', 'code']),
+            'order_date' => '2026-12-02',
+            'status' => 'approved',
+            'grand_total' => 999.99,
+            'created_by_user_id' => 1,
+        ]);
+        PurchaseOrder::create([
+            'order_number' => 'PO-CUSTOMER-1',
+            'supplier_id' => $customer->id,
+            'supplier_name' => $customer->name,
+            'supplier_code' => $customer->code,
+            'supplier_snapshot' => $customer->only(['name', 'code']),
+            'order_date' => '2026-12-01',
+            'status' => 'approved',
+            'grand_total' => 250.75,
+            'created_by_user_id' => 1,
+        ]);
+        PurchaseOrder::create([
+            'order_number' => 'PO-OTHER-1',
+            'supplier_id' => $otherCustomer->id,
+            'supplier_name' => $otherCustomer->name,
+            'supplier_code' => $otherCustomer->code,
+            'supplier_snapshot' => $otherCustomer->only(['name', 'code']),
+            'order_date' => '2026-12-02',
+            'status' => 'approved',
+            'grand_total' => 999.99,
+            'created_by_user_id' => 1,
+        ]);
+        tenancy()->end();
+
+        $this->actingAs($user, 'web')
+            ->get(route('tenant.contacts.show', $customer))
+            ->assertOk()
+            ->assertSee('Sales order value')
+            ->assertSee('118.50')
+            ->assertSee('Purchase order value')
+            ->assertSee('250.75')
+            ->assertDontSee('999.99');
+
+        $this->actingAs($user, 'web')
+            ->getJson(route('tenant.contacts.sales-orders.data', $customer))
+            ->assertOk()
+            ->assertJsonPath('recordsTotal', 1)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.order_number', 'SO-CUSTOMER-1');
+
+        $this->actingAs($user, 'web')
+            ->getJson(route('tenant.contacts.purchase-orders.data', $customer))
+            ->assertOk()
+            ->assertJsonPath('recordsTotal', 1)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.order_number', 'PO-CUSTOMER-1');
     }
 
     public function test_contact_listing_supports_search_and_rejects_unsafe_ordering(): void

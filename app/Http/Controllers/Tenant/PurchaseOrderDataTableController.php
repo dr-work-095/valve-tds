@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\PurchaseOrderDataTableRequest;
+use App\Models\Customer;
 use App\Models\PurchaseOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
@@ -14,10 +15,12 @@ class PurchaseOrderDataTableController extends Controller
         0 => 'order_number', 1 => 'supplier_name', 2 => 'order_date', 3 => 'grand_total', 4 => 'status',
     ];
 
-    public function __invoke(PurchaseOrderDataTableRequest $request): JsonResponse
+    public function __invoke(PurchaseOrderDataTableRequest $request, ?int $customer = null): JsonResponse
     {
         $validated = $request->validated();
-        $query = PurchaseOrder::query();
+        $query = $customer === null
+            ? PurchaseOrder::query()
+            : Customer::findOrFail($customer)->purchaseOrders();
         $total = (clone $query)->count();
         $search = trim((string) data_get($validated, 'search.value', ''));
         if ($search !== '') {

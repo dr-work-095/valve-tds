@@ -58,6 +58,13 @@ class CustomerController extends Controller
     public function show(int $customer): View
     {
         $customer = Customer::findOrFail($customer);
+        $salesOrderMetrics = $customer->salesOrders()
+            ->selectRaw('COUNT(*) AS order_count, COALESCE(SUM(grand_total), 0) AS order_total')
+            ->firstOrFail();
+        $purchaseOrderMetrics = $customer->purchaseOrders()
+            ->selectRaw('COUNT(*) AS order_count, COALESCE(SUM(grand_total), 0) AS order_total')
+            ->firstOrFail();
+
         $this->activities->addActivityForCurrentUser(
             'customer',
             (int) $customer->getKey(),
@@ -66,6 +73,8 @@ class CustomerController extends Controller
 
         return view('tenant.contacts.show', [
             'customer' => $customer,
+            'salesOrderMetrics' => $salesOrderMetrics,
+            'purchaseOrderMetrics' => $purchaseOrderMetrics,
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
         ]);

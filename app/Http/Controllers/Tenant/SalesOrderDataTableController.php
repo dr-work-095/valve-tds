@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\SalesOrderDataTableRequest;
+use App\Models\Customer;
 use App\Models\SalesOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
@@ -19,10 +20,12 @@ class SalesOrderDataTableController extends Controller
         5 => 'status',
     ];
 
-    public function __invoke(SalesOrderDataTableRequest $request): JsonResponse
+    public function __invoke(SalesOrderDataTableRequest $request, ?int $customer = null): JsonResponse
     {
         $validated = $request->validated();
-        $query = SalesOrder::query();
+        $query = $customer === null
+            ? SalesOrder::query()
+            : Customer::findOrFail($customer)->salesOrders();
         $recordsTotal = (clone $query)->count();
         $search = trim((string) data_get($validated, 'search.value', ''));
 
