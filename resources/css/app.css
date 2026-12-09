@@ -15,6 +15,28 @@
     }
 }
 
+@layer components {
+    .nav-create-link {
+        @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition;
+
+        @variant hover {
+            @apply bg-blue-50 text-blue-700;
+        }
+
+        @variant focus-visible {
+            @apply outline outline-2 outline-offset-2 outline-blue-600;
+        }
+
+        @variant dark {
+            @apply text-blue-400;
+        }
+
+        @variant dark:hover {
+            @apply bg-slate-700 text-blue-300;
+        }
+    }
+}
+
 .sidebar {
     transition: width 0.25s ease, transform 0.25s ease;
 }

@@ -50,7 +50,7 @@
                                 <span class="nav-label">Tenants</span>
                             </a>
                             <a href="{{ route('admin.tenants.create') }}"
-                                class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                class="nav-create-link"
                                 title="Create tenant" aria-label="Create tenant">
                                 <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
                             </a>
@@ -66,7 +66,7 @@
                                     <span class="nav-label">Plans</span>
                                 </a>
                                 <a href="{{ route('admin.plans.create') }}"
-                                    class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                    class="nav-create-link"
                                     title="Create plan" aria-label="Create plan">
                                     <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
                                 </a>
@@ -81,7 +81,7 @@
                                     <span class="nav-label">Admin users</span>
                                 </a>
                                 <a href="{{ route('admin.admin-users.create') }}"
-                                    class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                    class="nav-create-link"
                                     title="Create admin user" aria-label="Create admin user">
                                     <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
                                 </a>
@@ -102,7 +102,7 @@
                                 <span class="nav-label">Contacts</span>
                             </a>
                             <a href="{{ route('tenant.contacts.create') }}"
-                                class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                class="nav-create-link"
                                 title="Create contact" aria-label="Create contact">
                                 <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
                             </a>
@@ -117,7 +117,7 @@
                                 <span class="nav-label">Sales orders</span>
                             </a>
                             <a href="{{ route('tenant.sales-orders.create') }}"
-                                class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                class="nav-create-link"
                                 title="Create sales order" aria-label="Create sales order">
                                 <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
                             </a>
@@ -135,7 +135,7 @@
                                         <span class="nav-label">Datasheets</span>
                                     </a>
                                     <a href="{{ route('tenant.datasheets.create') }}"
-                                        class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                        class="nav-create-link"
                                         title="Create datasheet" aria-label="Create datasheet">
                                         <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
                                     </a>
@@ -151,7 +151,7 @@
                                     <span class="nav-label">Materials</span>
                                 </a>
                                 <a href="{{ route('tenant.materials.create') }}"
-                                    class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                    class="nav-create-link"
                                     title="Create material" aria-label="Create material">
                                     <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
                                 </a>
@@ -166,7 +166,7 @@
                                     <span class="nav-label">Valve models</span>
                                 </a>
                                 <a href="{{ route('tenant.valve-models.create') }}"
-                                    class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                    class="nav-create-link"
                                     title="Create valve model" aria-label="Create valve model">
                                     <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
                                 </a>
@@ -185,7 +185,7 @@
                                 <span class="nav-label">Purchase orders</span>
                             </a>
                             <a href="{{ route('tenant.purchase-orders.create') }}"
-                                class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                class="nav-create-link"
                                 title="Create purchase order" aria-label="Create purchase order">
                                 <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
                             </a>
