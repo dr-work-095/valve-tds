@@ -9,6 +9,12 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
+@layer base {
+    button {
+        cursor: pointer;
+    }
+}
+
 .sidebar {
     transition: width 0.25s ease, transform 0.25s ease;
 }

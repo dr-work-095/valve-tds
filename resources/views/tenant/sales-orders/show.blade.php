@@ -7,29 +7,43 @@
         @if (session('status'))
             <div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('status') }}</div>
         @endif
+        @if ($errors->any())
+            <div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+                <ul class="list-disc pl-5">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
         <div class="flex items-start justify-between gap-4">
             <div>
                 <p class="text-sm font-medium text-slate-500">{{ $salesOrder->customer_name }}</p>
                 <h1 class="mt-1 text-2xl font-semibold text-slate-900 dark:text-white">{{ $salesOrder->order_number }}</h1>
                 <p class="mt-1 text-sm text-slate-500">{{ $salesOrder->order_date->format('d M Y') }} · {{ \Illuminate\Support\Str::headline($salesOrder->status) }}</p>
             </div>
-            <div class="flex flex-wrap items-center justify-end gap-2">
-                <form method="POST" action="{{ route('tenant.sales-orders.convert-to-purchase-order', $salesOrder) }}" class="inline-flex">
-                    @csrf
-                    <button type="submit" class="rounded-lg border border-emerald-200 px-4 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">Create purchase order</button>
-                </form>
-                <a href="{{ route('tenant.sales-orders.pdf', $salesOrder) }}" target="_blank" rel="noopener" title="View PDF" aria-label="View PDF" class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50">
-                    <i data-lucide="file-text" class="h-5 w-5" aria-hidden="true"></i>
-                </a>
-                @if ($salesOrder->status === 'draft')
-                    <a href="{{ route('tenant.sales-orders.edit', $salesOrder) }}" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Edit sales order</a>
-                    <form method="POST" action="{{ route('tenant.sales-orders.destroy', $salesOrder) }}" onsubmit="return confirm('Delete this draft sales order?');">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50">Delete</button>
-                    </form>
-                @endif
-            </div>
+            <details id="salesOrderActions" class="relative shrink-0">
+                <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 [&::-webkit-details-marker]:hidden">
+                    Actions
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </summary>
+                <div class="absolute right-0 z-10 mt-2 w-52 rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-800">
+                    <a href="{{ route('tenant.sales-orders.pdf', $salesOrder) }}" target="_blank" rel="noopener" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-100 dark:hover:bg-slate-700">View PDF</a>
+                    @if ($salesOrder->status === 'draft')
+                        <a href="{{ route('tenant.sales-orders.edit', $salesOrder) }}" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-100 dark:hover:bg-slate-700">Edit sales order</a>
+                        <form method="POST" action="{{ route('tenant.sales-orders.destroy', $salesOrder) }}" onsubmit="return confirm('Delete this draft sales order?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="block w-full px-4 py-2 text-left text-sm text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-slate-700">Delete</button>
+                        </form>
+                    @else
+                        <form method="POST" action="{{ route('tenant.sales-orders.convert-to-purchase-order', $salesOrder) }}">
+                            @csrf
+                            <button type="submit" class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-100 dark:hover:bg-slate-700">Create purchase order</button>
+                        </form>
+                    @endif
+                </div>
+            </details>
         </div>
 
         <dl class="mt-6 grid gap-x-8 gap-y-4 border-y border-slate-100 py-5 text-sm sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-700">
@@ -117,4 +131,22 @@
             </dl>
         </div>
     </div>
+    @push('scripts')
+        <script>
+            const salesOrderActions = document.getElementById('salesOrderActions');
+
+            document.addEventListener('click', (event) => {
+                if (!salesOrderActions.contains(event.target)) {
+                    salesOrderActions.open = false;
+                }
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && salesOrderActions.open) {
+                    salesOrderActions.open = false;
+                    salesOrderActions.querySelector('summary').focus();
+                }
+            });
+        </script>
+    @endpush
 </x-layouts.dashboard>

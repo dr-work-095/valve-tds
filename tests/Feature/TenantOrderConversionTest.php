@@ -152,6 +152,15 @@ class TenantOrderConversionTest extends TestCase
         tenancy()->end();
 
         $this->actingAs($user, 'web')
+            ->get(route('tenant.sales-orders.show', $salesOrder))
+            ->assertOk()
+            ->assertSee('Create purchase order');
+        $this->actingAs($user, 'web')
+            ->getJson(route('tenant.sales-orders.data'))
+            ->assertOk()
+            ->assertJsonPath('data.0.can_create_purchase_order', true);
+
+        $this->actingAs($user, 'web')
             ->post(route('tenant.sales-orders.convert-to-purchase-order', $salesOrder))
             ->assertRedirect();
 
@@ -179,6 +188,55 @@ class TenantOrderConversionTest extends TestCase
         tenancy()->initialize($tenant);
         $this->assertDatabaseCount('purchase_orders', 1);
         $this->assertDatabaseCount('sales_order_purchase_order_references', 1);
+        tenancy()->end();
+    }
+
+    public function test_draft_sales_order_cannot_be_converted_to_a_purchase_order(): void
+    {
+        [$tenant, $user] = $this->createTenantUser();
+        $this->prepareTenantDatabase($tenant);
+        [$customer] = $this->createReferences($tenant);
+
+        tenancy()->initialize($tenant);
+        $salesOrder = SalesOrder::create([
+            'order_number' => 'SO-2026-0001',
+            'customer_id' => $customer->getKey(),
+            'customer_name' => $customer->name,
+            'customer_code' => $customer->code,
+            'customer_snapshot' => $customer->only(['name', 'code']),
+            'order_date' => '2026-12-01',
+            'status' => 'draft',
+            'created_by_user_id' => $user->getKey(),
+        ]);
+        tenancy()->end();
+
+        $showUrl = route('tenant.sales-orders.show', $salesOrder);
+        $message = 'A purchase order cannot be created from a draft sales order. Approve the sales order first.';
+
+        $this->actingAs($user, 'web')
+            ->get($showUrl)
+            ->assertOk()
+            ->assertDontSee('Create purchase order');
+        $this->actingAs($user, 'web')
+            ->getJson(route('tenant.sales-orders.data'))
+            ->assertOk()
+            ->assertJsonPath('data.0.can_create_purchase_order', false);
+        $this->actingAs($user, 'web')
+            ->from($showUrl)
+            ->followingRedirects()
+            ->post(route('tenant.sales-orders.convert-to-purchase-order', $salesOrder))
+            ->assertOk()
+            ->assertSee($message);
+        $this->actingAs($user, 'web')
+            ->from(route('tenant.sales-orders.index'))
+            ->followingRedirects()
+            ->post(route('tenant.sales-orders.convert-to-purchase-order', $salesOrder))
+            ->assertOk()
+            ->assertSee($message);
+
+        tenancy()->initialize($tenant);
+        $this->assertDatabaseCount('purchase_orders', 0);
+        $this->assertDatabaseCount('sales_order_purchase_order_references', 0);
         tenancy()->end();
     }
 

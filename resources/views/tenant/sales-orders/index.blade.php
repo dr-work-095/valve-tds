@@ -2,6 +2,15 @@
     @if (session('status'))
         <div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('status') }}</div>
     @endif
+    @if ($errors->any())
+        <div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+            <ul class="list-disc pl-5">
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
     <section class="overflow-hidden dark:bg-slate-800">
         <div class="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-slate-700/60">
             <div>
@@ -95,16 +104,18 @@
                             }
                             actions.appendChild(link);
                         });
-                        const conversion = document.createElement('form');
-                        conversion.method = 'POST';
-                        conversion.action = data.convert_to_purchase_order_url;
-                        conversion.className = 'inline-flex';
-                        conversion.innerHTML = `
-                            <input type="hidden" name="_token" value="${@json(csrf_token())}">
-                            <button type="submit" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-emerald-600 hover:bg-emerald-50" title="Create purchase order" aria-label="Create purchase order">
-                                ${iconMarkup('shopping-cart')}
-                            </button>`;
-                        actions.appendChild(conversion);
+                        if (data.can_create_purchase_order) {
+                            const conversion = document.createElement('form');
+                            conversion.method = 'POST';
+                            conversion.action = data.convert_to_purchase_order_url;
+                            conversion.className = 'inline-flex';
+                            conversion.innerHTML = `
+                                <input type="hidden" name="_token" value="${@json(csrf_token())}">
+                                <button type="submit" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-emerald-600 hover:bg-emerald-50" title="Create purchase order" aria-label="Create purchase order">
+                                    ${iconMarkup('shopping-cart')}
+                                </button>`;
+                            actions.appendChild(conversion);
+                        }
                     }
                 });
                 let timeout;

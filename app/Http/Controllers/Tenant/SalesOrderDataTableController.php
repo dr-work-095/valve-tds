@@ -63,6 +63,7 @@ class SalesOrderDataTableController extends Controller
                 'pdf_url' => route('tenant.sales-orders.pdf', $salesOrder),
                 'convert_to_purchase_order_url' => route('tenant.sales-orders.convert-to-purchase-order', $salesOrder),
                 'is_editable' => $salesOrder->status === 'draft',
+                'can_create_purchase_order' => $salesOrder->status !== 'draft',
             ]),
         ]);
     }

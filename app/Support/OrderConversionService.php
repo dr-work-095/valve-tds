@@ -95,6 +95,12 @@ class OrderConversionService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($salesOrder->status === 'draft') {
+                throw ValidationException::withMessages([
+                    'sales_order' => 'A purchase order cannot be created from a draft sales order. Approve the sales order first.',
+                ]);
+            }
+
             $existing = SalesOrderPurchaseOrderReference::query()
                 ->where('sales_order_id', $salesOrder->getKey())
                 ->with(['purchaseOrder'])
