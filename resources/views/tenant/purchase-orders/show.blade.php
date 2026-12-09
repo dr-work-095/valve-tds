@@ -7,14 +7,39 @@
         @if (session('status'))<div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('status') }}</div>@endif
         <div class="flex items-start justify-between gap-4">
             <div><p class="text-sm text-slate-500">{{ $purchaseOrder->supplier_name }}</p><h1 class="mt-1 text-2xl font-semibold text-slate-900">{{ $purchaseOrder->order_number }}</h1><p class="mt-1 text-sm text-slate-500">{{ $purchaseOrder->order_date->format('d M Y') }} · {{ \Illuminate\Support\Str::headline($purchaseOrder->status) }}</p></div>
-            <div class="flex flex-wrap items-center justify-end gap-2">
-                <form method="POST" action="{{ route('tenant.purchase-orders.convert-to-sales-order', $purchaseOrder) }}" class="inline-flex">@csrf<button type="submit" class="rounded-lg border border-emerald-200 px-4 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50">Create sales order</button></form>
-                <a href="{{ route('tenant.purchase-orders.pdf', $purchaseOrder) }}" target="_blank" rel="noopener" title="View PDF" aria-label="View PDF" class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50"><i data-lucide="file-text" class="h-5 w-5"></i></a>
-                @if ($purchaseOrder->status === 'draft')
-                    <a href="{{ route('tenant.purchase-orders.edit', $purchaseOrder) }}" class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white">Edit purchase order</a>
-                    <form method="POST" action="{{ route('tenant.purchase-orders.destroy', $purchaseOrder) }}" onsubmit="return confirm('Delete this draft purchase order?');">@csrf @method('DELETE')<button type="submit" class="rounded-lg border border-red-200 px-4 py-2.5 text-sm font-semibold text-red-700">Delete</button></form>
-                @endif
-            </div>
+            <details id="purchaseOrderActions" class="relative shrink-0">
+                <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 [&::-webkit-details-marker]:hidden">
+                    Actions
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </summary>
+                <div class="absolute right-0 z-10 mt-2 w-52 rounded-lg border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-800">
+                    <a href="{{ route('tenant.purchase-orders.pdf', $purchaseOrder) }}" target="_blank" rel="noopener" class="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-100 dark:hover:bg-slate-700">
+                        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>
+                        <span>View PDF</span>
+                    </a>
+                    @if ($purchaseOrder->status === 'draft')
+                        <a href="{{ route('tenant.purchase-orders.edit', $purchaseOrder) }}" class="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-100 dark:hover:bg-slate-700">
+                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18.5 3.5 2 2L8 18l-4 1 1-4z"/><path d="m13.5 6.5 4 4"/></svg>
+                            <span>Edit purchase order</span>
+                        </a>
+                        <form method="POST" action="{{ route('tenant.purchase-orders.destroy', $purchaseOrder) }}" onsubmit="return confirm('Delete this draft purchase order?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-slate-700">
+                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>
+                                <span>Delete</span>
+                            </button>
+                        </form>
+                    @endif
+                    <form method="POST" action="{{ route('tenant.purchase-orders.convert-to-sales-order', $purchaseOrder) }}">
+                        @csrf
+                        <button type="submit" class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-100 dark:hover:bg-slate-700">
+                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 12v6M9 15h6"/></svg>
+                            <span>Create sales order</span>
+                        </button>
+                    </form>
+                </div>
+            </details>
         </div>
         <dl class="mt-6 grid gap-x-8 gap-y-4 border-y border-slate-100 py-5 text-sm sm:grid-cols-2 lg:grid-cols-3">
             <div><dt class="text-slate-500">Expected delivery</dt><dd class="mt-1 font-medium">{{ $display($purchaseOrder->expected_delivery_date?->format('d M Y')) }}</dd></div>
@@ -53,4 +78,22 @@
         </section>
         <div class="mt-5 grid gap-6 lg:grid-cols-[1fr_300px]"><section><h2 class="text-base font-semibold">Notes</h2><p class="mt-2 whitespace-pre-line text-sm text-slate-600">{{ $display($purchaseOrder->notes) }}</p></section><dl class="space-y-2 bg-slate-50 p-4 text-sm"><div class="flex justify-between"><dt>Subtotal</dt><dd>{{ $money($purchaseOrder->subtotal) }}</dd></div><div class="flex justify-between"><dt>Discount</dt><dd>{{ $money($purchaseOrder->discount_total) }}</dd></div><div class="flex justify-between"><dt>Tax</dt><dd>{{ $money($purchaseOrder->tax_total) }}</dd></div><div class="flex justify-between border-t pt-2 font-semibold"><dt>Total</dt><dd>{{ $money($purchaseOrder->grand_total) }}</dd></div></dl></div>
     </div>
+    @push('scripts')
+        <script>
+            const purchaseOrderActions = document.getElementById('purchaseOrderActions');
+
+            document.addEventListener('click', (event) => {
+                if (!purchaseOrderActions.contains(event.target)) {
+                    purchaseOrderActions.open = false;
+                }
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && purchaseOrderActions.open) {
+                    purchaseOrderActions.open = false;
+                    purchaseOrderActions.querySelector('summary').focus();
+                }
+            });
+        </script>
+    @endpush
 </x-layouts.dashboard>

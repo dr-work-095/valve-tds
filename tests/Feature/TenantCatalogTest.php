@@ -94,6 +94,13 @@ class TenantCatalogTest extends TestCase
         [$tenant, $admin] = $this->createTenantUser('admin');
         $this->prepareTenantDatabase($tenant);
 
+        $this->actingAs($admin, 'web')->get(route('tenant.materials.index'))
+            ->assertOk()
+            ->assertSee('href="'.route('tenant.materials.create').'"', false)
+            ->assertSee('aria-label="Create material"', false)
+            ->assertSee('href="'.route('tenant.valve-models.create').'"', false)
+            ->assertSee('aria-label="Create valve model"', false);
+
         $this->actingAs($admin, 'web')->post(route('tenant.materials.store'), [
             'code' => 'CUSTOM-316',
             'name' => 'Custom Stainless',

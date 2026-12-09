@@ -24,11 +24,10 @@
                 <span class="brand-label text-lg font-bold tracking-tight">ValveTDS</span>
             </div>
 
-            <div class="px-3 pb-2 pt-5">
-                <p class="nav-label mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.14em] text-slate-400">
-                    {{ $adminMode ? 'Administration' : 'Workspace' }}
-                </p>
-                <nav class="space-y-1" aria-label="Main navigation">
+            <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-2 pt-5">
+                <nav class="space-y-4" aria-label="Main navigation">
+                    <div class="space-y-1">
+                        <p class="nav-label mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.14em] text-slate-400">Overview</p>
                     <a href="{{ $adminMode ? route('admin.dashboard') : route('dashboard') }}"
                         @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('admin.dashboard', 'dashboard')])
                         @if (request()->routeIs('admin.dashboard', 'dashboard')) aria-current="page" @endif>
@@ -37,92 +36,175 @@
                         </svg>
                         <span class="nav-label">Dashboard</span>
                     </a>
+                    </div>
                     @if ($adminMode)
-                        <a href="{{ route('admin.tenants.index') }}"
-                            @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('admin.tenants.*')])
-                            @if (request()->routeIs('admin.tenants.*')) aria-current="page" @endif>
-                            <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                <path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="12" r="2"/>
-                            </svg>
-                            <span class="nav-label">Tenants</span>
-                        </a>
-                        @if ($user->isSuperAdmin())
-                            <a href="{{ route('admin.plans.index') }}"
-                                @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('admin.plans.*')])
-                                @if (request()->routeIs('admin.plans.*')) aria-current="page" @endif>
-                                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                    <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>
-                                </svg>
-                                <span class="nav-label">Plans</span>
-                            </a>
-                            <a href="{{ route('admin.admin-users.index') }}"
-                                @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('admin.admin-users.*')])
-                                @if (request()->routeIs('admin.admin-users.*')) aria-current="page" @endif>
-                                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                    <circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 11a3 3 0 1 0-2-5.2M18 14a5 5 0 0 1 3 4.6V20"/>
-                                </svg>
-                                <span class="nav-label">Admin users</span>
-                            </a>
-                        @endif
-                    @else
-                        <a href="{{ route('tenant.contacts.index') }}"
-                            @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.contacts.*')])
-                            @if (request()->routeIs('tenant.contacts.*')) aria-current="page" @endif>
-                            <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                <circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 7a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 4.6V20"/>
-                            </svg>
-                            <span class="nav-label">Contacts</span>
-                        </a>
-                        @if ($user->role === 'admin')
-                            <a href="{{ route('tenant.settings.edit') }}"
-                                @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.settings.*')])
-                                @if (request()->routeIs('tenant.settings.*')) aria-current="page" @endif>
-                                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06A1.7 1.7 0 0 0 16.4 18l-.09.05V22h-2v-4.95l-.09-.05a1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 11.26 15H7v-2h4.26a1.7 1.7 0 0 0 1.88-1.34l.06-.06-1.42-1.42-.06.06A1.7 1.7 0 0 0 10.6 12H7v-2h3.6a1.7 1.7 0 0 0 1.88-1.34l.06-.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 12.6 6H16v2h-3.4a1.7 1.7 0 0 0-.34 1.88l.06.06 1.42 1.42.06-.06A1.7 1.7 0 0 0 14.4 12H19v2h-4.6a1.7 1.7 0 0 0-1.88 1.34l-.06.06 1.42 1.42.06-.06A1.7 1.7 0 0 0 15.6 18H19v-2h-3.4a1.7 1.7 0 0 0-.34-1.88l-.06-.06L13.78 12.64"/>
-                                </svg>
-                                <span class="nav-label">Company settings</span>
-                            </a>
-                            <a href="{{ route('tenant.materials.index') }}"
-                                @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.materials.*')])
-                                @if (request()->routeIs('tenant.materials.*')) aria-current="page" @endif>
+                        <div class="space-y-1">
+                        <p class="nav-label mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.14em] text-slate-400">Administration</p>
+                        <div @class(['nav-link-row flex items-center gap-1 rounded-lg', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('admin.tenants.*')])>
+                            <a href="{{ route('admin.tenants.index') }}"
+                                class="nav-link flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition"
+                                @if (request()->routeIs('admin.tenants.*')) aria-current="page" @endif>
                                 <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
                                     <path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="12" r="2"/>
                                 </svg>
-                                <span class="nav-label">Materials</span>
+                                <span class="nav-label">Tenants</span>
                             </a>
-                            <a href="{{ route('tenant.valve-models.index') }}"
-                                @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.valve-models.*')])
-                                @if (request()->routeIs('tenant.valve-models.*')) aria-current="page" @endif>
-                                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                    <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
-                                </svg>
-                                <span class="nav-label">Valve models</span>
+                            <a href="{{ route('admin.tenants.create') }}"
+                                class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                title="Create tenant" aria-label="Create tenant">
+                                <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
                             </a>
+                        </div>
+                        @if ($user->isSuperAdmin())
+                            <div @class(['nav-link-row flex items-center gap-1 rounded-lg', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('admin.plans.*')])>
+                                <a href="{{ route('admin.plans.index') }}"
+                                    class="nav-link flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition"
+                                    @if (request()->routeIs('admin.plans.*')) aria-current="page" @endif>
+                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                        <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>
+                                    </svg>
+                                    <span class="nav-label">Plans</span>
+                                </a>
+                                <a href="{{ route('admin.plans.create') }}"
+                                    class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                    title="Create plan" aria-label="Create plan">
+                                    <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                            <div @class(['nav-link-row flex items-center gap-1 rounded-lg', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('admin.admin-users.*')])>
+                                <a href="{{ route('admin.admin-users.index') }}"
+                                    class="nav-link flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition"
+                                    @if (request()->routeIs('admin.admin-users.*')) aria-current="page" @endif>
+                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                        <circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 11a3 3 0 1 0-2-5.2M18 14a5 5 0 0 1 3 4.6V20"/>
+                                    </svg>
+                                    <span class="nav-label">Admin users</span>
+                                </a>
+                                <a href="{{ route('admin.admin-users.create') }}"
+                                    class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                    title="Create admin user" aria-label="Create admin user">
+                                    <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                                </a>
+                            </div>
                         @endif
-                        <a href="{{ route('tenant.datasheets.index') }}"
-                            @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.datasheets.*')])
-                            @if (request()->routeIs('tenant.datasheets.*')) aria-current="page" @endif>
-                            <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                <path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>
-                            </svg>
-                            <span class="nav-label">Datasheets</span>
-                        </a>
-                        <a href="{{ route('tenant.sales-orders.index') }}"
-                            @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.sales-orders.*')])
-                            @if (request()->routeIs('tenant.sales-orders.*')) aria-current="page" @endif>
-                            <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                <path d="M5 3h14v18l-3-2-4 2-4-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>
-                            </svg>
-                            <span class="nav-label">Sales orders</span>
-                        </a>
-                        <a href="{{ route('tenant.purchase-orders.index') }}"
-                            @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.purchase-orders.*')])
-                            @if (request()->routeIs('tenant.purchase-orders.*')) aria-current="page" @endif>
-                            <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                <path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M16 17h2"/>
-                            </svg>
-                            <span class="nav-label">Purchase orders</span>
-                        </a>
+                        </div>
+                    @else
+                        <div class="space-y-4">
+                            <div class="space-y-1">
+                                <p class="nav-label mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.14em] text-slate-400">Sales</p>
+                        <div @class(['nav-link-row flex items-center gap-1 rounded-lg', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.contacts.*')])>
+                            <a href="{{ route('tenant.contacts.index') }}"
+                                class="nav-link flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition"
+                                @if (request()->routeIs('tenant.contacts.*')) aria-current="page" @endif>
+                                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 7a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 4.6V20"/>
+                                </svg>
+                                <span class="nav-label">Contacts</span>
+                            </a>
+                            <a href="{{ route('tenant.contacts.create') }}"
+                                class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                title="Create contact" aria-label="Create contact">
+                                <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div @class(['nav-link-row flex items-center gap-1 rounded-lg', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.sales-orders.*')])>
+                            <a href="{{ route('tenant.sales-orders.index') }}"
+                                class="nav-link flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition"
+                                @if (request()->routeIs('tenant.sales-orders.*')) aria-current="page" @endif>
+                                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <path d="M5 3h14v18l-3-2-4 2-4-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>
+                                </svg>
+                                <span class="nav-label">Sales orders</span>
+                            </a>
+                            <a href="{{ route('tenant.sales-orders.create') }}"
+                                class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                title="Create sales order" aria-label="Create sales order">
+                                <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                            </div>
+                            <div class="space-y-1">
+                                <p class="nav-label mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.14em] text-slate-400">Engineering</p>
+                                <div @class(['nav-link-row flex items-center gap-1 rounded-lg', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.datasheets.*')])>
+                                    <a href="{{ route('tenant.datasheets.index') }}"
+                                        class="nav-link flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition"
+                                        @if (request()->routeIs('tenant.datasheets.*')) aria-current="page" @endif>
+                                        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                            <path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>
+                                        </svg>
+                                        <span class="nav-label">Datasheets</span>
+                                    </a>
+                                    <a href="{{ route('tenant.datasheets.create') }}"
+                                        class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                        title="Create datasheet" aria-label="Create datasheet">
+                                        <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                                    </a>
+                                </div>
+                            @if ($user->role === 'admin')
+                            <div @class(['nav-link-row flex items-center gap-1 rounded-lg', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.materials.*')])>
+                                <a href="{{ route('tenant.materials.index') }}"
+                                    class="nav-link flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition"
+                                    @if (request()->routeIs('tenant.materials.*')) aria-current="page" @endif>
+                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                        <path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="12" r="2"/>
+                                    </svg>
+                                    <span class="nav-label">Materials</span>
+                                </a>
+                                <a href="{{ route('tenant.materials.create') }}"
+                                    class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                    title="Create material" aria-label="Create material">
+                                    <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                            <div @class(['nav-link-row flex items-center gap-1 rounded-lg', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.valve-models.*')])>
+                                <a href="{{ route('tenant.valve-models.index') }}"
+                                    class="nav-link flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition"
+                                    @if (request()->routeIs('tenant.valve-models.*')) aria-current="page" @endif>
+                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                        <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                                    </svg>
+                                    <span class="nav-label">Valve models</span>
+                                </a>
+                                <a href="{{ route('tenant.valve-models.create') }}"
+                                    class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                    title="Create valve model" aria-label="Create valve model">
+                                    <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                        @endif
+                            </div>
+                            <div class="space-y-1">
+                                <p class="nav-label mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.14em] text-slate-400">Procurement</p>
+                        <div @class(['nav-link-row flex items-center gap-1 rounded-lg', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.purchase-orders.*')])>
+                            <a href="{{ route('tenant.purchase-orders.index') }}"
+                                class="nav-link flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition"
+                                @if (request()->routeIs('tenant.purchase-orders.*')) aria-current="page" @endif>
+                                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M16 17h2"/>
+                                </svg>
+                                <span class="nav-label">Purchase orders</span>
+                            </a>
+                            <a href="{{ route('tenant.purchase-orders.create') }}"
+                                class="nav-create-link inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:bg-slate-700 dark:hover:text-blue-300"
+                                title="Create purchase order" aria-label="Create purchase order">
+                                <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        </div>
+                                            @if ($user->role === 'admin')
+                            <div class="space-y-1">
+                                <p class="nav-label mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.14em] text-slate-400">Settings</p>
+                                <a href="{{ route('tenant.settings.edit') }}"
+                                    @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.settings.*')])
+                                    @if (request()->routeIs('tenant.settings.*')) aria-current="page" @endif>
+                                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06A1.7 1.7 0 0 0 16.4 18l-.09.05V22h-2v-4.95l-.09-.05a1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 11.26 15H7v-2h4.26a1.7 1.7 0 0 0 1.88-1.34l.06-.06-1.42-1.42-.06.06A1.7 1.7 0 0 0 10.6 12H7v-2h3.6a1.7 1.7 0 0 0 1.88-1.34l.06-.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 12.6 6H16v2h-3.4a1.7 1.7 0 0 0-.34 1.88l.06.06 1.42 1.42.06-.06A1.7 1.7 0 0 0 14.4 12H19v2h-4.6a1.7 1.7 0 0 0-1.88 1.34l-.06.06 1.42 1.42.06-.06A1.7 1.7 0 0 0 15.6 18H19v-2h-3.4a1.7 1.7 0 0 0-.34-1.88l-.06-.06L13.78 12.64"/>
+                                    </svg>
+                                    <span class="nav-label">Company settings</span>
+                                </a>
+                            </div>
+                            @endif
+                        </div>
                     @endif
                 </nav>
             </div>

@@ -52,7 +52,15 @@ class TenantSalesOrderFormTest extends TestCase
             ->assertSee('Flow Control Industries')
             ->assertSee('Add more')
             ->assertSee('Remove line item')
-            ->assertSee('Valve / item selection');
+            ->assertSee('Valve / item selection')
+            ->assertSee('href="'.route('tenant.sales-orders.create').'"', false)
+            ->assertSee('aria-label="Create sales order"', false)
+            ->assertSee('href="'.route('tenant.purchase-orders.create').'"', false)
+            ->assertSee('aria-label="Create purchase order"', false)
+            ->assertSee('href="'.route('tenant.contacts.create').'"', false)
+            ->assertSee('aria-label="Create contact"', false)
+            ->assertSee('href="'.route('tenant.datasheets.create').'"', false)
+            ->assertSee('aria-label="Create datasheet"', false);
     }
 
     private function createTenantUser(): array

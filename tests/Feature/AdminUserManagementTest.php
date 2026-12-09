@@ -18,7 +18,13 @@ class AdminUserManagementTest extends TestCase
 
         $this->actingAs($admin, 'admin')->get(route('admin.admin-users.index'))
             ->assertOk()
-            ->assertSee('Manage Super Admin and Sales portal accounts.');
+            ->assertSee('Manage Super Admin and Sales portal accounts.')
+            ->assertSee('href="'.route('admin.tenants.create').'"', false)
+            ->assertSee('aria-label="Create tenant"', false)
+            ->assertSee('href="'.route('admin.plans.create').'"', false)
+            ->assertSee('aria-label="Create plan"', false)
+            ->assertSee('href="'.route('admin.admin-users.create').'"', false)
+            ->assertSee('aria-label="Create admin user"', false);
 
         $this->post(route('admin.admin-users.store'), [
             'name' => 'Sales Operator',

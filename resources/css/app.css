@@ -36,8 +36,19 @@
 }
 
 .sidebar.collapsed .nav-link {
-    padding-left: 0.75rem;
-    padding-right: 0.75rem;
+    width: 1.75rem;
+    flex: 0 0 1.75rem;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.sidebar.collapsed .nav-link-row {
+    gap: 0.25rem;
+}
+
+.sidebar.collapsed .nav-create-link {
+    width: 1.5rem;
+    height: 1.5rem;
 }
 
 @media (max-width: 767px) {
@@ -66,9 +77,16 @@
     }
 
     .sidebar.collapsed .nav-link {
+        width: auto;
+        flex: 1 1 auto;
         justify-content: flex-start;
         padding-left: 1rem;
         padding-right: 1rem;
+    }
+
+    .sidebar.collapsed .nav-create-link {
+        width: 2rem;
+        height: 2rem;
     }
 
     .sidebar.collapsed .brand-row,
