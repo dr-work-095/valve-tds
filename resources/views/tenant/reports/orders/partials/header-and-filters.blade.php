@@ -29,22 +29,6 @@
     </div>
 </header>
 
-<nav class="mt-6 border-b border-slate-200 dark:border-slate-700" aria-label="Order report sections">
-    <div class="-mb-px flex gap-6 overflow-x-auto">
-        @foreach ($tabs as $tab)
-            <a href="{{ route($tab['route'], $activeQuery) }}"
-                @class([
-                    'shrink-0 border-b-2 px-1 py-3 text-sm font-semibold transition-colors',
-                    'border-blue-600 text-blue-700 dark:border-blue-400 dark:text-blue-300' => $activeTab === $tab['key'],
-                    'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200' => $activeTab !== $tab['key'],
-                ])
-                @if ($activeTab === $tab['key']) aria-current="page" @endif>
-                {{ $tab['label'] }}
-            </a>
-        @endforeach
-    </div>
-</nav>
-
 @if ($errors->any())
     <div class="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
         <ul class="list-disc pl-5">
@@ -56,7 +40,8 @@
 @endif
 
 <form method="GET" action="{{ $tabAction }}" class="mt-6 border-b border-slate-200 pb-6 dark:border-slate-700">
-    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+    {{-- Primary filters: always visible --}}
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
             <label for="filterDateFrom" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Date from</label>
             <input id="filterDateFrom" name="date_from" type="date" value="{{ $filters['date_from'] }}"
@@ -67,7 +52,27 @@
             <input id="filterDateTo" name="date_to" type="date" value="{{ $filters['date_to'] }}"
                 class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
         </div>
-        <div>
+    </div>
+
+    {{-- Advanced filters button (visible) --}}
+    @php $advancedFilterCount = count(array_intersect_key($activeQuery, array_flip(['date_basis', 'so_status', 'po_status', 'customer_id', 'fulfilment_type', 'supply_type', 'valve_model_id', 'material_id', 'project_reference', 'created_by_user_id']))); @endphp
+    <button type="button" data-open-modal="advanced-filters-modal" class="mt-4 inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">
+        <span>Advanced filters</span>
+        @if ($advancedFilterCount > 0)
+            <span class="inline-flex items-center rounded-full bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">{{ $advancedFilterCount }} active</span>
+        @endif
+    </button>
+
+    {{-- Advanced filters modal --}}{{-- Dialog is inside the parent form, so its inputs are submitted with the main Apply button --}}
+    <dialog id="advanced-filters-modal"
+        style="position: fixed !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; margin: 0 !important;"
+        class="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-xl border border-slate-200 p-0 shadow-xl backdrop:bg-slate-900/40">
+        <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <h2 class="text-base font-semibold text-slate-900">Advanced filters</h2>
+            <button type="button" data-close-modal="advanced-filters-modal" class="text-slate-500 hover:text-slate-800" aria-label="Close">&times;</button>
+        </div>
+        <div class="grid gap-4 px-5 py-5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+            <div>
             <label for="filterDateBasis" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Date basis</label>
             <select id="filterDateBasis" name="date_basis" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                 <option value="order_date" @selected($filters['date_basis'] === 'order_date')>Order date</option>
@@ -158,7 +163,23 @@
                 @endforeach
             </select>
         </div>
-    </div>
+        </div>
+        <div class="flex justify-end gap-3 border-t border-slate-200 px-5 py-4">
+            <button type="button" data-close-modal="advanced-filters-modal" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Close</button>
+            <button type="submit" formmethod="get" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Apply filters</button>
+        </div>
+    </dialog>
+
+    {{-- Script to initialize modals --}}
+    <script>
+        document.querySelectorAll('[data-open-modal]').forEach((button) => {
+            button.addEventListener('click', () => document.getElementById(button.dataset.openModal)?.showModal());
+        });
+        document.querySelectorAll('[data-close-modal]').forEach((button) => {
+            button.addEventListener('click', () => document.getElementById(button.dataset.closeModal)?.close());
+        });
+    </script>
+
     <div class="mt-4 flex flex-wrap items-center gap-3">
         <button type="submit" class="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700">Apply filters</button>
         <a href="{{ $tabAction }}" class="inline-flex items-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">Reset</a>
