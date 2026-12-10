@@ -54,10 +54,25 @@ Sales Orders represent customer commitments and support:
 Order numbers use the format `SO-YYYY-0001`. Number allocation is transaction-safe
 and uses a yearly sequence locked inside the tenant database transaction.
 
-An order may be:
+An order currently uses:
 
-- **Draft** - editable and soft deletable
-- **Approved** - read-only; update and delete requests return `403`
+- **Draft** (`draft`) - editable and soft deletable
+- **Approved** (`approved`) - read-only; update and delete requests return `403`
+
+Planned Sales Order status extension (spec only; not yet implemented — see
+[`docs/order-reports-and-metrics-spec.md`](../order-reports-and-metrics-spec.md) Phase A
+for full transition rules and implementation instructions):
+
+- **In Production** (`in_production`) - set after confirmation when the operator starts the manufacturing/assembly job
+- **On Hold** (`on_hold`) - set when a job or order is temporarily stopped/paused
+- **Production Completed** (`production_completed`) - shop-floor fabrication/assembly is finished
+- **QC / Testing** (`under_inspection`) - pressure/seat-leakage testing (e.g., API 598) or TPI witness inspection in progress
+- **Ready for Dispatch** (`ready_for_dispatch`) - testing/packing finished and staged for shipment
+- **Partially Dispatched** (`partially_dispatched`) - part of the order has shipped; remaining balance pending
+- **Dispatched** (`dispatched`) - full order shipped out to customer/transporter
+- **Delivered / Completed** (`delivered`) - delivery confirmed or service completed
+- **Cancelled** (`cancelled`) - permanently called off
+- **Access & Locking:** All statuses beyond `draft` keep commercial fields read-only (`403` on edit/delete). No separate role/permission check is required at this stage beyond authenticated tenant access. Status transitions are recorded in `activity_logs`, while Sales Order PDFs continue omitting internal status.
 
 Line totals and the order totals are recalculated on the server:
 
@@ -178,6 +193,12 @@ php artisan test --compact tests/Feature/TenantContactTest.php tests/Feature/Ten
   workflow in this phase.
 - Approval is a status transition from a draft; no multi-level approval history is
   recorded yet.
+- All extended Sales Order execution statuses beyond `draft` and `approved`
+  (`in_production`, `on_hold`, `production_completed`, `under_inspection`,
+  `ready_for_dispatch`, `partially_dispatched`, `dispatched`, `delivered`,
+  `cancelled`) are specified in
+  [`docs/order-reports-and-metrics-spec.md`](../order-reports-and-metrics-spec.md)
+  and are not yet implemented in the application.
 - On MySQL, the active-record uniqueness contract is enforced by Form Request
   validation because nullable `deleted_at` values in a composite unique index do
   not provide strict active-only uniqueness by themselves.
