@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Enums\SalesOrderStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\SalesOrderDataTableRequest;
 use App\Models\Customer;
 use App\Models\SalesOrder;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Str;
 
 class SalesOrderDataTableController extends Controller
 {
@@ -27,6 +27,17 @@ class SalesOrderDataTableController extends Controller
             ? SalesOrder::query()
             : Customer::findOrFail($customer)->salesOrders();
         $recordsTotal = (clone $query)->count();
+        $statusFilter = trim((string) ($validated['status'] ?? ''));
+
+        if ($statusFilter !== '') {
+            match ($statusFilter) {
+                'open_confirmed' => $query->whereIn('status', SalesOrderStatus::openConfirmedValues()),
+                'fulfilled' => $query->whereIn('status', SalesOrderStatus::fulfilledValues()),
+                'confirmed' => $query->whereIn('status', SalesOrderStatus::confirmedValues()),
+                default => $query->where('status', $statusFilter),
+            };
+        }
+
         $search = trim((string) data_get($validated, 'search.value', ''));
 
         if ($search !== '') {
@@ -52,22 +63,28 @@ class SalesOrderDataTableController extends Controller
             'draw' => (int) ($validated['draw'] ?? 0),
             'recordsTotal' => $recordsTotal,
             'recordsFiltered' => $recordsFiltered,
-            'data' => $salesOrders->map(fn (SalesOrder $salesOrder): array => [
-                'id' => $salesOrder->getKey(),
-                'order_number' => $salesOrder->order_number,
-                'customer_name' => $salesOrder->customer_name,
-                'customer_po_number' => $salesOrder->customer_po_number,
-                'order_date' => $salesOrder->order_date?->format('d M Y'),
-                'grand_total' => (float) $salesOrder->grand_total,
-                'status' => Str::headline($salesOrder->status),
-                'items_count' => $salesOrder->items_count,
-                'view_url' => route('tenant.sales-orders.show', $salesOrder),
-                'edit_url' => route('tenant.sales-orders.edit', $salesOrder),
-                'pdf_url' => route('tenant.sales-orders.pdf', $salesOrder),
-                'convert_to_purchase_order_url' => route('tenant.sales-orders.convert-to-purchase-order', $salesOrder),
-                'is_editable' => $salesOrder->status === 'draft',
-                'can_create_purchase_order' => $salesOrder->status !== 'draft',
-            ]),
+            'data' => $salesOrders->map(function (SalesOrder $salesOrder): array {
+                $status = $salesOrder->statusEnum();
+
+                return [
+                    'id' => $salesOrder->getKey(),
+                    'order_number' => $salesOrder->order_number,
+                    'customer_name' => $salesOrder->customer_name,
+                    'customer_po_number' => $salesOrder->customer_po_number,
+                    'order_date' => $salesOrder->order_date?->format('d M Y'),
+                    'grand_total' => (float) $salesOrder->grand_total,
+                    'status' => $status->label(),
+                    'status_key' => $status->value,
+                    'status_badge_classes' => $status->badgeClasses(),
+                    'items_count' => $salesOrder->items_count,
+                    'view_url' => route('tenant.sales-orders.show', $salesOrder),
+                    'edit_url' => route('tenant.sales-orders.edit', $salesOrder),
+                    'pdf_url' => route('tenant.sales-orders.pdf', $salesOrder),
+                    'convert_to_purchase_order_url' => route('tenant.sales-orders.convert-to-purchase-order', $salesOrder),
+                    'is_editable' => $status === SalesOrderStatus::Draft,
+                    'can_create_purchase_order' => $status->canCreatePurchaseOrder(),
+                ];
+            }),
         ]);
     }
 }

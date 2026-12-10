@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\SalesOrderStatus;
 use App\Models\Customer;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderSalesOrderReference;
@@ -95,9 +96,16 @@ class OrderConversionService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($salesOrder->status === 'draft') {
+            $status = SalesOrderStatus::fromValue($salesOrder->status);
+            if ($status === SalesOrderStatus::Draft) {
                 throw ValidationException::withMessages([
                     'sales_order' => 'A purchase order cannot be created from a draft sales order. Approve the sales order first.',
+                ]);
+            }
+
+            if (! $status->canCreatePurchaseOrder()) {
+                throw ValidationException::withMessages([
+                    'sales_order' => "A purchase order cannot be created while the sales order is {$status->label()}.",
                 ]);
             }
 

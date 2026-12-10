@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Enums\SalesOrderStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\StoreSalesOrderRequest;
 use App\Http\Requests\Tenant\UpdateSalesOrderRequest;
+use App\Http\Requests\Tenant\UpdateSalesOrderStatusRequest;
 use App\Models\Customer;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderPurchaseOrderReference;
+use App\Models\User;
 use App\Models\ValveModel;
 use App\Support\SalesOrderManager;
 use App\Support\UserActivityService;
@@ -77,6 +80,11 @@ class SalesOrderController extends Controller
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();
+        $statusActivities = $this->activities->retrieveActivities('sales_order', (int) $salesOrder->getKey(), limit: 25);
+        $actorNames = User::on('central')
+            ->whereIn('id', $statusActivities->pluck('user_id')->filter()->unique()->all())
+            ->pluck('name', 'id');
+
         $this->activities->addActivityForCurrentUser(
             'sales_order',
             (int) $salesOrder->getKey(),
@@ -86,9 +94,42 @@ class SalesOrderController extends Controller
         return view('tenant.sales-orders.show', [
             'salesOrder' => $salesOrder,
             'purchaseOrderReferences' => $purchaseOrderReferences,
+            'statusActivities' => $statusActivities,
+            'actorNames' => $actorNames,
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
         ]);
+    }
+
+    public function updateStatus(
+        UpdateSalesOrderStatusRequest $request,
+        int $salesOrder,
+        SalesOrderManager $manager,
+    ): RedirectResponse {
+        $order = SalesOrder::findOrFail($salesOrder);
+        $validated = $request->validated();
+        $targetStatus = SalesOrderStatus::from($validated['status']);
+        $note = trim((string) ($validated['status_note'] ?? ''));
+
+        $result = $manager->transitionStatus($order, $targetStatus);
+        $updatedOrder = $result['salesOrder'];
+        $from = $result['from'];
+        $to = $result['to'];
+
+        $logMessage = "Sales order {$updatedOrder->order_number} status changed from {$from->label()} to {$to->label()}.";
+        if ($note !== '') {
+            $logMessage .= " Note: {$note}";
+        }
+
+        $this->activities->addActivityForCurrentUser(
+            'sales_order',
+            (int) $updatedOrder->getKey(),
+            $logMessage,
+        );
+
+        return redirect()
+            ->route('tenant.sales-orders.show', $updatedOrder)
+            ->with('status', "Sales order status updated to {$to->label()}.");
     }
 
     public function edit(int $salesOrder): View

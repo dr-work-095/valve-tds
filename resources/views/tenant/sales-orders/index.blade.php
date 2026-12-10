@@ -17,7 +17,16 @@
                 <h2 class="text-base font-medium text-slate-900 dark:text-white">Sales orders</h2>
                 <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Track customer orders and line items.</p>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
+                <label for="salesOrdersStatusFilter" class="sr-only">Filter by status</label>
+                <select id="salesOrdersStatusFilter" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+                    <option value="">All statuses</option>
+                    <option value="open_confirmed">Open confirmed</option>
+                    <option value="fulfilled">Fulfilled</option>
+                    @foreach (\App\Enums\SalesOrderStatus::cases() as $statusOption)
+                        <option value="{{ $statusOption->value }}">{{ $statusOption->label() }}</option>
+                    @endforeach
+                </select>
                 <input id="salesOrdersSearch" type="search" placeholder="Search sales orders" aria-label="Search sales orders" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:bg-white sm:w-64 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                 <a href="{{ route('tenant.sales-orders.create') }}" class="inline-flex shrink-0 items-center rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-700">
                     <i data-lucide="plus" class="mr-2 h-4 w-4" aria-hidden="true"></i>
@@ -65,7 +74,12 @@
                     pageLength: 10,
                     lengthMenu: [10, 25, 50, 100],
                     dom: 't<"dt-footer"ip>',
-                    ajax: @json(route('tenant.sales-orders.data')),
+                    ajax: {
+                        url: @json(route('tenant.sales-orders.data')),
+                        data: function (d) {
+                            d.status = $('#salesOrdersStatusFilter').val();
+                        }
+                    },
                     order: [[3, 'desc']],
                     columns: [
                         { data: 'order_number' },
@@ -80,7 +94,7 @@
                         const status = row.querySelectorAll('td')[5];
                         status.innerHTML = '';
                         const badge = document.createElement('span');
-                        badge.className = 'inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600';
+                        badge.className = 'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ' + (data.status_badge_classes || 'bg-slate-100 text-slate-600');
                         badge.textContent = data.status;
                         status.appendChild(badge);
 
@@ -122,6 +136,9 @@
                 $('#salesOrdersSearch').on('input', function () {
                     clearTimeout(timeout);
                     timeout = setTimeout(() => table.search(this.value).draw(), 300);
+                });
+                $('#salesOrdersStatusFilter').on('change', function () {
+                    table.draw();
                 });
             });
         </script>

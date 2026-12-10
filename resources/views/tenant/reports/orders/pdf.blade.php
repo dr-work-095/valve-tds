@@ -1,0 +1,91 @@
+@php
+    $money = fn (mixed $value): string => number_format((float) $value, 2);
+    $companyName = $company['company_name'] ?? tenant('company_name');
+@endphp
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Order Reports — {{ ucfirst($tab) }}</title>
+    <style>
+        @page { margin: 12mm; }
+        * { box-sizing: border-box; }
+        body { color: #000; font-family: DejaVu Sans, sans-serif; font-size: 9px; line-height: 1.35; margin: 0; }
+        table { border-collapse: collapse; width: 100%; }
+        .header { border-bottom: 1px solid #444; padding-bottom: 6px; margin-bottom: 10px; }
+        .title { font-size: 16px; font-weight: 700; }
+        .sub { font-size: 9px; color: #333; margin-top: 2px; }
+        .kpis { margin-bottom: 12px; }
+        .kpis td { border: 1px solid #ccc; padding: 6px 8px; width: 16.6%; vertical-align: top; }
+        .kpi-label { font-size: 7px; text-transform: uppercase; color: #444; }
+        .kpi-value { font-size: 12px; font-weight: 700; margin-top: 2px; }
+        h2 { font-size: 11px; margin: 12px 0 4px; text-transform: uppercase; border-bottom: 1px solid #888; padding-bottom: 2px; }
+        .data th { border-top: 1px solid #444; border-bottom: 1px solid #444; padding: 4px; font-size: 8px; text-align: left; text-transform: uppercase; }
+        .data td { border-bottom: 1px solid #ddd; padding: 4px; vertical-align: top; }
+        .right { text-align: right; }
+    </style>
+</head>
+<body>
+    <table class="header">
+        <tr>
+            <td>
+                <div class="title">{{ $companyName }} — Order Reports ({{ \Illuminate\Support\Str::headline($tab) }})</div>
+                <div class="sub">Generated: {{ $generatedAt }} · SO Status Filter: {{ $filters['so_status'] }} · PO Status Filter: {{ $filters['po_status'] }}</div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="kpis">
+        <tr>
+            <td><div class="kpi-label">Confirmed Sales</div><div class="kpi-value">{{ $money($kpis['confirmed_sales_value']) }}</div><div>{{ $kpis['confirmed_sales_count'] }} SOs</div></td>
+            <td><div class="kpi-label">Approved Purchases</div><div class="kpi-value">{{ $money($kpis['approved_purchase_value']) }}</div><div>{{ $kpis['approved_purchase_count'] }} POs</div></td>
+            <td><div class="kpi-label">Overdue SO Lines</div><div class="kpi-value">{{ $kpis['overdue_sales_count'] }}</div><div>{{ $money($kpis['overdue_sales_value']) }}</div></td>
+            <td><div class="kpi-label">Overdue PO Lines</div><div class="kpi-value">{{ $kpis['overdue_purchase_count'] }}</div><div>{{ $money($kpis['overdue_purchase_value']) }}</div></td>
+            <td><div class="kpi-label">Draft Pipeline</div><div class="kpi-value">{{ $kpis['draft_sales_count'] + $kpis['draft_purchase_count'] }}</div><div>SO {{ $kpis['draft_sales_count'] }} / PO {{ $kpis['draft_purchase_count'] }}</div></td>
+            <td><div class="kpi-label">Uncovered External SOs</div><div class="kpi-value">{{ $kpis['uncovered_so_count'] }}</div><div>{{ $money($kpis['uncovered_so_value']) }}</div></td>
+        </tr>
+    </table>
+
+    @if ($tab === 'overview')
+        <h2>Sales Order Execution Pipeline</h2>
+        <table class="data">
+            <thead><tr><th>Stage</th><th class="right">Orders</th><th class="right">Total Value</th><th class="right">Avg Days</th></tr></thead>
+            <tbody>
+                @foreach ($pipeline['funnel'] as $stage)
+                    <tr><td>{{ $stage['label'] }}</td><td class="right">{{ $stage['count'] }}</td><td class="right">{{ $money($stage['value']) }}</td><td class="right">{{ $stage['avg_days'] }}</td></tr>
+                @endforeach
+            </tbody>
+        </table>
+    @elseif ($tab === 'sales')
+        <h2>Sales Order Book</h2>
+        <table class="data">
+            <thead><tr><th>Month</th><th class="right">Draft</th><th class="right">Open</th><th class="right">Fulfilled</th><th class="right">Cancelled</th><th class="right">Grand Total</th></tr></thead>
+            <tbody>
+                @foreach ($monthlyBook as $row)
+                    <tr><td>{{ $row['month_label'] }}</td><td class="right">{{ $row['draft_count'] }}</td><td class="right">{{ $row['open_count'] }}</td><td class="right">{{ $row['fulfilled_count'] }}</td><td class="right">{{ $row['cancelled_count'] }}</td><td class="right">{{ $money($row['grand_total']) }}</td></tr>
+                @endforeach
+            </tbody>
+        </table>
+    @elseif ($tab === 'procurement')
+        <h2>Supplier Spend &amp; Lead Time</h2>
+        <table class="data">
+            <thead><tr><th>Supplier</th><th class="right">POs</th><th class="right">Grand Total</th><th class="right">Share %</th><th class="right">Avg Lead Days</th></tr></thead>
+            <tbody>
+                @foreach ($supplierRows as $row)
+                    <tr><td>{{ $row['supplier_name'] }}</td><td class="right">{{ $row['po_count'] }}</td><td class="right">{{ $money($row['grand_total']) }}</td><td class="right">{{ $row['spend_share'] }}%</td><td class="right">{{ $row['avg_lead_days'] ?? '—' }}</td></tr>
+                @endforeach
+            </tbody>
+        </table>
+    @else
+        <h2>Linked SO ↔ PO Margin &amp; Schedule Alignment</h2>
+        <table class="data">
+            <thead><tr><th>SO #</th><th>Customer</th><th>Linked POs</th><th class="right">SO Subtotal</th><th class="right">PO Subtotal</th><th class="right">Est. Margin</th><th>Schedule</th></tr></thead>
+            <tbody>
+                @foreach ($linkedMargins as $row)
+                    <tr><td>{{ $row['so_number'] }}</td><td>{{ $row['customer_name'] }}</td><td>{{ $row['po_numbers'] }}</td><td class="right">{{ $money($row['so_subtotal']) }}</td><td class="right">{{ $money($row['po_subtotal']) }}</td><td class="right">{{ $money($row['estimated_margin']) }}</td><td>{{ $row['schedule_status'] }}</td></tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+</body>
+</html>

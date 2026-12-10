@@ -1,6 +1,8 @@
 @php
     $display = fn (mixed $value) => filled($value) ? $value : '—';
     $money = fn (mixed $value) => number_format((float) $value, 2);
+    $statusEnum = $salesOrder->statusEnum();
+    $allowedNextStatuses = $salesOrder->allowedNextStatuses();
 @endphp
 <x-layouts.dashboard :page-title="$salesOrder->order_number" :admin-mode="false" :tenant="$tenant" :user="$user">
     <div class="p-4 sm:p-6 lg:p-8">
@@ -19,8 +21,13 @@
         <div class="flex items-start justify-between gap-4">
             <div>
                 <p class="text-sm font-medium text-slate-500">{{ $salesOrder->customer_name }}</p>
-                <h1 class="mt-1 text-2xl font-semibold text-slate-900 dark:text-white">{{ $salesOrder->order_number }}</h1>
-                <p class="mt-1 text-sm text-slate-500">{{ $salesOrder->order_date->format('d M Y') }} · {{ \Illuminate\Support\Str::headline($salesOrder->status) }}</p>
+                <div class="mt-1 flex flex-wrap items-center gap-3">
+                    <h1 class="text-2xl font-semibold text-slate-900 dark:text-white">{{ $salesOrder->order_number }}</h1>
+                    <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $statusEnum->badgeClasses() }}">
+                        {{ $statusEnum->label() }}
+                    </span>
+                </div>
+                <p class="mt-1 text-sm text-slate-500">{{ $salesOrder->order_date->format('d M Y') }} · {{ $statusEnum->label() }}</p>
             </div>
             <details id="salesOrderActions" class="relative shrink-0">
                 <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 [&::-webkit-details-marker]:hidden">
@@ -45,7 +52,7 @@
                                 <span>Delete</span>
                             </button>
                         </form>
-                    @else
+                    @elseif ($salesOrder->canCreatePurchaseOrder())
                         <form method="POST" action="{{ route('tenant.sales-orders.convert-to-purchase-order', $salesOrder) }}">
                             @csrf
                             <button type="submit" class="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-100 dark:hover:bg-slate-700">
@@ -71,6 +78,36 @@
                 </div>
             @endforeach
         </dl>
+
+        @if ($allowedNextStatuses !== [])
+            <section class="border-b border-slate-100 py-5 dark:border-slate-700">
+                <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Update order status</h2>
+                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Move this order through production, testing, dispatch, or hold states.</p>
+                    </div>
+                    <form method="POST" action="{{ route('tenant.sales-orders.status.update', $salesOrder) }}" class="flex flex-1 flex-wrap items-end justify-end gap-3">
+                        @csrf
+                        @method('PATCH')
+                        <div class="w-full sm:w-56">
+                            <label for="salesOrderNextStatus" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Next status</label>
+                            <select id="salesOrderNextStatus" name="status" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
+                                @foreach ($allowedNextStatuses as $nextStatus)
+                                    <option value="{{ $nextStatus->value }}" @selected(old('status') === $nextStatus->value)>{{ $nextStatus->label() }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="w-full sm:max-w-xs sm:flex-1">
+                            <label for="salesOrderStatusNote" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Status note (optional)</label>
+                            <input id="salesOrderStatusNote" name="status_note" type="text" maxlength="500" value="{{ old('status_note') }}" placeholder="e.g., Job started on bay 2, or material hold" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
+                        </div>
+                        <button type="submit" class="inline-flex shrink-0 items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+                            Update status
+                        </button>
+                    </form>
+                </div>
+            </section>
+        @endif
 
         @if ($purchaseOrderReferences->isNotEmpty())
             <section class="mt-6">
@@ -142,6 +179,22 @@
                 <div class="flex justify-between border-t border-slate-200 pt-2 font-semibold dark:border-slate-700"><dt>Total</dt><dd>{{ $money($salesOrder->grand_total) }}</dd></div>
             </dl>
         </div>
+
+        @if ($statusActivities->isNotEmpty())
+            <section class="mt-6 border-t border-slate-100 pt-6 dark:border-slate-700">
+                <h2 class="text-base font-semibold text-slate-900 dark:text-white">Activity &amp; status history</h2>
+                <div class="mt-3 divide-y divide-slate-100 border-y border-slate-200 dark:divide-slate-700 dark:border-slate-700">
+                    @foreach ($statusActivities as $activity)
+                        <div class="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                            <p class="text-slate-700 dark:text-slate-200">{{ $activity->message }}</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">
+                                {{ $actorNames[$activity->user_id] ?? 'User #'.$activity->user_id }} · {{ $activity->created_at?->format('d M Y, h:i A') }}
+                            </p>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+        @endif
     </div>
     @push('scripts')
         <script>

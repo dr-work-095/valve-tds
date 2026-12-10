@@ -101,10 +101,10 @@ Before or alongside building the Phase A reports, extend **Sales Orders** to sup
 - **Purpose:** Track open confirmed Sales Orders (not yet fully `dispatched`, `delivered`, or `cancelled`) and line items approaching or past their promised delivery date.
 - **Source:** `sales_orders` + `sales_order_items` (`status IN ('approved', 'in_production', 'on_hold', 'production_completed', 'under_inspection', 'ready_for_dispatch', 'partially_dispatched')`)
 - **Effective Due Date Logic:** `COALESCE(sales_order_items.delivery_date, sales_orders.requested_delivery_date)`
-- **Columns:** `SO Number`, `Order Date`, `Status`, `Customer`, `Customer PO #`, `Project Ref`, `Line #`, `Item / Valve Spec`, `Fulfilment Type`, `Qty & Unit`, `Line Total`, `Promised Delivery Date`, `Schedule Bucket`, `Days Overdue / Remaining`
-- **Schedule Buckets:** `Overdue`, `Due Today`, `Next 7 Days`, `8–14 Days`, `15–30 Days`, `30+ Days`, `No Delivery Date Set`
-- **Key Metrics:**
-  - Total overdue SO count, line count, and overdue value (`SUM(line_total)`), broken down by execution `status` (e.g., overdue while still `approved` vs `in_production` vs `on_hold` vs `ready_for_dispatch`)
+- **Columns:** `SO Number`, `Order Date`, `Status`, `Customer`, `Customer PO #`, `Project Ref`, `Line #`, `Item / Valve Spec`, `Fulfilment Type`, `Qty & Unit`, `Line Total`, `Promised Delivery Date`, `Schedule Status`, `Days Overdue / Remaining`
+- **Summary & Metrics:**
+  - Single total count and value (`total_count`, `total_value = SUM(line_total)`), without multi-period bucket breakdown cards for now
+  - Line-level `Overdue` / `Scheduled` / `No Date` status indicator and overdue totals (`SUM(line_total)`)
   - Breakdown of due value by `fulfilment_type` (`manufacturing`, `trading`, `outsourcing`, `service`)
   - Count/value of open confirmed SOs missing any delivery date
 
@@ -113,10 +113,10 @@ Before or alongside building the Phase A reports, extend **Sales Orders** to sup
 - **Purpose:** Visibility into upcoming supplier deliveries and overdue POs based on promised dates.
 - **Source:** `purchase_orders` + `purchase_order_items` (`status = 'approved'`)
 - **Effective Due Date Logic:** `COALESCE(purchase_order_items.delivery_date, purchase_orders.expected_delivery_date)`
-- **Columns:** `PO Number`, `Order Date`, `Supplier`, `Line #`, `Item Type`, `Item / Valve / Material Spec`, `Supply Type`, `Qty & Unit`, `Line Total`, `Expected Date`, `Schedule Bucket`, `Days Overdue / Remaining`
-- **Key Metrics:**
-  - Overdue PO count, line count, and overdue commitment value
-  - Incoming schedule grouped by week/month and `supply_type` (`purchase`, `outsourcing`, `job_work`, `service`)
+- **Columns:** `PO Number`, `Order Date`, `Supplier`, `Line #`, `Item Type`, `Item / Valve / Material Spec`, `Supply Type`, `Qty & Unit`, `Line Total`, `Expected Date`, `Schedule Status`, `Days Overdue / Remaining`
+- **Summary & Metrics:**
+  - Single total count and value (`total_count`, `total_value = SUM(line_total)`), without multi-period bucket breakdown cards for now
+  - Line-level `Overdue` / `Scheduled` / `No Date` status indicator and overdue commitment value
   - Count/value of approved POs missing an expected delivery date
 
 #### Report A3: Draft Aging & Approval Bottleneck Report
