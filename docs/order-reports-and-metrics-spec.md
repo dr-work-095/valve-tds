@@ -9,6 +9,8 @@ It is split into two phases so the team can ship immediate reporting value from 
 - **Phase A — Sales Order Execution Statuses + Immediate Reports & Metrics:** Defines the full Sales Order operational status lifecycle (11 statuses from `draft` to `delivered`/`cancelled`) and immediate reporting built on existing tenant tables (`sales_orders`, `sales_order_items`, `purchase_orders`, `purchase_order_items`, `customers`, `sales_order_purchase_order_references`, `purchase_order_sales_order_references`, `generated_datasheets`, `valve_models`, `valve_dimensions`, `materials`, and `activity_logs`).
 - **Phase B — Delivery & Receiving Tracking + Backlog Reports:** Adds lightweight dispatch and receiving (GRN) tracking to enable true quantity-based **Pending Sales Deliveries**, **Pending Purchase Receiving**, **Partial Fulfilment**, and **On-Time Delivery (OTD)** metrics.
 
+> **Implementation status (2026-12-11):** The Phase A report pages are implemented as four sidebar pages — **Overview & Schedule**, **Sales Analytics**, **Procurement Analytics**, and **Cross-Order & Links**. The Overview page presents Reports A1, A2, A3, and A3b as tabs. Section 5 describes the current UI: sidebar navigation, the Advanced filters modal, per-page/per-tab KPI placement, `<x-metric-help>` tooltips, and Export CSV placement. Phase B (delivery/GRN quantity tracking) remains specification only.
+
 ---
 
 ## 2. Current Schema Baseline & Boundaries
@@ -365,40 +367,81 @@ To preserve immutability of approved commercial order pricing and snapshots whil
 
 ## 5. UX, Filtering, Export & Security Requirements
 
-### 5.1 Dashboard KPI Summary Strip
-Top summary cards on the Reports landing view (all respecting the active date/status filters):
-- **Phase A:**
-  - Confirmed Sales Value (`SO` split by `Open Confirmed` vs `Fulfilled` [`dispatched`/`delivered`]) & Order Count (+ `Draft` & `Cancelled` totals)
-  - Approved Purchase Value (`PO`) & Order Count (+ Draft Pipeline)
-  - Sales Orders by Execution Stage (`Approved`, `In Production`, `On Hold`, `Production Completed`, `QC / Testing`, `Ready for Dispatch`, `Partially Dispatched`)
-  - Overdue Sales Lines (Count & Value)
-  - Overdue Purchase Lines (Count & Value)
-  - Uncovered Outsourcing/Trading SOs (Count & Value)
-- **Phase B Additions:**
-  - Open Sales Backlog Value (Pending Delivery)
-  - Open Purchase Receiving Value (Pending GRN)
-  - Supplier OTD % & Customer OTD %
+### 5.1 KPI Summary — Placement by Page and Tab
 
-### 5.2 Standard Filter Controls
-All order reports should support consistent server-side filtering:
-- **Date Range** + Date Basis selector (`Order Date` vs. `Promised / Expected Delivery Date`)
-- **Order Status:**
-  - Sales Orders: individual statuses (`draft`, `approved`, `in_production`, `on_hold`, `production_completed`, `under_inspection`, `ready_for_dispatch`, `partially_dispatched`, `dispatched`, `delivered`, `cancelled`) plus quick groups (`open_confirmed`, `fulfilled`, `confirmed` [all non-draft, non-cancelled], `all`; default `confirmed` for revenue/demand reports and `open_confirmed` for operational due-date schedules)
-  - Purchase Orders: `draft`, `approved`, `all`
-- **Fulfilment / Receiving Status** *(Phase B)* (`pending`, `partially_*`, `completed`)
-- **Contact** (searchable customer/supplier selector)
-- **Fulfilment Type** (`manufacturing`, `trading`, `outsourcing`, `service`) for SOs
-- **Supply Type** (`purchase`, `outsourcing`, `job_work`, `service`) & **Item Type** (`valve`, `material`, `custom`) for POs
-- **Valve Model** / **Material**
-- **Project Reference**
-- **Created By User**
+All KPIs respect the active filters (`OrderReportService::kpis()`). The six Phase A KPIs are **no longer shown as one strip on every page**:
+
+- **Shared strip — Sales Analytics, Procurement Analytics, and Cross-Order & Links only:** Confirmed sales (value + SO count split open/fulfilled), Approved purchases (value + PO count), Overdue SO lines (count & value), Overdue PO lines (count & value), Draft pipeline (SO + PO counts), and Uncovered external SOs (count & value). This strip is rendered by `partials/header-and-filters.blade.php` only when `$activeTab !== 'overview'`.
+- **Overview page:** the shared strip is hidden. The same six KPIs are redistributed into the Overview tab they belong to, above that tab's stats/table (see §5.3.2):
+  - **Execution pipeline** — Confirmed sales, Uncovered external SOs
+  - **Due sales** — Overdue SO lines (plus the tab's own Total)
+  - **Purchase receiving** — Approved purchases, Overdue PO lines (plus the tab's own Total)
+  - **Draft aging** — Draft pipeline
+- **Phase B additions (not yet implemented):** Open Sales Backlog Value (Pending Delivery), Open Purchase Receiving Value (Pending GRN), Supplier OTD % & Customer OTD %.
+
+### 5.2 Standard Filter Controls — Advanced Filters Modal
+
+All order reports share one consistent server-side (GET) filter set. **No filter input is shown directly on the report page.** All fields live inside an **Advanced filters** modal:
+
+- **Trigger:** the `Advanced filters` button beside `Download PDF` in the page header. When any non-default filter is set, the button shows an `N active` badge. Defaults are not counted (`date_basis = order_date`, `so_status = confirmed`, `po_status = approved`).
+- **Modal:** a native `<dialog id="advanced-filters-modal">` rendered **inside** the GET form, fixed-centered, `max-w-6xl`, scrollable (`max-h-[calc(100vh-2rem)] overflow-y-auto`), with a dimmed backdrop. Keeping the dialog inside the form means its inputs submit together with the form.
+- **Field order inside the modal:** `date_from` and `date_to` first, followed by:
+  - **Date Basis** (`order_date` vs. `delivery_date` / Promised-Expected Delivery)
+  - **SO status:** quick groups (`confirmed` [all non-draft, non-cancelled; default], `open_confirmed`, `fulfilled`, `all`) plus individual statuses (`draft`, `approved`, `in_production`, `on_hold`, `production_completed`, `under_inspection`, `ready_for_dispatch`, `partially_dispatched`, `dispatched`, `delivered`, `cancelled`)
+  - **PO status:** `approved` (default), `draft`, `all`
+  - **Contact** (`customer_id`, customer/supplier selector)
+  - **SO fulfilment type** (`manufacturing`, `trading`, `outsourcing`, `service`)
+  - **PO supply type** (`purchase`, `outsourcing`, `job_work`, `service`)
+  - **Valve model** (`valve_model_id`) / **Material** (`material_id`)
+  - **Project reference** (text input with a `<datalist>` of existing references)
+  - **Created by** (`created_by_user_id`)
+- **Footer:** only **Apply filters** submits the form (a GET request to the current report page). **Close** dismisses the modal without applying. There is no Apply button on the report page itself.
+- **Phase B (not yet implemented):** Fulfilment / Receiving Status filters (`pending`, `partially_*`, `completed`).
 
 ### 5.3 UI, Export & Performance Standards
 Consistent with [`docs/plan/README.md`](plan/README.md) and [`docs/plan/08-trading-contacts-and-orders.md`](plan/08-trading-contacts-and-orders.md):
+
+#### 5.3.1 Navigation — Reports Sidebar
+
+The four report pages are reached from the **Reports** group in the tenant sidebar (`resources/views/components/layouts/dashboard.blade.php`). Each link uses `routeIs()` active styling with `aria-current="page"` on the current page. There is no in-page tab navigation between these pages (the former in-page tab bar was removed); `$activeTab`/`$tabAction` are still used internally to target the filter form, the PDF export `tab` parameter, and KPI-strip visibility.
+
+| Page (sidebar label) | Route name | URL | Reports shown |
+|---|---|---|---|
+| Overview & Schedule | `tenant.reports.orders.index` | `GET reports/orders` | A1, A2, A3, A3b (as Overview tabs, §5.3.2) |
+| Sales Analytics | `tenant.reports.orders.sales` | `GET reports/orders/sales` | A4–A10 |
+| Procurement Analytics | `tenant.reports.orders.procurement` | `GET reports/orders/procurement` | A11–A14 |
+| Cross-Order & Links | `tenant.reports.orders.cross-order` | `GET reports/orders/cross-order` | A15–A18 |
+
+#### 5.3.2 Overview Tabs
+
+The Overview page (`tenant/reports/orders/overview.blade.php`) groups A1/A2/A3/A3b under four small (`text-sm`) tabs. There are no per-tab `<h2>` titles or description paragraphs; each tab's KPIs/stats sit directly above its table.
+
+| Tab | Report | KPIs at top of tab |
+|---|---|---|
+| Execution pipeline (default) | A3b — Sales Order Execution Pipeline | Confirmed sales, Uncovered external SOs (+ dispatch queue, hold/cancel rates, stage cycle times) |
+| Due sales | A1 — Due & Overdue Sales Delivery Schedule | Total, Overdue SO lines |
+| Purchase receiving | A2 — Expected Purchase Receiving Schedule | Total, Approved purchases, Overdue PO lines |
+| Draft aging | A3 — Draft Aging & Approval Bottleneck | Draft pipeline (+ aging buckets `0–2` / `3–7` / `8–14` / `15+` days, at-risk drafts, avg approval turnaround as a stats row) |
+
+Accessibility and persistence: ARIA `tablist`/`tab`/`tabpanel` roles with `aria-selected`/`aria-controls`, keyboard navigation (ArrowLeft/ArrowRight/Home/End), URL-hash persistence (`#execution-pipeline`, `#due-sales`, `#due-purchases`, `#draft-aging`), and `sessionStorage` key `order-reports-overview-tab`. Resolution order is hash → session storage → default `execution-pipeline`.
+
+#### 5.3.3 Metric Help Tooltips
+
+Overview metric labels carry a help icon via the anonymous Blade component `<x-metric-help text="..." />` (`resources/views/components/metric-help.blade.php`); there are currently **20 usages, all on the Overview page**.
+
+- **Icon:** Lucide `circle-help`, rendered as `<i data-lucide="circle-help">`. The canonical `CircleHelp` icon must stay in the `createIcons()` whitelist in `resources/js/app.js` (the app uses the npm `lucide` package, not a Blade icon package).
+- **Tooltip:** a custom styled span with `role="tooltip"`, shown on hover and on keyboard focus (`group-hover` / `group-focus-within`). It deliberately has **no native `title` attribute**, to avoid a duplicate browser tooltip. The wrapper is `tabindex="0"` with `aria-label` carrying the same text, so the explanation is reachable by keyboard and screen readers.
+- **Wording:** short, simple easy-English explanations written from the metric definitions in `OrderReportService::kpis()` / `buildExecutionPipeline()` (e.g. what counts, what is excluded, what a dash means).
+- **Not yet applied:** the shared KPI strip on Sales/Procurement/Cross-Order pages has no help icons yet (follow-up).
+
+#### 5.3.4 Exports
+
+- **Download PDF** (page header) exports the current page/tab (`tab = $activeTab`) and respects the active filters.
+- **Export CSV** is provided per report section, respecting the active filters:
+  - **Overview:** inside each tab's primary metrics grid as the **last cell**, right-aligned and vertically centred (`items-center justify-end`). Execution pipeline and Due sales: 3rd cell of a `sm:grid-cols-3` grid. Purchase receiving: 4th cell of a `lg:grid-cols-4` grid (its Total is folded into the grid as the first KPI). Draft aging: a spanned cell (`sm:col-span-2 sm:col-start-2`). On mobile the button drops to its own right-aligned row.
+  - **Sales / Procurement / Cross-Order pages:** in each section header, as before.
+- **Formats:** CSV is a streamed response (UTF-8, safe formula-injection escaping on text fields); PDF is an on-demand **DOMPDF** summary/print view with tenant letterhead and `private, no-store` cache headers.
 - **Listings:** Server-side **DataTables** (`serverSide: true`, `processing: true`) with allow-listed sort columns, pagination, and responsive horizontal scrolling.
-- **Exports:**
-  - **CSV** (streamed response for large datasets, UTF-8 with safe formula-injection escaping on text fields).
-  - **PDF** (on-demand **DOMPDF** summary/print views with tenant letterhead, `private, no-store` cache headers).
 - **Database Indexing Recommendations (Phase A/B):**
   - Add indexes as report usage grows on:
     - `sales_orders (status, requested_delivery_date)` and `sales_orders (project_reference)`

@@ -1,6 +1,6 @@
-import { createIcons, Eye, FileText, Minus, Pencil, Plus, Trash2 } from 'lucide';
+import { createIcons, CircleHelp, Eye, FileText, Minus, Pencil, Plus, Trash2 } from 'lucide';
 
-createIcons({ icons: { Eye, FileText, Minus, Pencil, Plus, Trash2 }, inTemplates: true });
+createIcons({ icons: { CircleHelp, Eye, FileText, Minus, Pencil, Plus, Trash2 }, inTemplates: true });
 
 const sidebar = document.getElementById('sidebar');
 const mobileBackdrop = document.getElementById('mobileBackdrop');

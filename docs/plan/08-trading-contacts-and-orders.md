@@ -108,6 +108,36 @@ Purchase Orders use the same Draft and Approved lifecycle. Supplier details and
 selected Valve/Dimension or Material details are snapshotted at save time.
 Approved orders are immutable through the edit and delete endpoints.
 
+### 4. Order reports
+
+Tenant users get read-only reporting over Contacts, Sales Orders, and Purchase
+Orders under the **Reports** group in the sidebar. Full report and metric
+definitions live in
+[`docs/order-reports-and-metrics-spec.md`](../order-reports-and-metrics-spec.md)
+(§5 describes the current UI); in brief:
+
+- **Four pages:** Overview & Schedule, Sales Analytics, Procurement Analytics,
+  and Cross-Order & Links, each with `routeIs()` active styling. There is no
+  in-page tab navigation between these pages.
+- **Overview tabs:** Execution pipeline, Due sales, Purchase receiving, and
+  Draft aging (ARIA tablist with keyboard navigation, persisted via URL hash
+  and `sessionStorage` key `order-reports-overview-tab`). The shared six-KPI
+  strip is hidden on Overview and its KPIs are redistributed into the tab they
+  belong to; the strip remains on the other three pages.
+- **Advanced filters:** all filters (dates first, then date basis, SO/PO
+  status, contact, fulfilment/supply type, valve model, material, project
+  reference, created by) live inside a modal opened from the page header, with
+  an `N active` badge for non-default values. No filter inputs are shown on the
+  report page itself.
+- **Metric help:** Overview metric labels carry Lucide `circle-help` tooltips
+  via `<x-metric-help>` (20 usages, Overview only), written in simple English
+  from the `OrderReportService` metric definitions.
+- **Exports:** `Download PDF` in the page header exports the current page with
+  the active filters; `Export CSV` is per report section — on Overview it sits
+  as the last, right-aligned, vertically centred cell of each tab's metrics
+  grid. CSV is streamed with formula-injection escaping; PDF is on-demand
+  DOMPDF.
+
 ## User interface
 
 All three modules follow the existing tenant catalog UI:
@@ -166,6 +196,7 @@ The feature is exposed under authenticated tenant initialization:
 | Contacts | `/contacts` | `/contacts/data` |
 | Sales Orders | `/sales-orders` | `/sales-orders/data`, `/sales-orders/{id}/pdf` |
 | Purchase Orders | `/purchase-orders` | `/purchase-orders/data`, `/purchase-orders/{id}/pdf` |
+| Order reports | `/reports/orders` (Overview), `/reports/orders/sales`, `/reports/orders/procurement`, `/reports/orders/cross-order` | `/reports/orders/export/csv`, `/reports/orders/export/pdf` |
 
 ## Verification
 
@@ -176,11 +207,14 @@ Focused coverage exists for:
   approval locking, listing/detail, and inline PDF
 - Purchase Order create/update/delete, master-item snapshots, totals, listing,
   and inline PDF
+- Order reports render all four pages, respect filters, enforce tenant
+  isolation, and export CSV (with formula-injection neutralization) and PDF
+  (`tests/Feature/TenantOrderReportsTest.php`)
 
 Run the focused feature set with:
 
 ```sh
-php artisan test --compact tests/Feature/TenantContactTest.php tests/Feature/TenantSalesOrderCrudTest.php tests/Feature/TenantSalesOrderFormTest.php tests/Feature/TenantPurchaseOrderCrudTest.php tests/Feature/TenantPurchaseOrderFormTest.php
+php artisan test --compact tests/Feature/TenantContactTest.php tests/Feature/TenantSalesOrderCrudTest.php tests/Feature/TenantSalesOrderFormTest.php tests/Feature/TenantPurchaseOrderCrudTest.php tests/Feature/TenantPurchaseOrderFormTest.php tests/Feature/TenantOrderReportsTest.php
 ```
 
 ## Current boundaries

@@ -4,6 +4,10 @@ Baseline audit date: 2026-12-01
 
 Trading workflow documentation updated: 2026-12-08
 
+Order reports UI documentation updated: 2026-12-11 (sidebar pages, Advanced
+filters modal, Overview tabs with per-tab KPIs, `<x-metric-help>` tooltips,
+per-tab Export CSV)
+
 ## Summary
 
 | Area | Status | Evidence |
@@ -15,6 +19,7 @@ Trading workflow documentation updated: 2026-12-08
 | Catalog and configuration | PASS | Material, valve model, dimension, BOM, and limit tests |
 | Datasheet flow | PASS | Setup, preview, editor, snapshot, revision, PDF, and quota tests |
 | Trading workflow | PASS | Contact, Sales Order, and Purchase Order CRUD, calculations, lifecycle, and PDF tests |
+| Order reports UI | PENDING VERIFICATION | `TenantOrderReportsTest` previously hung with the tenant test database unavailable; rerun once a DB is available. Blade views compile (`view:cache`) and `npm run build` passes |
 | Media and file handling | PASS | Private tenant storage, MIME, cache, traversal, and cross-tenant tests |
 | Flow gaps | PASS WITH NOTES | One stale dashboard assertion was corrected; no application-flow defect was reproduced |
 | Dependency security | OPEN | Composer audit reports five advisories affecting three Symfony packages |
@@ -62,6 +67,7 @@ Trading workflow documentation updated: 2026-12-08
 | Sales Orders | `tests/Feature/TenantSalesOrderCrudTest.php` | PASS |
 | Sales Order form | `tests/Feature/TenantSalesOrderFormTest.php` | PASS |
 | Purchase Orders | `tests/Feature/TenantPurchaseOrderCrudTest.php` | PASS |
+| Order reports | `tests/Feature/TenantOrderReportsTest.php` | PENDING VERIFICATION (see above) |
 | Purchase Order form | `tests/Feature/TenantPurchaseOrderFormTest.php` | PASS |
 
 ## Audit Findings

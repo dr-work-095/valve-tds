@@ -29,6 +29,11 @@ into sequenced implementation work and verifiable exit criteria.
 - [Trading Contacts, Sales Orders, and Purchase Orders](08-trading-contacts-and-orders.md) —
   documents the implemented tenant Contact registry, transactional order
   numbering, line-item snapshots, draft/approval controls, and runtime PDFs.
+- [Sales Order & Purchase Order Reports and Metrics Specification](../order-reports-and-metrics-spec.md) —
+  defines the implemented order-report pages (Overview & Schedule, Sales
+  Analytics, Procurement Analytics, Cross-Order & Links), the Advanced filters
+  modal, per-page/per-tab KPIs, metric help tooltips, and CSV/PDF exports (§5
+  describes the current UI).
 
 ## Cross-phase requirements
 
