@@ -175,7 +175,7 @@
     });
 </script>
 
-@if (($activeTab ?? '') !== 'overview')
+@if (!in_array($activeTab ?? '', ['overview', 'sales'], true))
 <section class="mt-6 grid grid-cols-2 gap-x-8 gap-y-6 border-b border-slate-200 pb-6 lg:grid-cols-6 dark:border-slate-700" aria-label="Order KPI summary">
     <div>
         <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Confirmed sales</p>

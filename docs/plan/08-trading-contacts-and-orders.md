@@ -123,20 +123,30 @@ definitions live in
   Draft aging (ARIA tablist with keyboard navigation, persisted via URL hash
   and `sessionStorage` key `order-reports-overview-tab`). The shared six-KPI
   strip is hidden on Overview and its KPIs are redistributed into the tab they
-  belong to; the strip remains on the other three pages.
+  belong to.
+- **Sales tabs:** Order book (A4), Customers & projects (A5+A6), Fulfilment &
+  valve demand (A7+A8), and Tax & team (A9+A10), with the same ARIA/keyboard/
+  hash/`sessionStorage` (`sales-reports-tab`) behaviour. Each table has its own
+  metrics grid directly above it — the four sales-relevant KPIs (Confirmed
+  sales, Overdue SO lines, Uncovered external SOs, Draft pipeline) are
+  redistributed into their tabs; the two purchase KPIs are not shown on this
+  page. The shared strip therefore remains only on Procurement and
+  Cross-Order. Each of the seven Sales tables shows its `<h2>` title above its
+  metrics grid (descriptions are not shown).
 - **Advanced filters:** all filters (dates first, then date basis, SO/PO
   status, contact, fulfilment/supply type, valve model, material, project
   reference, created by) live inside a modal opened from the page header, with
   an `N active` badge for non-default values. No filter inputs are shown on the
   report page itself.
-- **Metric help:** Overview metric labels carry Lucide `circle-help` tooltips
-  via `<x-metric-help>` (20 usages, Overview only), written in simple English
-  from the `OrderReportService` metric definitions.
+- **Metric help:** Overview and Sales metric labels and table headers carry
+  Lucide `circle-help` tooltips via `<x-metric-help>` (69 usages: 20 Overview,
+  49 Sales), written in simple English from the `OrderReportService` metric
+  definitions.
 - **Exports:** `Download PDF` in the page header exports the current page with
-  the active filters; `Export CSV` is per report section — on Overview it sits
-  as the last, right-aligned, vertically centred cell of each tab's metrics
-  grid. CSV is streamed with formula-injection escaping; PDF is on-demand
-  DOMPDF.
+  the active filters; `Export CSV` is per report section — on Overview and
+  Sales it sits as the last, right-aligned, vertically centred cell of each
+  per-table metrics grid. CSV is streamed with formula-injection escaping; PDF
+  is on-demand DOMPDF.
 
 ## User interface
 

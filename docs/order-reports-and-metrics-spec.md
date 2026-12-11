@@ -9,7 +9,7 @@ It is split into two phases so the team can ship immediate reporting value from 
 - **Phase A — Sales Order Execution Statuses + Immediate Reports & Metrics:** Defines the full Sales Order operational status lifecycle (11 statuses from `draft` to `delivered`/`cancelled`) and immediate reporting built on existing tenant tables (`sales_orders`, `sales_order_items`, `purchase_orders`, `purchase_order_items`, `customers`, `sales_order_purchase_order_references`, `purchase_order_sales_order_references`, `generated_datasheets`, `valve_models`, `valve_dimensions`, `materials`, and `activity_logs`).
 - **Phase B — Delivery & Receiving Tracking + Backlog Reports:** Adds lightweight dispatch and receiving (GRN) tracking to enable true quantity-based **Pending Sales Deliveries**, **Pending Purchase Receiving**, **Partial Fulfilment**, and **On-Time Delivery (OTD)** metrics.
 
-> **Implementation status (2026-12-11):** The Phase A report pages are implemented as four sidebar pages — **Overview & Schedule**, **Sales Analytics**, **Procurement Analytics**, and **Cross-Order & Links**. The Overview page presents Reports A1, A2, A3, and A3b as tabs. Section 5 describes the current UI: sidebar navigation, the Advanced filters modal, per-page/per-tab KPI placement, `<x-metric-help>` tooltips, and Export CSV placement. Phase B (delivery/GRN quantity tracking) remains specification only.
+> **Implementation status (2026-12-11):** The Phase A report pages are implemented as four sidebar pages — **Overview & Schedule**, **Sales Analytics**, **Procurement Analytics**, and **Cross-Order & Links**. The Overview page presents Reports A1, A2, A3, and A3b as tabs, and the Sales Analytics page presents Reports A4–A10 as tabs. Section 5 describes the current UI: sidebar navigation, the Advanced filters modal, per-page/per-tab KPI placement, `<x-metric-help>` tooltips, and Export CSV placement. Phase B (delivery/GRN quantity tracking) remains specification only.
 
 ---
 
@@ -371,12 +371,13 @@ To preserve immutability of approved commercial order pricing and snapshots whil
 
 All KPIs respect the active filters (`OrderReportService::kpis()`). The six Phase A KPIs are **no longer shown as one strip on every page**:
 
-- **Shared strip — Sales Analytics, Procurement Analytics, and Cross-Order & Links only:** Confirmed sales (value + SO count split open/fulfilled), Approved purchases (value + PO count), Overdue SO lines (count & value), Overdue PO lines (count & value), Draft pipeline (SO + PO counts), and Uncovered external SOs (count & value). This strip is rendered by `partials/header-and-filters.blade.php` only when `$activeTab !== 'overview'`.
+- **Shared strip — Procurement Analytics and Cross-Order & Links only:** Confirmed sales (value + SO count split open/fulfilled), Approved purchases (value + PO count), Overdue SO lines (count & value), Overdue PO lines (count & value), Draft pipeline (SO + PO counts), and Uncovered external SOs (count & value). This strip is rendered by `partials/header-and-filters.blade.php` only when `$activeTab` is not `overview` or `sales`.
 - **Overview page:** the shared strip is hidden. The same six KPIs are redistributed into the Overview tab they belong to, above that tab's stats/table (see §5.3.2):
   - **Execution pipeline** — Confirmed sales, Uncovered external SOs
   - **Due sales** — Overdue SO lines (plus the tab's own Total)
   - **Purchase receiving** — Approved purchases, Overdue PO lines (plus the tab's own Total)
   - **Draft aging** — Draft pipeline
+- **Sales Analytics page:** the shared strip is hidden. The four sales-relevant KPIs are redistributed into the Sales tabs they belong to (see §5.3.2): Confirmed sales and Overdue SO lines (Order book), Uncovered external SOs (Fulfilment & valve demand), and Draft pipeline (Tax & team). The two purchase KPIs (Approved purchases, Overdue PO lines) are not shown on this page.
 - **Phase B additions (not yet implemented):** Open Sales Backlog Value (Pending Delivery), Open Purchase Receiving Value (Pending GRN), Supplier OTD % & Customer OTD %.
 
 ### 5.2 Standard Filter Controls — Advanced Filters Modal
@@ -408,7 +409,7 @@ The four report pages are reached from the **Reports** group in the tenant sideb
 | Page (sidebar label) | Route name | URL | Reports shown |
 |---|---|---|---|
 | Overview & Schedule | `tenant.reports.orders.index` | `GET reports/orders` | A1, A2, A3, A3b (as Overview tabs, §5.3.2) |
-| Sales Analytics | `tenant.reports.orders.sales` | `GET reports/orders/sales` | A4–A10 |
+| Sales Analytics | `tenant.reports.orders.sales` | `GET reports/orders/sales` | A4–A10 (as Sales tabs, §5.3.2) |
 | Procurement Analytics | `tenant.reports.orders.procurement` | `GET reports/orders/procurement` | A11–A14 |
 | Cross-Order & Links | `tenant.reports.orders.cross-order` | `GET reports/orders/cross-order` | A15–A18 |
 
@@ -425,21 +426,33 @@ The Overview page (`tenant/reports/orders/overview.blade.php`) groups A1/A2/A3/A
 
 Accessibility and persistence: ARIA `tablist`/`tab`/`tabpanel` roles with `aria-selected`/`aria-controls`, keyboard navigation (ArrowLeft/ArrowRight/Home/End), URL-hash persistence (`#execution-pipeline`, `#due-sales`, `#due-purchases`, `#draft-aging`), and `sessionStorage` key `order-reports-overview-tab`. Resolution order is hash → session storage → default `execution-pipeline`.
 
+The Sales Analytics page (`tenant/reports/orders/sales.blade.php`) uses the same pattern for Reports A4–A10, grouped under four small (`text-sm`) tabs. Each of the seven tables has a visible `<h2>` title above its own metrics grid (A4 “Sales order book & revenue summary”, A5 “Customer-wise sales & concentration”, A6 “Project & customer PO tracking”, A7 “Sales fulfilment mix”, A8 “Valve model, size & pressure class demand”, A9 “Sales discount & GST register”, A10 “Sales team order activity”); the former description paragraphs are not shown. Tabs carrying two tables get one title + metrics grid per table, with a dedicated Export CSV in each. Tab buttons also carry `title` attributes with the full report names.
+
+| Tab | Report(s) | Metrics grid above each table |
+|---|---|---|
+| Order book (default) | A4 — Sales Order Book & Revenue Summary | Confirmed sales, Overdue SO lines (+ Export CSV `sales-summary`) |
+| Customers & projects | A5 — Customer-Wise Sales & Concentration; A6 — Project & Customer PO Tracking | Top 5 concentration %, Repeat customers, Dormant customers (60d) (+ `customers`); Projects/POs, Total project value (+ `projects`) |
+| Fulfilment & valve demand | A7 — Sales Fulfilment Mix; A8 — Valve Model, Size, Pressure Class & End Connection Demand | Uncovered external SOs, Total line value (+ `fulfilment-mix`); Catalog orders vs Custom/service orders (+ `valve-demand`) |
+| Tax & team | A9 — Commercial Discount & GST Register; A10 — Team/User Order Activity | Draft pipeline, Taxable value, Total tax (+ `sales-tax-register`); Team members, Team confirmed value (+ `sales-team`) |
+
+A5's concentration sentence and A9's high-discount order list are converted into the grids/notes above their tables. Accessibility and persistence mirror Overview: `data-sales-tab`/`data-sales-panel` attributes, ArrowLeft/ArrowRight/Home/End keyboard navigation, URL-hash persistence (`#order-book`, `#customers-projects`, `#fulfilment-demand`, `#tax-team`), and `sessionStorage` key `sales-reports-tab`. Resolution order is hash → session storage → default `order-book`.
+
 #### 5.3.3 Metric Help Tooltips
 
-Overview metric labels carry a help icon via the anonymous Blade component `<x-metric-help text="..." />` (`resources/views/components/metric-help.blade.php`); there are currently **20 usages, all on the Overview page**.
+Overview and Sales metric labels and table headers carry a help icon via the anonymous Blade component `<x-metric-help text="..." />` (`resources/views/components/metric-help.blade.php`); there are currently **69 usages: 20 on the Overview page and 49 on the Sales Analytics page**.
 
 - **Icon:** Lucide `circle-help`, rendered as `<i data-lucide="circle-help">`. The canonical `CircleHelp` icon must stay in the `createIcons()` whitelist in `resources/js/app.js` (the app uses the npm `lucide` package, not a Blade icon package).
 - **Tooltip:** a custom styled span with `role="tooltip"`, shown on hover and on keyboard focus (`group-hover` / `group-focus-within`). It deliberately has **no native `title` attribute**, to avoid a duplicate browser tooltip. The wrapper is `tabindex="0"` with `aria-label` carrying the same text, so the explanation is reachable by keyboard and screen readers.
 - **Wording:** short, simple easy-English explanations written from the metric definitions in `OrderReportService::kpis()` / `buildExecutionPipeline()` (e.g. what counts, what is excluded, what a dash means).
-- **Not yet applied:** the shared KPI strip on Sales/Procurement/Cross-Order pages has no help icons yet (follow-up).
+- **Not yet applied:** the shared KPI strip on Procurement/Cross-Order pages has no help icons yet (follow-up).
 
 #### 5.3.4 Exports
 
 - **Download PDF** (page header) exports the current page/tab (`tab = $activeTab`) and respects the active filters.
 - **Export CSV** is provided per report section, respecting the active filters:
   - **Overview:** inside each tab's primary metrics grid as the **last cell**, right-aligned and vertically centred (`items-center justify-end`). Execution pipeline and Due sales: 3rd cell of a `sm:grid-cols-3` grid. Purchase receiving: 4th cell of a `lg:grid-cols-4` grid (its Total is folded into the grid as the first KPI). Draft aging: a spanned cell (`sm:col-span-2 sm:col-start-2`). On mobile the button drops to its own right-aligned row.
-  - **Sales / Procurement / Cross-Order pages:** in each section header, as before.
+  - **Sales page:** inside each tab's per-table metrics grid as the **last cell**, right-aligned and vertically centred (`col-span-2 flex items-center justify-end sm:col-span-1`) — the same rule as Overview. Tabs with two tables get one grid (and one Export CSV) per table.
+  - **Procurement / Cross-Order pages:** in each section header, as before.
 - **Formats:** CSV is a streamed response (UTF-8, safe formula-injection escaping on text fields); PDF is an on-demand **DOMPDF** summary/print view with tenant letterhead and `private, no-store` cache headers.
 - **Listings:** Server-side **DataTables** (`serverSide: true`, `processing: true`) with allow-listed sort columns, pagination, and responsive horizontal scrolling.
 - **Database Indexing Recommendations (Phase A/B):**
