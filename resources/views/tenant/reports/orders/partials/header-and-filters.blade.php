@@ -18,7 +18,7 @@
 <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Order reports &amp; metrics</h1>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Sales order execution pipeline, due schedules, procurement spend, and cross-order analytics.</p>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Sales work progress, delivery dates, purchase spending, and sales–purchase links.</p>
     </div>
     <div class="flex shrink-0 items-center gap-3">
         <a href="{{ route('tenant.reports.orders.export.pdf', array_merge($activeQuery, ['tab' => $activeTab])) }}" target="_blank" rel="noopener"
@@ -67,30 +67,30 @@
                     class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
             </div>
             <div>
-                <label for="filterDateBasis" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Date basis</label>
+                <label for="filterDateBasis" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Filter dates by</label>
             <select id="filterDateBasis" name="date_basis" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                 <option value="order_date" @selected($filters['date_basis'] === 'order_date')>Order date</option>
-                <option value="delivery_date" @selected($filters['date_basis'] === 'delivery_date')>Promised / expected delivery</option>
+                <option value="delivery_date" @selected($filters['date_basis'] === 'delivery_date')>Delivery date</option>
             </select>
         </div>
         <div>
-            <label for="filterSoStatus" class="block text-xs font-medium text-slate-600 dark:text-slate-300">SO status</label>
+            <label for="filterSoStatus" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Sales order status</label>
             <select id="filterSoStatus" name="so_status" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
-                <option value="confirmed" @selected($filters['so_status'] === 'confirmed')>Confirmed (All active + fulfilled)</option>
-                <option value="open_confirmed" @selected($filters['so_status'] === 'open_confirmed')>Open confirmed</option>
-                <option value="fulfilled" @selected($filters['so_status'] === 'fulfilled')>Fulfilled (Dispatched / Delivered)</option>
-                <option value="all" @selected($filters['so_status'] === 'all')>All SO statuses</option>
+                <option value="confirmed" @selected($filters['so_status'] === 'confirmed')>Approved (all open + sent)</option>
+                <option value="open_confirmed" @selected($filters['so_status'] === 'open_confirmed')>Open (approved, work going on)</option>
+                <option value="fulfilled" @selected($filters['so_status'] === 'fulfilled')>Sent / delivered</option>
+                <option value="all" @selected($filters['so_status'] === 'all')>All sales order stages</option>
                 @foreach (\App\Enums\SalesOrderStatus::cases() as $statusOption)
                     <option value="{{ $statusOption->value }}" @selected($filters['so_status'] === $statusOption->value)>{{ $statusOption->label() }}</option>
                 @endforeach
             </select>
         </div>
         <div>
-            <label for="filterPoStatus" class="block text-xs font-medium text-slate-600 dark:text-slate-300">PO status</label>
+            <label for="filterPoStatus" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Purchase order status</label>
             <select id="filterPoStatus" name="po_status" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                 <option value="approved" @selected($filters['po_status'] === 'approved')>Approved</option>
                 <option value="draft" @selected($filters['po_status'] === 'draft')>Draft</option>
-                <option value="all" @selected($filters['po_status'] === 'all')>All PO statuses</option>
+                <option value="all" @selected($filters['po_status'] === 'all')>All purchase order stages</option>
             </select>
         </div>
         <div>
@@ -103,7 +103,7 @@
             </select>
         </div>
         <div>
-            <label for="filterFulfilment" class="block text-xs font-medium text-slate-600 dark:text-slate-300">SO fulfilment type</label>
+            <label for="filterFulfilment" class="block text-xs font-medium text-slate-600 dark:text-slate-300">How sales item is made</label>
             <select id="filterFulfilment" name="fulfilment_type" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                 <option value="">All types</option>
                 @foreach (['manufacturing', 'trading', 'outsourcing', 'service'] as $type)
@@ -112,7 +112,7 @@
             </select>
         </div>
         <div>
-            <label for="filterSupply" class="block text-xs font-medium text-slate-600 dark:text-slate-300">PO supply type</label>
+            <label for="filterSupply" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Purchase type</label>
             <select id="filterSupply" name="supply_type" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                 <option value="">All types</option>
                 @foreach (['purchase', 'outsourcing', 'job_work', 'service'] as $type)
@@ -139,8 +139,8 @@
             </select>
         </div>
         <div>
-            <label for="filterProject" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Project reference</label>
-            <input id="filterProject" name="project_reference" type="text" list="reportProjectRefs" value="{{ $filters['project_reference'] }}" placeholder="Filter project ref"
+            <label for="filterProject" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Project</label>
+            <input id="filterProject" name="project_reference" type="text" list="reportProjectRefs" value="{{ $filters['project_reference'] }}" placeholder="Type project name or number"
                 class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
             <datalist id="reportProjectRefs">
                 @foreach ($filterOptions['projectReferences'] as $ref)
@@ -175,35 +175,35 @@
     });
 </script>
 
-@if (!in_array($activeTab ?? '', ['overview', 'sales'], true))
-<section class="mt-6 grid grid-cols-2 gap-x-8 gap-y-6 border-b border-slate-200 pb-6 lg:grid-cols-6 dark:border-slate-700" aria-label="Order KPI summary">
+@if (!in_array($activeTab ?? '', ['overview', 'sales', 'procurement', 'cross-order'], true))
+<section class="mt-6 grid grid-cols-2 gap-x-8 gap-y-6 border-b border-slate-200 pb-6 lg:grid-cols-6 dark:border-slate-700" aria-label="Order summary">
     <div>
-        <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Confirmed sales</p>
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Approved sales</p>
         <p class="mt-1.5 text-2xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">{{ $money($kpis['confirmed_sales_value']) }}</p>
-        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ $kpis['confirmed_sales_count'] }} SOs ({{ $kpis['open_confirmed_count'] }} open / {{ $kpis['fulfilled_sales_count'] }} fulfilled)</p>
+        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ $kpis['confirmed_sales_count'] }} sales orders ({{ $kpis['open_confirmed_count'] }} open / {{ $kpis['fulfilled_sales_count'] }} sent)</p>
     </div>
     <div>
         <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Approved purchases</p>
         <p class="mt-1.5 text-2xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">{{ $money($kpis['approved_purchase_value']) }}</p>
-        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ $kpis['approved_purchase_count'] }} POs</p>
+        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ $kpis['approved_purchase_count'] }} purchase orders</p>
     </div>
     <div>
-        <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Overdue SO lines</p>
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Late sales items</p>
         <p class="mt-1.5 text-2xl font-bold tracking-tight tabular-nums {{ $kpis['overdue_sales_count'] > 0 ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-white' }}">{{ number_format($kpis['overdue_sales_count']) }}</p>
         <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Value {{ $money($kpis['overdue_sales_value']) }}</p>
     </div>
     <div>
-        <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Overdue PO lines</p>
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Late purchase items</p>
         <p class="mt-1.5 text-2xl font-bold tracking-tight tabular-nums {{ $kpis['overdue_purchase_count'] > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-white' }}">{{ number_format($kpis['overdue_purchase_count']) }}</p>
         <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Value {{ $money($kpis['overdue_purchase_value']) }}</p>
     </div>
     <div>
-        <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Draft pipeline</p>
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Draft orders waiting</p>
         <p class="mt-1.5 text-2xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">{{ $kpis['draft_sales_count'] + $kpis['draft_purchase_count'] }}</p>
-        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">SO {{ $kpis['draft_sales_count'] }} · PO {{ $kpis['draft_purchase_count'] }}</p>
+        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Sales {{ $kpis['draft_sales_count'] }} · Purchase {{ $kpis['draft_purchase_count'] }}</p>
     </div>
     <div>
-        <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Uncovered external SOs</p>
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Orders waiting for purchase</p>
         <p class="mt-1.5 text-2xl font-bold tracking-tight tabular-nums {{ $kpis['uncovered_so_count'] > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-900 dark:text-white' }}">{{ number_format($kpis['uncovered_so_count']) }}</p>
         <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Value {{ $money($kpis['uncovered_so_value']) }}</p>
     </div>

@@ -51,7 +51,7 @@ class TenantOrderReportsTest extends TestCase
             ->get(route('tenant.reports.orders.index'))
             ->assertOk()
             ->assertSee('Order reports')
-            ->assertSee('Sales order execution pipeline')
+            ->assertSee('Sales work progress')
             ->assertSee('SO-2026-0002') // On hold order
             ->assertSee('PO-2026-0001')
             ->assertDontSee('Due Today')
@@ -61,7 +61,7 @@ class TenantOrderReportsTest extends TestCase
         $this->actingAs($user, 'web')
             ->get(route('tenant.reports.orders.sales'))
             ->assertOk()
-            ->assertSee('Sales order book')
+            ->assertSee('Monthly sales orders and money received')
             ->assertSee('Apex Valves')
             ->assertSee('PRJ-VALVE-99')
             ->assertSee('Gate Valve');
@@ -70,7 +70,7 @@ class TenantOrderReportsTest extends TestCase
         $this->actingAs($user, 'web')
             ->get(route('tenant.reports.orders.procurement'))
             ->assertOk()
-            ->assertSee('Procurement spend summary')
+            ->assertSee('Monthly purchase summary')
             ->assertSee('Apex Valves')
             ->assertSee('ASTM A216 WCB');
 
@@ -78,10 +78,10 @@ class TenantOrderReportsTest extends TestCase
         $this->actingAs($user, 'web')
             ->get(route('tenant.reports.orders.cross-order'))
             ->assertOk()
-            ->assertSee('Linked SO')
-            ->assertSee('Uncovered outsourcing / trading sales orders')
+            ->assertSee('Profit on sales orders linked to purchase orders')
+            ->assertSee('Sales orders still waiting for a purchase order')
             ->assertSee('SO-2026-0003') // Uncovered outsourcing SO
-            ->assertSee('Dual role');
+            ->assertSee('Both roles');
 
         // CSV Export + formula-injection neutralization
         $csvResponse = $this->actingAs($user, 'web')

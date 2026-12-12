@@ -130,23 +130,43 @@ definitions live in
   metrics grid directly above it — the four sales-relevant KPIs (Confirmed
   sales, Overdue SO lines, Uncovered external SOs, Draft pipeline) are
   redistributed into their tabs; the two purchase KPIs are not shown on this
-  page. The shared strip therefore remains only on Procurement and
-  Cross-Order. Each of the seven Sales tables shows its `<h2>` title above its
+  page. Each of the seven Sales tables shows its `<h2>` title above its
+  metrics grid (descriptions are not shown).
+- **Procurement tabs:** Spend summary (A11), Suppliers & supply (A12+A13),
+  Material demand (A14), and Tax & team (Purchase discount & GST register +
+  Procurement team activity), with the same ARIA/keyboard/hash/
+  `sessionStorage` (`procurement-reports-tab`) behaviour. Each table has its
+  own metrics grid directly above it — the three procurement-relevant KPIs
+  (Approved purchases, Overdue PO lines, Draft pipeline) are redistributed
+  into their tabs; the three sales KPIs are not shown on this page. Each of
+  the six Procurement tables shows its `<h2>` title above its metrics grid
+  (descriptions are not shown).
+- **Cross-Order & Links tabs:** A15–A18 appear as three small tabs — Margin
+  & schedule (default), Uncovered & partners, Datasheet reference. Only
+  Uncovered external SOs (plus that table's Uncovered lines) is redistributed
+  onto Uncovered & partners; the other shared-strip KPIs are not shown on
+  this page. The shared strip therefore appears on none of the four report
+  pages. Each of the four Cross-Order tables shows its `<h2>` title above its
   metrics grid (descriptions are not shown).
 - **Advanced filters:** all filters (dates first, then date basis, SO/PO
   status, contact, fulfilment/supply type, valve model, material, project
   reference, created by) live inside a modal opened from the page header, with
   an `N active` badge for non-default values. No filter inputs are shown on the
   report page itself.
-- **Metric help:** Overview and Sales metric labels and table headers carry
-  Lucide `circle-help` tooltips via `<x-metric-help>` (69 usages: 20 Overview,
-  49 Sales), written in simple English from the `OrderReportService` metric
-  definitions.
+- **Metric help:** Overview, Sales, Procurement, and Cross-Order metric
+  labels and table headers carry Lucide `circle-help` tooltips via
+  `<x-metric-help>` (135 usages: 20 Overview, 49 Sales, 45 Procurement,
+  21 Cross-Order), written in simple English from the `OrderReportService`
+  metric definitions. All report labels, headings, filter names, PDF text,
+  and CSV columns follow the same rule: simple, familiar words for Indian
+  users (expand `SO`/`PO` and abbreviations such as `AOV`/`MoM`/`Qty`;
+  avoid `uncovered`, `fulfilment`, `overdue`, `taxable`, `grand total`,
+  `concentration`, `turnaround`, `lead time`); keep `GST`/`GSTIN`.
 - **Exports:** `Download PDF` in the page header exports the current page with
-  the active filters; `Export CSV` is per report section — on Overview and
-  Sales it sits as the last, right-aligned, vertically centred cell of each
-  per-table metrics grid. CSV is streamed with formula-injection escaping; PDF
-  is on-demand DOMPDF.
+  the active filters; `Export CSV` is per report section — on Overview, Sales,
+  Procurement, and Cross-Order it sits as the last, right-aligned, vertically
+  centred cell of each per-table metrics grid. CSV is streamed with
+  formula-injection escaping; PDF is on-demand DOMPDF.
 
 ## User interface
 

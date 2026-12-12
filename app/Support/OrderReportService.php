@@ -656,15 +656,15 @@ class OrderReportService
                 $marginPct = $soSubtotal > 0 ? round(($margin / $soSubtotal) * 100, 1) : 0.0;
 
                 $latestPoDate = $linkedPos->map(fn (PurchaseOrder $po): ?Carbon => $po->expected_delivery_date)->filter()->max();
-                $scheduleStatus = 'Aligned';
+                $scheduleStatus = 'Dates match';
                 if ($so->requested_delivery_date && $latestPoDate) {
                     if ($latestPoDate->gt($so->requested_delivery_date)) {
-                        $scheduleStatus = 'Late Risk (PO after SO)';
+                        $scheduleStatus = 'Late risk (purchase after customer date)';
                     } elseif ($latestPoDate->diffInDays($so->requested_delivery_date, false) < 2) {
-                        $scheduleStatus = 'Tight Buffer (<2d)';
+                        $scheduleStatus = 'Very little time gap (less than 2 days)';
                     }
                 } elseif (! $latestPoDate || ! $so->requested_delivery_date) {
-                    $scheduleStatus = 'Dates Missing';
+                    $scheduleStatus = 'Date not given';
                 }
 
                 return [
@@ -787,127 +787,127 @@ class OrderReportService
         return match ($section) {
             'execution-pipeline' => $this->csvFromCollection(
                 'so-execution-pipeline.csv',
-                ['SO Number', 'Customer', 'Project Ref', 'Order Date', 'Requested Delivery', 'Status', 'Fulfilment Mix', 'Grand Total', 'Days in Status', 'Last Actor', 'Last Note'],
+                ['Sales Order Number', 'Customer', 'Project', 'Order Date', 'Customer Delivery Date', 'Status', 'Item Types', 'Final Total', 'Days in Current Step', 'Last Updated By', 'Last Note'],
                 $this->overviewData($filters)['pipeline']['orders'],
                 fn (array $r): array => [$r['order_number'], $r['customer_name'], $r['project_reference'], $r['order_date'], $r['requested_delivery_date'], $r['status_label'], $r['fulfilment_mix'], $r['grand_total'], $r['days_in_status'], $r['last_actor'], $r['last_note']]
             ),
             'due-sales' => $this->csvFromCollection(
                 'due-sales-schedule.csv',
-                ['SO Number', 'Order Date', 'Status', 'Customer', 'Customer PO', 'Project Ref', 'Line #', 'Description', 'Fulfilment Type', 'Qty', 'Unit', 'Line Total', 'Promised Delivery', 'Schedule Status', 'Days Delta'],
+                ['Sales Order Number', 'Order Date', 'Status', 'Customer', 'Customer Order Number', 'Project', 'Item No.', 'Description', 'How Item Is Made', 'Quantity', 'Unit', 'Item Total', 'Delivery Date', 'On Time?', 'Days Early / Late'],
                 $this->overviewData($filters)['dueSales']['lines'],
                 fn (array $r): array => [$r['order_number'], $r['order_date'], $r['status_label'], $r['customer_name'], $r['customer_po_number'], $r['project_reference'], $r['line_number'], $r['description'], $r['fulfilment_type'], $r['quantity'], $r['unit'], $r['line_total'], $r['due_date'], $r['schedule_status'], $r['days_delta']]
             ),
             'due-purchases' => $this->csvFromCollection(
                 'expected-purchase-receiving.csv',
-                ['PO Number', 'Order Date', 'Supplier', 'Line #', 'Item Type', 'Description', 'Supply Type', 'Qty', 'Unit', 'Line Total', 'Expected Date', 'Schedule Status', 'Days Delta'],
+                ['Purchase Order Number', 'Order Date', 'Supplier', 'Item No.', 'Item Kind', 'Description', 'Purchase Type', 'Quantity', 'Unit', 'Item Total', 'Expected Delivery Date', 'On Time?', 'Days Early / Late'],
                 $this->overviewData($filters)['duePurchases']['lines'],
                 fn (array $r): array => [$r['order_number'], $r['order_date'], $r['supplier_name'], $r['line_number'], $r['item_type'], $r['description'], $r['supply_type'], $r['quantity'], $r['unit'], $r['line_total'], $r['due_date'], $r['schedule_status'], $r['days_delta']]
             ),
             'draft-aging' => $this->csvFromCollection(
                 'draft-aging-report.csv',
-                ['Type', 'Order Number', 'Partner', 'Order Date', 'Target Delivery', 'Grand Total', 'Created By', 'Days in Draft', 'Bucket', 'At Risk'],
+                ['Type', 'Order Number', 'Partner', 'Order Date', 'Delivery Date', 'Final Total', 'Created By', 'Days Waiting', 'Waiting Period', 'Needs Fast Approval?'],
                 $this->overviewData($filters)['draftAging']['orders'],
                 fn (array $r): array => [$r['order_type'], $r['order_number'], $r['partner_name'], $r['order_date'], $r['target_delivery_date'], $r['grand_total'], $r['created_by'], $r['days_in_draft'], $r['aging_bucket'], $r['at_risk'] ? 'Yes' : 'No']
             ),
             'sales-summary' => $this->csvFromCollection(
                 'sales-order-book.csv',
-                ['Month', 'Draft', 'Open Confirmed', 'Fulfilled', 'Cancelled', 'Total Confirmed', 'Lines', 'Subtotal', 'Discount', 'Tax', 'Grand Total', 'Avg Order Value', 'Conversion %', 'Cancellation %'],
+                ['Month', 'Draft (Not Approved)', 'Open', 'Sent / Delivered', 'Cancelled', 'Total Approved', 'Items', 'Before Discount & Tax', 'Discount', 'Tax', 'Final Total', 'Average Per Order', 'Approved %', 'Cancelled %'],
                 $this->salesData($filters)['monthlyBook'],
                 fn (array $r): array => [$r['month_label'], $r['draft_count'], $r['open_count'], $r['fulfilled_count'], $r['cancelled_count'], $r['confirmed_count'], $r['line_count'], $r['subtotal'], $r['discount_total'], $r['tax_total'], $r['grand_total'], $r['avg_order_value'], $r['conversion_rate'], $r['cancellation_rate']]
             ),
             'customers' => $this->csvFromCollection(
                 'customer-sales-report.csv',
-                ['Customer', 'Code', 'GSTIN', 'Active', 'Orders', 'Subtotal', 'Discount', 'Tax', 'Grand Total', 'Share %', 'AOV', 'Last Order'],
+                ['Customer', 'Code', 'GSTIN', 'Active', 'Orders', 'Before Discount & Tax', 'Discount', 'Tax', 'Final Total', 'Share of Total %', 'Average Per Order', 'Last Order'],
                 $this->salesData($filters)['customerRows'],
                 fn (array $r): array => [$r['customer_name'], $r['customer_code'], $r['gstin'], $r['is_active'] ? 'Active' : 'Inactive', $r['order_count'], $r['subtotal'], $r['discount_total'], $r['tax_total'], $r['grand_total'], $r['revenue_share'], $r['avg_order_value'], $r['last_order_date']]
             ),
             'projects' => $this->csvFromCollection(
                 'project-po-tracking.csv',
-                ['Project Ref', 'Customer PO', 'Customer', 'Orders', 'Lines', 'Grand Total', 'Earliest Order', 'Latest Delivery', 'Fulfilment Mix'],
+                ['Project', 'Customer Order Number', 'Customer', 'Sales Orders', 'Items', 'Final Total', 'First Order Date', 'Last Delivery Date', 'Item Types'],
                 $this->salesData($filters)['projectRows'],
                 fn (array $r): array => [$r['project_reference'], $r['customer_po_number'], $r['customer_name'], $r['order_count'], $r['line_count'], $r['grand_total'], $r['earliest_order_date'], $r['latest_delivery_date'], $r['fulfilment_mix']]
             ),
             'fulfilment-mix' => $this->csvFromCollection(
                 'sales-fulfilment-mix.csv',
-                ['Fulfilment Type', 'Orders', 'Lines', 'Total Qty', 'Net Value', 'Line Total', 'Share %'],
+                ['How Item Is Made', 'Orders', 'Items', 'Total Quantity', 'Value Before Discount & Tax', 'Item Total', 'Share of Total %'],
                 $this->salesData($filters)['fulfilmentMix'],
                 fn (array $r): array => [$r['label'], $r['order_count'], $r['line_count'], $r['total_quantity'], $r['net_value'], $r['line_total'], $r['share_pct']]
             ),
             'valve-demand' => $this->csvFromCollection(
                 'valve-configuration-demand.csv',
-                ['Category', 'Type', 'Model', 'Size', 'Pressure Class', 'End Connection', 'Unit', 'Orders', 'Customers', 'Qty', 'Avg Unit Price', 'Line Total'],
+                ['Category', 'Type', 'Model', 'Size', 'Pressure Class', 'End Connection', 'Unit', 'Orders', 'Customers', 'Quantity', 'Average Price Per Piece', 'Item Total'],
                 $this->salesData($filters)['valveDemand'],
                 fn (array $r): array => [$r['valve_category'], $r['valve_type'], $r['model_name'], $r['size'], $r['pressure_class'], $r['end_connection'], $r['unit'], $r['order_count'], $r['customer_count'], $r['total_quantity'], $r['avg_unit_price'], $r['line_total']]
             ),
             'sales-tax-register' => $this->csvFromCollection(
                 'sales-gst-register.csv',
-                ['Tax %', 'Lines', 'Discount', 'Taxable Value', 'Tax Amount', 'Line Total'],
+                ['Tax %', 'Items', 'Discount', 'Before Tax', 'Tax', 'Final Total'],
                 $this->salesData($filters)['salesTaxRegister'],
                 fn (array $r): array => [$r['tax_percentage'], $r['line_count'], $r['discount_total'], $r['taxable_value'], $r['tax_amount'], $r['line_total']]
             ),
             'sales-team' => $this->csvFromCollection(
                 'sales-team-activity.csv',
-                ['User', 'Total Created', 'Draft', 'Confirmed', 'Cancelled', 'Confirmed Value'],
+                ['Team Member', 'Total Created', 'Draft (Not Approved)', 'Approved', 'Cancelled', 'Approved Sales Value'],
                 $this->salesData($filters)['salesTeam'],
                 fn (array $r): array => [$r['user_name'], $r['total_created'], $r['draft_count'], $r['confirmed_count'], $r['cancelled_count'], $r['confirmed_value']]
             ),
             'procurement-summary' => $this->csvFromCollection(
                 'procurement-spend-summary.csv',
-                ['Month', 'Draft POs', 'Approved POs', 'Lines', 'Subtotal', 'Discount', 'Tax', 'Grand Total', 'Avg PO Value'],
+                ['Month', 'Draft (Not Approved)', 'Approved', 'Items', 'Before Discount & Tax', 'Discount', 'Tax', 'Final Total', 'Average Per Order'],
                 $this->procurementData($filters)['monthlySpend'],
                 fn (array $r): array => [$r['month_label'], $r['draft_count'], $r['approved_count'], $r['line_count'], $r['subtotal'], $r['discount_total'], $r['tax_total'], $r['grand_total'], $r['avg_po_value']]
             ),
             'suppliers' => $this->csvFromCollection(
                 'supplier-spend-leadtime.csv',
-                ['Supplier', 'Code', 'GSTIN', 'PO Count', 'Subtotal', 'Discount', 'Tax', 'Grand Total', 'Share %', 'Min Lead Days', 'Avg Lead Days', 'Max Lead Days', 'Last PO'],
+                ['Supplier', 'Code', 'GSTIN', 'Purchase Orders', 'Before Discount & Tax', 'Discount', 'Tax', 'Final Total', 'Share of Total %', 'Lowest Delivery Days', 'Average Delivery Days', 'Highest Delivery Days', 'Last Order'],
                 $this->procurementData($filters)['supplierRows'],
                 fn (array $r): array => [$r['supplier_name'], $r['supplier_code'], $r['gstin'], $r['po_count'], $r['subtotal'], $r['discount_total'], $r['tax_total'], $r['grand_total'], $r['spend_share'], $r['min_lead_days'], $r['avg_lead_days'], $r['max_lead_days'], $r['last_po_date']]
             ),
             'supply-mix' => $this->csvFromCollection(
                 'purchase-supply-mix.csv',
-                ['Supply Type', 'Item Type', 'POs', 'Lines', 'Line Total', 'Share %'],
+                ['Purchase Type', 'Item Kind', 'Purchase Orders', 'Items', 'Item Total', 'Share of Total %'],
                 $this->procurementData($filters)['supplyMix'],
                 fn (array $r): array => [$r['supply_type'], $r['item_type'], $r['po_count'], $r['line_count'], $r['line_total'], $r['share_pct']]
             ),
             'material-demand' => $this->csvFromCollection(
                 'material-valve-price-variance.csv',
-                ['Item Type', 'Item', 'Unit', 'Suppliers', 'POs', 'Total Qty', 'Min Price', 'Avg Price', 'Max Price', 'Latest Price', 'Line Total'],
+                ['Item Kind', 'Item', 'Unit', 'Suppliers', 'Purchase Orders', 'Total Quantity', 'Lowest Price', 'Average Price', 'Highest Price', 'Latest Price', 'Total Paid'],
                 $this->procurementData($filters)['materialValveDemand'],
                 fn (array $r): array => [$r['item_type'], $r['item_label'], $r['unit'], $r['supplier_count'], $r['po_count'], $r['total_quantity'], $r['min_unit_price'], $r['avg_unit_price'], $r['max_unit_price'], $r['latest_unit_price'], $r['line_total']]
             ),
             'purchase-tax-register' => $this->csvFromCollection(
                 'purchase-gst-register.csv',
-                ['Tax %', 'Lines', 'Discount', 'Taxable Value', 'Tax Amount', 'Line Total'],
+                ['Tax %', 'Items', 'Discount', 'Before Tax', 'Tax', 'Final Total'],
                 $this->procurementData($filters)['purchaseTaxRegister'],
                 fn (array $r): array => [$r['tax_percentage'], $r['line_count'], $r['discount_total'], $r['taxable_value'], $r['tax_amount'], $r['line_total']]
             ),
             'procurement-team' => $this->csvFromCollection(
                 'procurement-team-activity.csv',
-                ['User', 'Total Created', 'Draft', 'Approved', 'Approved Value'],
+                ['Team Member', 'Total Created', 'Draft (Not Approved)', 'Approved', 'Approved Purchases Value'],
                 $this->procurementData($filters)['procurementTeam'],
                 fn (array $r): array => [$r['user_name'], $r['total_created'], $r['draft_count'], $r['approved_count'], $r['approved_value']]
             ),
             'so-po-margin' => $this->csvFromCollection(
                 'so-po-margin-alignment.csv',
-                ['SO Number', 'Status', 'Customer', 'Order Date', 'SO Delivery', 'SO Subtotal', 'Linked POs', 'Suppliers', 'PO Delivery', 'PO Subtotal', 'Est Margin', 'Est Margin %', 'Schedule Alignment'],
+                ['Sales Order Number', 'Status', 'Customer', 'Order Date', 'Customer Delivery Date', 'Sales Amount Before Tax', 'Linked Purchase Orders', 'Suppliers', 'Purchase Delivery Date', 'Purchase Amount Before Tax', 'Estimated Profit', 'Estimated Profit %', 'Dates Match?'],
                 $this->crossOrderData($filters)['linkedMargins'],
                 fn (array $r): array => [$r['so_number'], $r['so_status'], $r['customer_name'], $r['order_date'], $r['so_requested_delivery'], $r['so_subtotal'], $r['po_numbers'], $r['supplier_names'], $r['po_expected_delivery'], $r['po_subtotal'], $r['estimated_margin'], $r['estimated_margin_pct'], $r['schedule_status']]
             ),
             'uncovered-so' => $this->csvFromCollection(
                 'uncovered-outsourcing-trading-so.csv',
-                ['SO Number', 'Status', 'Customer', 'Order Date', 'Requested Delivery', 'Uncovered Lines', 'Uncovered Value', 'On Hold Flag'],
+                ['Sales Order Number', 'Status', 'Customer', 'Order Date', 'Customer Delivery Date', 'Items Waiting for Purchase', 'Value Without Purchase Order', 'On Hold?'],
                 $this->crossOrderData($filters)['uncoveredSos'],
                 fn (array $r): array => [$r['order_number'], $r['status_label'], $r['customer_name'], $r['order_date'], $r['requested_delivery_date'], $r['uncovered_line_count'], $r['uncovered_value'], $r['is_on_hold'] ? 'On Hold' : 'Active']
             ),
             'partner-ledger' => $this->csvFromCollection(
                 'dual-role-partner-summary.csv',
-                ['Contact', 'Code', 'Dual Role', 'SO Count', 'Total Sales', 'PO Count', 'Total Purchases', 'Net Balance'],
+                ['Partner', 'Code', 'Both Customer and Supplier?', 'Sales Orders', 'Total Sold', 'Purchase Orders', 'Total Bought', 'Difference (Sold − Bought)'],
                 $this->crossOrderData($filters)['partners'],
                 fn (array $r): array => [$r['name'], $r['code'], $r['is_dual_role'] ? 'Yes' : 'No', $r['so_count'], $r['sales_total'], $r['po_count'], $r['purchase_total'], $r['net_balance']]
             ),
             default => $this->csvFromCollection(
                 'datasheet-to-sales-order.csv',
-                ['Valve Model', 'Generated Datasheets', 'Distinct Projects', 'Matched Confirmed SOs', 'Matched SO Value'],
+                ['Valve Model', 'Generated Datasheets', 'Different Projects', 'Matching Sales Orders', 'Matching Sales Order Value'],
                 $this->crossOrderData($filters)['datasheetCorrelation'],
                 fn (array $r): array => [$r['model_name'], $r['datasheet_count'], $r['distinct_projects'], $r['matched_so_count'], $r['matched_so_value']]
             ),
@@ -1397,16 +1397,16 @@ class OrderReportService
     private function scheduleStatus(?Carbon $dueDate, Carbon $today): array
     {
         if (! $dueDate) {
-            return ['No Date', null, false];
+            return ['Date not given', null, false];
         }
 
         $delta = (int) $today->diffInDays($dueDate->copy()->startOfDay(), false);
 
         if ($delta < 0) {
-            return ['Overdue', $delta, true];
+            return ['Late', $delta, true];
         }
 
-        return ['Scheduled', $delta, false];
+        return ['On time', $delta, false];
     }
 
     private function agingBucket(int $days): string

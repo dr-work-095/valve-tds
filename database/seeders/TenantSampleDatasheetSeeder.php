@@ -7,11 +7,22 @@ use App\Enums\DatasheetCompliance;
 use App\Enums\FireSafeTestStandard;
 use App\Enums\ValveComponentGroup;
 use App\Jobs\GenerateDatasheetPdfJob;
+use App\Enums\SalesOrderStatus;
+use App\Models\ActivityLog;
+use App\Models\Customer;
 use App\Models\GeneratedDatasheet;
 use App\Models\Material;
+use App\Models\PurchaseOrder;
+use App\Models\PurchaseOrderItem;
+use App\Models\PurchaseOrderSalesOrderReference;
+use App\Models\SalesOrder;
+use App\Models\SalesOrderItem;
+use App\Models\SalesOrderPurchaseOrderReference;
 use App\Models\Tenant;
+use App\Models\ValveDimension;
 use App\Models\ValveModel;
 use App\Support\DatasheetSnapshotBuilder;
+use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -39,6 +50,40 @@ class TenantSampleDatasheetSeeder extends Seeder
             }
 
             $this->seedTenant($tenant);
+            $this->seedAdditionalData($tenant);
+        } finally {
+            if (! $wasInitialized && tenancy()->initialized) {
+                tenancy()->end();
+            }
+        }
+    }
+
+    /**
+     * Run ONLY the extra demo data (customers/valves/orders/links).
+     * Skips seedTenant(), so the sample datasheet is NOT re-seeded.
+     * Used by: php artisan app:seed-sample-datasheet --only-additional
+     */
+    public function runAdditionalOnly(): void
+    {
+        if (! app()->environment('local', 'testing')) {
+            throw new RuntimeException('The sample datasheet seeder can only run in local or testing environments.');
+        }
+
+        $wasInitialized = tenancy()->initialized;
+        $tenant = $wasInitialized
+            ? tenancy()->tenant
+            : Tenant::on('central')->orderBy('id')->first();
+
+        if (! ($tenant instanceof Tenant)) {
+            throw new RuntimeException('No tenant is available to receive the additional demo data.');
+        }
+
+        try {
+            if (! $wasInitialized) {
+                tenancy()->initialize($tenant);
+            }
+
+            $this->seedAdditionalData($tenant);
         } finally {
             if (! $wasInitialized && tenancy()->initialized) {
                 tenancy()->end();
@@ -389,4 +434,370 @@ class TenantSampleDatasheetSeeder extends Seeder
             GenerateDatasheetPdfJob::dispatch((int) $tenant->getKey(), $createdDatasheetId);
         }
     }
+
+        private function seedAdditionalData(Tenant $tenant): void
+        {
+            $createdByUserId = (int) ($tenant->users()->orderBy('id')->value('id') ?? 0);
+
+            // Section 1: customers
+            $this->seedAdditionalCustomers();
+
+            // Section 2: valve models + dimensions
+            $this->seedAdditionalValves();
+
+            // Section 3: sales orders
+            $this->seedAdditionalSalesOrders($createdByUserId);
+
+            // Section 4: purchase orders
+            $this->seedAdditionalPurchaseOrders($createdByUserId);
+
+            // Section 5: SO<->PO cross links
+            $this->seedAdditionalOrderLinks($createdByUserId);
+        }
+
+        /**
+         * Compute line money values from qty x price with decimal discount/tax %.
+         *
+         * @return array{gross: float, discount_amount: float, tax_amount: float, line_total: float}
+         */
+        private function demoLineMoney(float $unitPrice, float $quantity, float $discountPct, float $taxPct): array
+        {
+            $gross = round($unitPrice * $quantity, 2);
+            $discountAmount = round($gross * $discountPct / 100, 2);
+            $taxAmount = round(($gross - $discountAmount) * $taxPct / 100, 2);
+
+            return [
+                'gross' => $gross,
+                'discount_amount' => $discountAmount,
+                'tax_amount' => $taxAmount,
+                'line_total' => round($gross - $discountAmount + $taxAmount, 2),
+            ];
+        }
+
+        private function seedAdditionalCustomers(): void
+        {
+            $customerData = [
+                ['name' => 'CHK Traders Ltd', 'code' => 'CHK-TRAD', 'is_active' => true],
+                ['name' => 'CHK Seller Corp', 'code' => 'CHK-SELL', 'is_active' => true],
+                ['name' => 'CHK Buyer Inc', 'code' => 'CHK-BUYR', 'is_active' => true],
+                ['name' => 'CHK Dormant Co', 'code' => 'CHK-DORM', 'is_active' => true],
+                ['name' => 'CHK Inactive Dual', 'code' => 'CHK-IDEL', 'is_active' => false],
+                ['name' => 'PayPulse Technologies', 'code' => 'PAY-PULSE', 'is_active' => true],
+                ['name' => 'Nexus Controls', 'code' => 'NEX-CTRL', 'is_active' => true],
+                ['name' => 'Global Valve Supplies', 'code' => 'GLO-VALV', 'is_active' => true],
+                ['name' => 'HydraTech Ltd', 'code' => 'HYD-TECH', 'is_active' => true],
+                ['name' => 'Summit Engineering', 'code' => 'SUM-ENG', 'is_active' => true],
+            ];
+            foreach ($customerData as $cd) {
+                Customer::updateOrCreate(
+                    ['code' => $cd['code']],
+                    array_merge($cd, ['name' => $cd['name'], 'is_active' => $cd['is_active']])
+                );
+            }
+        }
+
+        private function seedAdditionalValves(): void
+        {
+            $valveNames = [
+                'Ball Valve 2"',
+                'Ball Valve 3"',
+                'Globe Valve 1 1/2"',
+                'Globe Valve 2"',
+                'Gate Valve 4"',
+                'Gate Valve 6"',
+                'Butterfly Valve 8"',
+                'Butterfly Valve 10"',
+                'Check Valve 2"',
+                'Plug Valve 3"',
+            ];
+            $pccs = ['ASME Class 150', 'ASME Class 300', 'ASME Class 600'];
+            $endConns = ['RF Flange', 'BW (Bevelled)', 'NPT (Threaded)'];
+            $inchSizes = ['1/2"', '3/4"', '1"', '1-1/4"', '1-1/2"', '2"', '3"', '4"', '6"', '8"', '10"', '12"'];
+            $dnSizes = ['DN15', 'DN20', 'DN25', 'DN40', 'DN50', 'DN80', 'DN100', 'DN150', 'DN200', 'DN250', 'DN300', 'DN350'];
+
+            foreach ($valveNames as $idx => $name) {
+                if (str_contains($name, 'Ball')) {
+                    $cat = 'Ball';
+                    $type = 'Ball';
+                } elseif (str_contains($name, 'Globe')) {
+                    $cat = 'Control / Modulating';
+                    $type = 'Globe';
+                } elseif (str_contains($name, 'Gate')) {
+                    $cat = 'Isolation';
+                    $type = 'Gate';
+                } elseif (str_contains($name, 'Butterfly')) {
+                    $cat = 'Isolation';
+                    $type = 'Butterfly';
+                } elseif (str_contains($name, 'Check')) {
+                    $cat = 'Check';
+                    $type = 'Check';
+                } else {
+                    $cat = 'Control / Modulating';
+                    $type = 'Plug';
+                }
+
+                $model = ValveModel::updateOrCreate(
+                    ['name' => $name],
+                    [
+                        'valve_category' => $cat,
+                        'valve_type' => $type,
+                        'design_standard' => 'ASME B16.34 / API 6D',
+                        'testing_standard' => 'API 598 / ISO 5208',
+                        'is_active' => true,
+                    ]
+                );
+
+                $dimIdx = $idx % count($inchSizes);
+                ValveDimension::updateOrCreate(
+                    ['valve_model_id' => $model->id, 'size_inch' => $inchSizes[$dimIdx], 'pressure_class' => $pccs[$idx % count($pccs)], 'end_connection' => $endConns[$idx % count($endConns)]],
+                    [
+                        'size_dn' => $dnSizes[$dimIdx],
+                        'face_to_face_mm' => (10 + $dimIdx * 25),
+                        'weight_kg' => round(5 + $dimIdx * 3 + rand(0, 20) / 10, 2),
+                    ]
+                );
+
+                // Minimal BOM so isReady()/report pruning sees real rows: 1 part -> sample casting material
+                $sampleMaterial = Material::updateOrCreate(
+                    ['code' => 'SAMPLE-A216-WCB'],
+                    ['name' => 'ASTM A216 Gr. WCB Cast Carbon Steel', 'category' => 'Body/Bonnet', 'is_active' => true]
+                );
+                $model->bomTemplates()->updateOrCreate(
+                    ['part_number' => 10],
+                    [
+                        'part_name' => 'Pressure-Retaining Castings',
+                        'component_group' => ValveComponentGroup::BodyBonnet->value,
+                        'quantity_per_valve' => 1,
+                        'unit' => 'ea',
+                        'notes' => 'Demo min BOM so model reads as ready.',
+                        'standard_material_id' => $sampleMaterial->id,
+                        'optional_material_ids' => [],
+                    ]
+                );
+            }
+        }
+
+        private function seedAdditionalSalesOrders(int $createdByUserId): void
+        {
+            // Idempotent: header keyed on order_number, items on (sales_order_id, line_number),
+            // so re-runs update in place instead of duplicating, even with rand().
+            $now = Carbon::now();
+            $customers = Customer::where('is_active', true)->limit(8)->get();
+            $valveModelIds = ValveModel::pluck('id')->toArray();
+            $fulfilmentTypes = ['manufacturing', 'trading', 'outsourcing', 'service'];
+            $taxRates = [0.00, 5.00, 12.00, 18.00, 28.00];
+            $statuses = SalesOrderStatus::cases();
+
+            if ($customers->isEmpty() || $valveModelIds === []) {
+                echo "Skipping demo sales orders: no active customers or valve models.\n";
+
+                return;
+            }
+
+            for ($i = 1; $i <= 25; $i++) {
+                $customer = $customers->random();
+                $status = $statuses[$i % count($statuses)];
+                $orderDate = $now->copy()->subDays(rand(0, 180));
+                $requested = $now->copy()->addDays(rand(5, 45));
+                $orderNumber = 'DEMO-SO-' . str_pad((string) $i, 3, '0', STR_PAD_LEFT);
+
+                $so = SalesOrder::updateOrCreate(
+                    ['order_number' => $orderNumber],
+                    [
+                        'customer_id' => $customer->id,
+                        'customer_name' => $customer->name,
+                        'customer_code' => $customer->code,
+                        'customer_snapshot' => $customer->only(['name', 'code', 'contact_name', 'email', 'phone', 'gstin', 'billing_address', 'shipping_address']),
+                        'project_reference' => ($i % 5 === 0) ? 'PRJ-DEMO-' . str_pad((string) $i, 2, '0', STR_PAD_LEFT) : null,
+                        'order_date' => $orderDate->format('Y-m-d'),
+                        'requested_delivery_date' => $requested->format('Y-m-d'),
+                        'status' => $status->value,
+                        'notes' => 'Demo sales order for order-report validation.',
+                        'created_by_user_id' => $createdByUserId ?: null,
+                        'updated_by_user_id' => $createdByUserId ?: null,
+                    ]
+                );
+
+                $fulfilmentUsed = [];
+                $subtotal = 0.0;
+                $discountTotal = 0.0;
+                $taxTotal = 0.0;
+
+                $lineCount = rand(2, 3);
+                for ($li = 1; $li <= $lineCount; $li++) {
+                    $vmId = $valveModelIds[array_rand($valveModelIds)];
+                    $vdId = ValveDimension::where('valve_model_id', $vmId)->value('id');
+                    $fulfilment = $fulfilmentTypes[array_rand($fulfilmentTypes)];
+                    $fulfilmentUsed[] = $fulfilment;
+
+                    $unitPrice = round(rand(5000, 80000) / 100, 2);
+                    $quantity = rand(1, 20);
+                    $taxPct = $taxRates[array_rand($taxRates)];
+                    $discountPct = round(rand(0, 2000) / 100, 2);
+                    $money = $this->demoLineMoney($unitPrice, (float) $quantity, $discountPct, $taxPct);
+
+                    $subtotal += $money['gross'];
+                    $discountTotal += $money['discount_amount'];
+                    $taxTotal += $money['tax_amount'];
+
+                    SalesOrderItem::updateOrCreate(
+                        ['sales_order_id' => $so->id, 'line_number' => $li],
+                        [
+                            'valve_model_id' => $vmId,
+                            'valve_dimension_id' => $vdId,
+                            'description' => 'Demo ' . $fulfilment . ' line ' . $li . ' for ' . $orderNumber,
+                            'quantity' => $quantity,
+                            'unit' => 'ea',
+                            'unit_price' => $unitPrice,
+                            'discount_percentage' => $discountPct,
+                            'discount_amount' => $money['discount_amount'],
+                            'tax_percentage' => $taxPct,
+                            'tax_amount' => $money['tax_amount'],
+                            'line_total' => $money['line_total'],
+                            'fulfilment_type' => $fulfilment,
+                            'delivery_date' => in_array($status, [SalesOrderStatus::Delivered, SalesOrderStatus::Cancelled], true)
+                                ? $orderDate->format('Y-m-d')
+                                : null,
+                        ]
+                    );
+                }
+
+                $so->forceFill([
+                    'subtotal' => round($subtotal, 2),
+                    'discount_total' => round($discountTotal, 2),
+                    'tax_total' => round($taxTotal, 2),
+                    'grand_total' => round($subtotal - $discountTotal + $taxTotal, 2),
+                ])->save();
+
+                ActivityLog::create([
+                    'user_id' => $createdByUserId ?: null,
+                    'module' => 'sales_order',
+                    'module_ref_id' => $so->id,
+                    'message' => 'Status changed to ' . $status->label() . ' (' . implode(', ', array_unique($fulfilmentUsed)) . ' fulfilment)',
+                    'created_at' => $now->copy()->subHours(rand(1, 200)),
+                ]);
+            }
+
+            echo 'Seeded 25 demo sales orders across ' . count($statuses) . " SO statuses with mixed fulfilment.\n";
+        }
+
+        private function seedAdditionalPurchaseOrders(int $createdByUserId): void
+        {
+            // Valid supply_type values: purchase | outsourcing | job_work | service (DB enum).
+            $now = Carbon::now();
+            $suppliers = Customer::where('is_active', true)->limit(8)->get();
+            $valveModelIds = ValveModel::pluck('id')->toArray();
+            $materialIds = Material::pluck('id')->toArray();
+            $poStatuses = ['draft', 'approved'];
+            $supplyTypes = ['purchase', 'outsourcing', 'job_work', 'service'];
+            $itemTypes = ['valve', 'material', 'custom'];
+            $taxRates = [0.00, 5.00, 12.00, 18.00, 28.00];
+
+            if ($suppliers->isEmpty()) {
+                echo "Skipping demo purchase orders: no active customers.\n";
+
+                return;
+            }
+
+            for ($pi = 1; $pi <= 20; $pi++) {
+                $supplier = $suppliers->random();
+                $poStatus = $poStatuses[($pi - 1) % count($poStatuses)];
+                $orderDate = $now->copy()->subDays(rand(0, 200));
+                $expected = $now->copy()->addDays(rand(10, 60));
+                $orderNumber = 'DEMO-PO-' . str_pad((string) $pi, 3, '0', STR_PAD_LEFT);
+                $po = PurchaseOrder::updateOrCreate(
+                    ['order_number' => $orderNumber],
+                    [
+                        'supplier_id' => $supplier->id,
+                        'supplier_name' => $supplier->name,
+                        'supplier_code' => $supplier->code,
+                        'supplier_snapshot' => $supplier->only(['name', 'code', 'contact_name', 'email', 'phone', 'gstin', 'billing_address', 'shipping_address']),
+                        'order_date' => $orderDate->format('Y-m-d'),
+                        'expected_delivery_date' => $expected->format('Y-m-d'),
+                        'status' => $poStatus,
+                        'notes' => 'Demo purchase order for order-report validation.',
+                        'created_by_user_id' => $createdByUserId ?: null,
+                        'updated_by_user_id' => $createdByUserId ?: null,
+                    ]
+                );
+
+                $subtotal = 0.0;
+                $discountTotal = 0.0;
+                $taxTotal = 0.0;
+                $lineCount = rand(2, 3);
+                for ($li = 1; $li <= $lineCount; $li++) {
+                    $supply = $supplyTypes[array_rand($supplyTypes)];
+                    $vmId = $valveModelIds === [] ? null : $valveModelIds[array_rand($valveModelIds)];
+                    $vdId = $vmId !== null ? ValveDimension::where('valve_model_id', $vmId)->value('id') : null;
+                    $itemType = $itemTypes[array_rand($itemTypes)];
+                    $materialId = ($itemType === 'material' && $materialIds !== []) ? $materialIds[array_rand($materialIds)] : null;
+                    $unitPrice = round(rand(3000, 60000) / 100, 2);
+                    $quantity = rand(1, 15);
+                    $taxPct = $taxRates[array_rand($taxRates)];
+                    $discountPct = round(rand(0, 1500) / 100, 2);
+                    $money = $this->demoLineMoney($unitPrice, (float) $quantity, $discountPct, $taxPct);
+                    $subtotal += $money['gross'];
+                    $discountTotal += $money['discount_amount'];
+                    $taxTotal += $money['tax_amount'];
+                    PurchaseOrderItem::updateOrCreate(
+                        ['purchase_order_id' => $po->id, 'line_number' => $li],
+                        [
+                            'item_type' => $itemType,
+                            'item_id' => $itemType === 'valve' ? $vmId : null,
+                            'valve_model_id' => $itemType === 'valve' ? $vmId : null,
+                            'valve_dimension_id' => $itemType === 'valve' ? $vdId : null,
+                            'material_id' => $itemType === 'material' ? $materialId : null,
+                            'description' => 'Demo ' . $supply . '/' . $itemType . ' line ' . $li . ' for ' . $orderNumber,
+                            'quantity' => $quantity,
+                            'unit' => 'ea',
+                            'unit_price' => $unitPrice,
+                            'discount_percentage' => $discountPct,
+                            'discount_amount' => $money['discount_amount'],
+                            'tax_percentage' => $taxPct,
+                            'tax_amount' => $money['tax_amount'],
+                            'line_total' => $money['line_total'],
+                            'delivery_date' => ($pi % 4 === 0) ? $orderDate->copy()->addDays(5)->format('Y-m-d') : null,
+                            'supply_type' => $supply,
+                        ]
+                    );
+                }
+                $po->forceFill([
+                    'subtotal' => round($subtotal, 2),
+                    'discount_total' => round($discountTotal, 2),
+                    'tax_total' => round($taxTotal, 2),
+                    'grand_total' => round($subtotal - $discountTotal + $taxTotal, 2),
+                ])->save();
+                ActivityLog::create([
+                    'user_id' => $createdByUserId ?: null,
+                    'module' => 'purchase_order',
+                    'module_ref_id' => $po->id,
+                    'message' => 'Status: ' . $poStatus . ' supply ' . $supply,
+                    'created_at' => $now->copy()->subHours(rand(1, 200)),
+                ]);
+            }
+            echo "Seeded 20 demo purchase orders (draft/approved, all supply types).\n";
+        }
+
+        private function seedAdditionalOrderLinks(int $createdByUserId): void
+        {
+            // Link first 10 DEMO SOs to DEMO POs (both directions, idempotent).
+            $soIds = SalesOrder::where('order_number', 'like', 'DEMO-SO-%')->orderBy('order_number')->pluck('id')->toArray();
+            $poIds = PurchaseOrder::where('order_number', 'like', 'DEMO-PO-%')->orderBy('order_number')->pluck('id')->toArray();
+            $linkCount = min(10, count($soIds), count($poIds));
+
+            $link = static function (string $model, int $soId, int $poId) use ($createdByUserId): void {
+                $row = $model::firstOrCreate(
+                    ['sales_order_id' => $soId, 'purchase_order_id' => $poId],
+                    ['created_by_user_id' => $createdByUserId ?: null]
+                );
+                $row->forceFill(['created_by_user_id' => $createdByUserId ?: null])->save();
+            };
+
+            for ($idx = 0; $idx < $linkCount; $idx++) {
+                $link(SalesOrderPurchaseOrderReference::class, (int) $soIds[$idx], (int) $poIds[$idx]);
+                $link(PurchaseOrderSalesOrderReference::class, (int) $soIds[$idx], (int) $poIds[$idx]);
+            }
+
+            echo "Seeded {$linkCount} SO<->PO links.\n";
+        }
 }
