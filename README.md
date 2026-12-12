@@ -50,9 +50,14 @@ The tenant application includes:
 - **Purchase Orders** for purchasing and outsourcing, with supplier and
   Material/Valve master selection, draft/approval controls, snapshots, and inline
   PDF output.
+- **Order Reports & Metrics** — four sidebar pages (Overview & Schedule, Sales
+  Analytics, Procurement Analytics, Cross-Order & Links) with an Advanced
+  filters modal, per-page/per-tab KPIs, simple-English metric help tooltips on
+  Overview, and per-section CSV/PDF exports.
 
-See the [phase-plan index](docs/plan/README.md) and the
-[trading workflow documentation](docs/plan/08-trading-contacts-and-orders.md).
+See the [phase-plan index](docs/plan/README.md), the
+[trading workflow documentation](docs/plan/08-trading-contacts-and-orders.md), and
+the [order reports and metrics specification](docs/order-reports-and-metrics-spec.md).
 
 ## About Laravel
 

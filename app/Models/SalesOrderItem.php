@@ -26,6 +26,8 @@ class SalesOrderItem extends Model
         'line_total',
         'delivery_date',
         'fulfilment_type',
+        'delivered_quantity',
+        'fulfilment_status',
     ];
 
     protected function casts(): array
@@ -33,6 +35,7 @@ class SalesOrderItem extends Model
         return [
             'valve_snapshot' => 'array',
             'quantity' => 'decimal:3',
+            'delivered_quantity' => 'decimal:3',
             'unit_price' => 'decimal:2',
             'discount_percentage' => 'decimal:2',
             'discount_amount' => 'decimal:2',

@@ -16,6 +16,9 @@ use App\Http\Controllers\Tenant\DatasheetDataTableController;
 use App\Http\Controllers\Tenant\MaterialController;
 use App\Http\Controllers\Tenant\MaterialDataTableController;
 use App\Http\Controllers\Tenant\MediaController;
+use App\Http\Controllers\Tenant\OrderReportController;
+use App\Http\Controllers\Tenant\PurchaseReceiptController;
+use App\Http\Controllers\Tenant\SalesDeliveryController;
 use App\Http\Controllers\Tenant\PurchaseOrderController;
 use App\Http\Controllers\Tenant\PurchaseOrderDataTableController;
 use App\Http\Controllers\Tenant\PurchaseOrderToSalesOrderController;
@@ -104,8 +107,14 @@ Route::middleware(['auth:web', 'tenant.initialize'])->group(function () {
         ->name('tenant.purchase-orders.pdf');
     Route::get('/sales-orders/data', SalesOrderDataTableController::class)
         ->name('tenant.sales-orders.data');
+    Route::post('/sales-orders/{salesOrder}/deliveries', [SalesDeliveryController::class, 'store'])->name('tenant.sales-orders.deliveries.store');
+    Route::post('/sales-orders/{salesOrder}/items/{item}/close', [SalesDeliveryController::class, 'closeLine'])->name('tenant.sales-orders.items.close');
+    Route::post('/purchase-orders/{purchaseOrder}/receipts', [PurchaseReceiptController::class, 'store'])->name('tenant.purchase-orders.receipts.store');
+    Route::post('/purchase-orders/{purchaseOrder}/items/{item}/close', [PurchaseReceiptController::class, 'closeLine'])->name('tenant.purchase-orders.items.close');
     Route::post('/sales-orders/{salesOrder}/convert-to-purchase-order', SalesOrderToPurchaseOrderController::class)
         ->name('tenant.sales-orders.convert-to-purchase-order');
+    Route::patch('/sales-orders/{salesOrder}/status', [SalesOrderController::class, 'updateStatus'])
+        ->name('tenant.sales-orders.status.update');
     Route::resource('sales-orders', SalesOrderController::class)
         ->parameters(['sales-orders' => 'salesOrder'])
         ->names([
@@ -119,6 +128,15 @@ Route::middleware(['auth:web', 'tenant.initialize'])->group(function () {
         ]);
     Route::get('/sales-orders/{salesOrder}/pdf', [SalesOrderController::class, 'pdf'])
         ->name('tenant.sales-orders.pdf');
+    Route::prefix('reports/orders')->name('tenant.reports.orders.')->group(function () {
+        Route::get('/', [OrderReportController::class, 'overview'])->name('index');
+        Route::get('/sales', [OrderReportController::class, 'sales'])->name('sales');
+        Route::get('/procurement', [OrderReportController::class, 'procurement'])->name('procurement');
+        Route::get('/cross-order', [OrderReportController::class, 'crossOrder'])->name('cross-order');
+        Route::get('/delivery-receiving', [OrderReportController::class, 'deliveryReceiving'])->name('delivery-receiving');
+        Route::get('/export/csv', [OrderReportController::class, 'exportCsv'])->name('export.csv');
+        Route::get('/export/pdf', [OrderReportController::class, 'exportPdf'])->name('export.pdf');
+    });
     Route::get('/contacts/{customer}/sales-orders/data', SalesOrderDataTableController::class)
         ->name('tenant.contacts.sales-orders.data');
     Route::get('/contacts/{customer}/purchase-orders/data', PurchaseOrderDataTableController::class)

@@ -15,7 +15,7 @@ class PurchaseOrder extends Model
 
     protected $fillable = [
         'order_number', 'supplier_id', 'supplier_name', 'supplier_code', 'supplier_snapshot',
-        'order_date', 'expected_delivery_date', 'status', 'notes', 'subtotal', 'discount_total',
+        'order_date', 'expected_delivery_date', 'status', 'receiving_status', 'notes', 'subtotal', 'discount_total',
         'tax_total', 'grand_total', 'created_by_user_id', 'updated_by_user_id',
     ];
 
@@ -40,6 +40,11 @@ class PurchaseOrder extends Model
     public function items(): HasMany
     {
         return $this->hasMany(PurchaseOrderItem::class)->orderBy('line_number');
+    }
+
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(PurchaseReceipt::class)->orderByDesc('received_date')->orderByDesc('id');
     }
 
     public function salesOrderReferences(): HasMany

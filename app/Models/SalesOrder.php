@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\SalesOrderStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -56,10 +57,38 @@ class SalesOrder extends Model
         return $this->hasMany(SalesOrderItem::class)->orderBy('line_number');
     }
 
+    public function deliveries(): HasMany
+    {
+        return $this->hasMany(SalesDelivery::class)->orderByDesc('delivery_date')->orderByDesc('id');
+    }
+
     public function purchaseOrderReferences(): HasMany
     {
         return $this->hasMany(SalesOrderPurchaseOrderReference::class)
             ->orderByDesc('created_at')
             ->orderByDesc('id');
+    }
+
+    public function statusEnum(): SalesOrderStatus
+    {
+        return SalesOrderStatus::fromValue($this->status);
+    }
+
+    public function statusLabel(): string
+    {
+        return $this->statusEnum()->label();
+    }
+
+    /**
+     * @return list<SalesOrderStatus>
+     */
+    public function allowedNextStatuses(): array
+    {
+        return $this->statusEnum()->allowedTransitions();
+    }
+
+    public function canCreatePurchaseOrder(): bool
+    {
+        return $this->statusEnum()->canCreatePurchaseOrder();
     }
 }

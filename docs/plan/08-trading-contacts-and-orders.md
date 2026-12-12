@@ -108,6 +108,66 @@ Purchase Orders use the same Draft and Approved lifecycle. Supplier details and
 selected Valve/Dimension or Material details are snapshotted at save time.
 Approved orders are immutable through the edit and delete endpoints.
 
+### 4. Order reports
+
+Tenant users get read-only reporting over Contacts, Sales Orders, and Purchase
+Orders under the **Reports** group in the sidebar. Full report and metric
+definitions live in
+[`docs/order-reports-and-metrics-spec.md`](../order-reports-and-metrics-spec.md)
+(§5 describes the current UI); in brief:
+
+- **Four pages:** Overview & Schedule, Sales Analytics, Procurement Analytics,
+  and Cross-Order & Links, each with `routeIs()` active styling. There is no
+  in-page tab navigation between these pages.
+- **Overview tabs:** Execution pipeline, Due sales, Purchase receiving, and
+  Draft aging (ARIA tablist with keyboard navigation, persisted via URL hash
+  and `sessionStorage` key `order-reports-overview-tab`). The shared six-KPI
+  strip is hidden on Overview and its KPIs are redistributed into the tab they
+  belong to.
+- **Sales tabs:** Order book (A4), Customers & projects (A5+A6), Fulfilment &
+  valve demand (A7+A8), and Tax & team (A9+A10), with the same ARIA/keyboard/
+  hash/`sessionStorage` (`sales-reports-tab`) behaviour. Each table has its own
+  metrics grid directly above it — the four sales-relevant KPIs (Confirmed
+  sales, Overdue SO lines, Uncovered external SOs, Draft pipeline) are
+  redistributed into their tabs; the two purchase KPIs are not shown on this
+  page. Each of the seven Sales tables shows its `<h2>` title above its
+  metrics grid (descriptions are not shown).
+- **Procurement tabs:** Spend summary (A11), Suppliers & supply (A12+A13),
+  Material demand (A14), and Tax & team (Purchase discount & GST register +
+  Procurement team activity), with the same ARIA/keyboard/hash/
+  `sessionStorage` (`procurement-reports-tab`) behaviour. Each table has its
+  own metrics grid directly above it — the three procurement-relevant KPIs
+  (Approved purchases, Overdue PO lines, Draft pipeline) are redistributed
+  into their tabs; the three sales KPIs are not shown on this page. Each of
+  the six Procurement tables shows its `<h2>` title above its metrics grid
+  (descriptions are not shown).
+- **Cross-Order & Links tabs:** A15–A18 appear as three small tabs — Margin
+  & schedule (default), Uncovered & partners, Datasheet reference. Only
+  Uncovered external SOs (plus that table's Uncovered lines) is redistributed
+  onto Uncovered & partners; the other shared-strip KPIs are not shown on
+  this page. The shared strip therefore appears on none of the four report
+  pages. Each of the four Cross-Order tables shows its `<h2>` title above its
+  metrics grid (descriptions are not shown).
+- **Advanced filters:** all filters (dates first, then date basis, SO/PO
+  status, contact, fulfilment/supply type, valve model, material, project
+  reference, created by) live inside a modal opened from the page header, with
+  an `N active` badge for non-default values. No filter inputs are shown on the
+  report page itself.
+- **Metric help:** Overview, Sales, Procurement, and Cross-Order metric
+  labels and table headers carry Lucide `circle-help` tooltips via
+  `<x-metric-help>` (135 usages: 20 Overview, 49 Sales, 45 Procurement,
+  21 Cross-Order), written in simple English from the `OrderReportService`
+  metric definitions. All report labels, headings, filter names, PDF text,
+  and CSV columns follow the same rule: simple, familiar words for Indian
+  users (expand `SO`/`PO` and abbreviations such as `AOV`/`MoM`/`Qty`;
+  avoid `uncovered`, `fulfilment`, `overdue`, `taxable`, `grand total`,
+  `concentration`, `turnaround`, `lead time`); keep `GST`/`GSTIN`.
+- **Exports:** `Download PDF` in the page header exports the current page with
+  the active filters; `Export CSV` is per report section — on Overview, Sales,
+  Procurement, and Cross-Order it sits as the last, right-aligned, vertically
+  centred cell of each per-table metrics grid. CSV is streamed with
+  formula-injection escaping; PDF is on-demand DOMPDF.
+
 ## User interface
 
 All three modules follow the existing tenant catalog UI:
@@ -166,6 +226,7 @@ The feature is exposed under authenticated tenant initialization:
 | Contacts | `/contacts` | `/contacts/data` |
 | Sales Orders | `/sales-orders` | `/sales-orders/data`, `/sales-orders/{id}/pdf` |
 | Purchase Orders | `/purchase-orders` | `/purchase-orders/data`, `/purchase-orders/{id}/pdf` |
+| Order reports | `/reports/orders` (Overview), `/reports/orders/sales`, `/reports/orders/procurement`, `/reports/orders/cross-order` | `/reports/orders/export/csv`, `/reports/orders/export/pdf` |
 
 ## Verification
 
@@ -176,11 +237,14 @@ Focused coverage exists for:
   approval locking, listing/detail, and inline PDF
 - Purchase Order create/update/delete, master-item snapshots, totals, listing,
   and inline PDF
+- Order reports render all four pages, respect filters, enforce tenant
+  isolation, and export CSV (with formula-injection neutralization) and PDF
+  (`tests/Feature/TenantOrderReportsTest.php`)
 
 Run the focused feature set with:
 
 ```sh
-php artisan test --compact tests/Feature/TenantContactTest.php tests/Feature/TenantSalesOrderCrudTest.php tests/Feature/TenantSalesOrderFormTest.php tests/Feature/TenantPurchaseOrderCrudTest.php tests/Feature/TenantPurchaseOrderFormTest.php
+php artisan test --compact tests/Feature/TenantContactTest.php tests/Feature/TenantSalesOrderCrudTest.php tests/Feature/TenantSalesOrderFormTest.php tests/Feature/TenantPurchaseOrderCrudTest.php tests/Feature/TenantPurchaseOrderFormTest.php tests/Feature/TenantOrderReportsTest.php
 ```
 
 ## Current boundaries

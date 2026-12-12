@@ -11,8 +11,8 @@
     @stack('styles')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-full font-sans text-slate-800 antialiased transition-colors dark:bg-slate-900 dark:text-slate-100">
-    <div class="flex min-h-screen dark:bg-slate-900">
+<body class="min-h-full max-w-full font-sans text-slate-800 antialiased transition-colors dark:bg-slate-900 dark:text-slate-100">
+    <div class="flex min-h-screen max-w-full dark:bg-slate-900">
     @unless ($focusEditor)
         <aside id="sidebar" class="sidebar flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-700/60 dark:bg-slate-800">
             <div class="brand-row flex h-16 items-center gap-3 border-b border-slate-200 px-5 dark:border-slate-700/60">
@@ -191,6 +191,49 @@
                             </a>
                         </div>
                         </div>
+                        <div class="space-y-1">
+                            <p class="nav-label mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.14em] text-slate-400">Reports</p>
+                            <a href="{{ route('tenant.reports.orders.index') }}"
+                                @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.reports.orders.index')])
+                                @if (request()->routeIs('tenant.reports.orders.index')) aria-current="page" @endif>
+                                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <path d="M3 3v18h18"/><path d="M7 15v-4M12 15V7M17 15v-7"/>
+                                </svg>
+                                <span class="nav-label">Overview & Schedule</span>
+                            </a>
+                            <a href="{{ route('tenant.reports.orders.sales') }}"
+                                @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.reports.orders.sales')])
+                                @if (request()->routeIs('tenant.reports.orders.sales')) aria-current="page" @endif>
+                                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <path d="M5 3h14v18l-3-2-4 2-4-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>
+                                </svg>
+                                <span class="nav-label">Sales Analytics</span>
+                            </a>
+                            <a href="{{ route('tenant.reports.orders.procurement') }}"
+                                @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.reports.orders.procurement')])
+                                @if (request()->routeIs('tenant.reports.orders.procurement')) aria-current="page" @endif>
+                                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M16 17h2"/>
+                                </svg>
+                                <span class="nav-label">Procurement Analytics</span>
+                            </a>
+                            <a href="{{ route('tenant.reports.orders.cross-order') }}"
+                                @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.reports.orders.cross-order')])
+                                @if (request()->routeIs('tenant.reports.orders.cross-order')) aria-current="page" @endif>
+                                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <path d="M3 3v18h18"/><path d="M7 15v-4M12 15V7M17 15v-7"/>
+                                </svg>
+                                <span class="nav-label">Cross-Order & Links</span>
+                            </a>
+                            <a href="{{ route('tenant.reports.orders.delivery-receiving') }}"
+                                @class(['nav-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.reports.orders.delivery-receiving')])
+                                @if (request()->routeIs('tenant.reports.orders.delivery-receiving')) aria-current="page" @endif>
+                                <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                    <path d="M3 8h13v8H3zM16 11h3l2 2v3h-5z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>
+                                </svg>
+                                <span class="nav-label">Delivery & Receiving</span>
+                            </a>
+                        </div>
                                             @if ($user->role === 'admin')
                             <div class="space-y-1">
                                 <p class="nav-label mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.14em] text-slate-400">Settings</p>
@@ -220,7 +263,7 @@
         </aside>
         @endunless
 
-        <div class="min-w-0 flex-1">
+        <div class="min-w-0 flex-1 overflow-x-clip">
             @unless ($focusEditor)
             <header class="flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 dark:border-slate-700/60 dark:bg-slate-800 sm:px-6 lg:px-8">
                 <div class="flex min-w-0 items-center gap-3">

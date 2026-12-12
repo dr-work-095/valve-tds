@@ -38,6 +38,20 @@
                 @error('logo') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
             </div>
         </div>
+        <div class="mt-6 rounded-lg border border-slate-200 p-4 dark:border-slate-700">
+            <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Delivery &amp; receiving limit</h2>
+            <p class="mt-1 text-xs text-slate-500">Allow sending or receiving a little extra quantity, for example when packing is in full lots. Keep this off if extra quantity must never be allowed.</p>
+            <div class="mt-3 flex items-center gap-3">
+                <input id="allow_over_delivery" name="allow_over_delivery" type="checkbox" value="1" @checked(old('allow_over_delivery', $settings->allow_over_delivery ?? false)) class="h-4 w-4 rounded border-slate-300">
+                <label for="allow_over_delivery" class="text-sm font-medium text-slate-700 dark:text-slate-300">Allow extra quantity beyond ordered quantity</label>
+            </div>
+            <div class="mt-3 sm:w-64">
+                <label for="over_delivery_limit_percent" class="mb-1 block text-sm font-medium text-slate-700">Extra quantity limit (%)</label>
+                <input id="over_delivery_limit_percent" name="over_delivery_limit_percent" type="number" min="0" max="100" step="0.01" value="{{ old('over_delivery_limit_percent', $settings->over_delivery_limit_percent ?? 0) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <p class="mt-1 text-xs text-slate-500">Example: 10 means up to 10% extra is allowed. 0 means no extra quantity.</p>
+                @error('over_delivery_limit_percent') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+            </div>
+        </div>
         <button type="submit" class="mt-5 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Save settings</button>
     </form>
     </div>

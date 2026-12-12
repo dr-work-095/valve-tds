@@ -9,6 +9,8 @@ use App\Models\Customer;
 use App\Models\Material;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderSalesOrderReference;
+use App\Models\PurchaseReceipt;
+use App\Support\DeliveryReceivingSettings;
 use App\Models\ValveModel;
 use App\Support\PurchaseOrderManager;
 use App\Support\UserActivityService;
@@ -85,6 +87,8 @@ class PurchaseOrderController extends Controller
         return view('tenant.purchase-orders.show', [
             'purchaseOrder' => $purchaseOrder,
             'salesOrderReferences' => $salesOrderReferences,
+            'receipts' => PurchaseReceipt::with('items.purchaseOrderItem')->where('purchase_order_id', $purchaseOrder->getKey())->orderByDesc('received_date')->orderByDesc('id')->get(),
+            'deliverySettings' => DeliveryReceivingSettings::get(),
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
         ]);

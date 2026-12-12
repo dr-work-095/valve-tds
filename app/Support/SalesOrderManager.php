@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\SalesOrderStatus;
 use App\Models\Customer;
 use App\Models\SalesOrder;
 use App\Models\ValveDimension;
@@ -146,5 +147,39 @@ class SalesOrderManager
             'tax_total' => $taxTotal,
             'grand_total' => $subtotal - $discountTotal + $taxTotal,
         ]);
+    }
+
+    /**
+     * Transition a sales order to a valid target status inside a tenant DB lock.
+     *
+     * @return array{salesOrder: SalesOrder, from: SalesOrderStatus, to: SalesOrderStatus}
+     */
+    public function transitionStatus(SalesOrder $salesOrder, SalesOrderStatus $targetStatus): array
+    {
+        return DB::connection('tenant')->transaction(function () use ($salesOrder, $targetStatus): array {
+            $locked = SalesOrder::query()
+                ->whereKey($salesOrder->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $fromStatus = SalesOrderStatus::fromValue($locked->status);
+
+            if (! $fromStatus->canTransitionTo($targetStatus)) {
+                throw ValidationException::withMessages([
+                    'status' => "Sales order cannot transition from {$fromStatus->label()} to {$targetStatus->label()}.",
+                ]);
+            }
+
+            $locked->update([
+                'status' => $targetStatus->value,
+                'updated_by_user_id' => (int) Auth::guard('web')->id(),
+            ]);
+
+            return [
+                'salesOrder' => $locked->fresh(),
+                'from' => $fromStatus,
+                'to' => $targetStatus,
+            ];
+        });
     }
 }

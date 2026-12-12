@@ -64,6 +64,8 @@ class CompanySettingsController extends Controller
                 'default_notes' => isset($validated['default_notes'])
                     ? json_encode(array_values($validated['default_notes']), JSON_THROW_ON_ERROR)
                     : null,
+                'allow_over_delivery' => $request->boolean('allow_over_delivery'),
+                'over_delivery_limit_percent' => $validated['over_delivery_limit_percent'] ?? 0,
                 'updated_at' => now(),
             ],
         );
