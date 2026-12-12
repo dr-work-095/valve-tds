@@ -8,8 +8,10 @@ use App\Http\Requests\Tenant\StoreSalesOrderRequest;
 use App\Http\Requests\Tenant\UpdateSalesOrderRequest;
 use App\Http\Requests\Tenant\UpdateSalesOrderStatusRequest;
 use App\Models\Customer;
+use App\Models\SalesDelivery;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderPurchaseOrderReference;
+use App\Support\DeliveryReceivingSettings;
 use App\Models\User;
 use App\Models\ValveModel;
 use App\Support\SalesOrderManager;
@@ -96,6 +98,8 @@ class SalesOrderController extends Controller
             'purchaseOrderReferences' => $purchaseOrderReferences,
             'statusActivities' => $statusActivities,
             'actorNames' => $actorNames,
+            'deliveries' => SalesDelivery::with('items.salesOrderItem')->where('sales_order_id', $salesOrder->getKey())->orderByDesc('delivery_date')->orderByDesc('id')->get(),
+            'deliverySettings' => DeliveryReceivingSettings::get(),
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
         ]);

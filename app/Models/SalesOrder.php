@@ -57,6 +57,11 @@ class SalesOrder extends Model
         return $this->hasMany(SalesOrderItem::class)->orderBy('line_number');
     }
 
+    public function deliveries(): HasMany
+    {
+        return $this->hasMany(SalesDelivery::class)->orderByDesc('delivery_date')->orderByDesc('id');
+    }
+
     public function purchaseOrderReferences(): HasMany
     {
         return $this->hasMany(SalesOrderPurchaseOrderReference::class)

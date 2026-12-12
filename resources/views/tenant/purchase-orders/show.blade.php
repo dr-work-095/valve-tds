@@ -3,7 +3,7 @@
     $money = fn ($value) => number_format((float) $value, 2);
 @endphp
 <x-layouts.dashboard :page-title="$purchaseOrder->order_number" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="p-4 sm:p-6 lg:p-8">
+    <div class="min-w-0 max-w-full overflow-x-clip p-4 sm:p-6 lg:p-8">
         @if (session('status'))<div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('status') }}</div>@endif
         <div class="flex items-start justify-between gap-4">
             <div><p class="text-sm text-slate-500">{{ $purchaseOrder->supplier_name }}</p><h1 class="mt-1 text-2xl font-semibold text-slate-900">{{ $purchaseOrder->order_number }}</h1><p class="mt-1 text-sm text-slate-500">{{ $purchaseOrder->order_date->format('d M Y') }} · {{ \Illuminate\Support\Str::headline($purchaseOrder->status) }}</p></div>
@@ -70,12 +70,56 @@
         @endif
         <section class="mt-6">
             <h2 class="text-base font-semibold text-slate-900">Purchase items</h2>
-            <div class="mt-3 overflow-x-auto"><table class="w-full min-w-[850px] text-left text-sm"><thead class="border-y border-slate-200 bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2.5">#</th><th class="px-3 py-2.5">Item / description</th><th class="px-3 py-2.5 text-right">Qty</th><th class="px-3 py-2.5 text-right">Unit rate</th><th class="px-3 py-2.5 text-right">Discount</th><th class="px-3 py-2.5 text-right">Tax</th><th class="px-3 py-2.5 text-right">Amount</th></tr></thead><tbody class="divide-y divide-slate-100">
+            <div class="mt-3 max-w-full overflow-x-auto"><table class="w-full table-fixed wrap-anywhere text-left text-sm"><thead class="border-y border-slate-200 bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2.5">#</th><th class="px-3 py-2.5">Item / description</th><th class="px-3 py-2.5 text-right">Qty</th><th class="px-3 py-2.5 text-right">Unit rate</th><th class="px-3 py-2.5 text-right">Discount</th><th class="px-3 py-2.5 text-right">Tax</th><th class="px-3 py-2.5 text-right">Amount</th></tr></thead><tbody class="divide-y divide-slate-100">
                 @foreach ($purchaseOrder->items as $item)
                     <tr><td class="px-3 py-3">{{ $item->line_number }}</td><td class="px-3 py-3"><p class="font-medium">{{ $item->description }}</p><p class="mt-1 text-xs text-slate-500">{{ \Illuminate\Support\Str::headline($item->supply_type) }} · Required {{ $item->delivery_date?->format('d M Y') ?? 'not specified' }}</p></td><td class="px-3 py-3 text-right">{{ $item->quantity }} {{ $item->unit }}</td><td class="px-3 py-3 text-right">{{ $money($item->unit_price) }}</td><td class="px-3 py-3 text-right">{{ $item->discount_percentage }}%</td><td class="px-3 py-3 text-right">{{ $item->tax_percentage }}%</td><td class="px-3 py-3 text-right font-medium">{{ $money($item->line_total) }}</td></tr>
                 @endforeach
             </tbody></table></div>
         </section>
+        @if ($purchaseOrder->status === 'approved')
+            <section class="mt-6 border-t border-slate-100 pt-6">
+                <h2 class="text-base font-semibold">Record goods received (goods receipt)</h2>
+                <p class="mt-1 text-xs text-slate-500">Enter good (accepted) quantity and rejected quantity separately. Rejected quantity will not reduce “still to receive”. @if(($deliverySettings['allow_over_delivery'] ?? false)) Extra accepted quantity up to {{ $deliverySettings['over_delivery_limit_percent'] }}% is allowed.@else Extra accepted quantity beyond ordered quantity is not allowed.@endif</p>
+                <form method="POST" action="{{ route('tenant.purchase-orders.receipts.store', $purchaseOrder) }}" class="mt-3 rounded-lg border border-slate-200 p-4">
+                    @csrf
+                    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <div><label for="received_date" class="block text-xs font-medium text-slate-600">Received date *</label><input id="received_date" name="received_date" type="date" required value="{{ old('received_date', now()->toDateString()) }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
+                        <div><label for="supplier_challan_number" class="block text-xs font-medium text-slate-600">Supplier challan no. (optional)</label><input id="supplier_challan_number" name="supplier_challan_number" type="text" maxlength="100" value="{{ old('supplier_challan_number') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
+                        <div><label for="receipt_notes" class="block text-xs font-medium text-slate-600">Note (optional)</label><input id="receipt_notes" name="notes" type="text" maxlength="2000" value="{{ old('notes') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
+                    </div>
+                    <div class="mt-4 space-y-3">
+                        @foreach ($purchaseOrder->items as $i => $item)
+                            @php $still = ($item->receiving_status ?? '') === 'closed' ? 0 : max(0, (float)$item->quantity - (float)($item->received_quantity ?? 0)); @endphp
+                            <div class="flex flex-wrap items-center gap-3 text-sm">
+                                <span class="w-72 max-w-full shrink-0 wrap-anywhere"><strong>Item {{ $item->line_number }}:</strong> {{ $item->description }} <span class="text-slate-500">(still to receive: {{ $still }} {{ $item->unit }} · {{ \App\Enums\PurchaseLineReceivingStatus::fromValue($item->receiving_status ?? 'pending')->label() }})</span></span>
+                                <input type="hidden" name="lines[{{ $i }}][item_id]" value="{{ $item->id }}">
+                                <label class="text-xs text-slate-500">Good quantity <input type="number" name="lines[{{ $i }}][accepted]" min="0" step="0.001" placeholder="Good quantity" value="{{ old('lines.'.$i.'.accepted') }}" class="ml-1 w-36 rounded-lg border border-slate-300 px-3 py-2 text-sm" @disabled(($item->receiving_status ?? '') === 'closed')></label>
+                                <label class="text-xs text-slate-500">Rejected quantity <input type="number" name="lines[{{ $i }}][rejected]" min="0" step="0.001" placeholder="Rejected quantity" value="{{ old('lines.'.$i.'.rejected') }}" class="ml-1 w-36 rounded-lg border border-slate-300 px-3 py-2 text-sm" @disabled(($item->receiving_status ?? '') === 'closed')></label>
+                                @if (($item->receiving_status ?? '') !== 'closed' && ($item->receiving_status ?? '') !== 'received')
+                                    <button type="submit" form="closePoItem{{ $item->id }}" class="text-xs font-semibold text-amber-700 hover:underline">Close remaining (will not receive)</button>
+                                @endif
+                            </div>
+                        @endforeach
+                        @error('lines') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    <button type="submit" class="mt-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Save goods receipt</button>
+                </form>
+                @foreach ($purchaseOrder->items as $item)
+                    @if (($item->receiving_status ?? '') !== 'closed' && ($item->receiving_status ?? '') !== 'received')
+                        <form id="closePoItem{{ $item->id }}" method="POST" action="{{ route('tenant.purchase-orders.items.close', [$purchaseOrder, $item]) }}" onsubmit="return confirm('Close remaining quantity for item {{ $item->line_number }}? It will not be shown as still to receive.');">@csrf</form>
+                    @endif
+                @endforeach
+                @if (($receipts ?? collect())->isNotEmpty())
+                    <h3 class="mt-5 text-sm font-semibold">Past goods receipts</h3>
+                    <div class="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-200">
+                        @foreach ($receipts as $r)
+                            <div class="px-4 py-3 text-sm"><p class="font-medium">{{ $r->receipt_number }} · {{ $r->received_date?->format('d M Y') }} @if($r->supplier_challan_number) · Supplier challan {{ $r->supplier_challan_number }} @endif</p>
+                            <p class="mt-1 text-slate-500">@foreach ($r->items as $ri) Item {{ $ri->purchaseOrderItem?->line_number ?? '—' }}: good {{ $ri->accepted_quantity }}, rejected {{ $ri->rejected_quantity }} @if(!$loop->last) · @endif @endforeach</p></div>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
+        @endif
         <div class="mt-5 grid gap-6 lg:grid-cols-[1fr_300px]"><section><h2 class="text-base font-semibold">Notes</h2><p class="mt-2 whitespace-pre-line text-sm text-slate-600">{{ $display($purchaseOrder->notes) }}</p></section><dl class="space-y-2 bg-slate-50 p-4 text-sm"><div class="flex justify-between"><dt>Subtotal</dt><dd>{{ $money($purchaseOrder->subtotal) }}</dd></div><div class="flex justify-between"><dt>Discount</dt><dd>{{ $money($purchaseOrder->discount_total) }}</dd></div><div class="flex justify-between"><dt>Tax</dt><dd>{{ $money($purchaseOrder->tax_total) }}</dd></div><div class="flex justify-between border-t pt-2 font-semibold"><dt>Total</dt><dd>{{ $money($purchaseOrder->grand_total) }}</dd></div></dl></div>
     </div>
     @push('scripts')

@@ -15,6 +15,8 @@ use App\Models\Material;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderItem;
 use App\Models\PurchaseOrderSalesOrderReference;
+use App\Models\PurchaseReceipt;
+use App\Models\SalesDelivery;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderItem;
 use App\Models\SalesOrderPurchaseOrderReference;
@@ -453,6 +455,9 @@ class TenantSampleDatasheetSeeder extends Seeder
 
             // Section 5: SO<->PO cross links
             $this->seedAdditionalOrderLinks($createdByUserId);
+
+            // Section 6: demo challans / goods receipts (Phase B)
+            $this->seedAdditionalDeliveries($createdByUserId);
         }
 
         /**
@@ -799,5 +804,53 @@ class TenantSampleDatasheetSeeder extends Seeder
             }
 
             echo "Seeded {$linkCount} SO<->PO links.\n";
+        }
+
+        private function seedAdditionalDeliveries(int $createdByUserId): void
+        {
+            // Idempotent demo challans/GRNs for a few approved demo orders.
+            $sos = SalesOrder::whereIn('status', ['ready_for_dispatch', 'production_completed', 'partially_dispatched', 'dispatched'])
+                ->with('items')->orderBy('order_number')->limit(6)->get();
+            $n = 1;
+            foreach ($sos as $so) {
+                $item = $so->items->first();
+                if (! $item) { continue; }
+                $qty = min(2.0, (float) $item->quantity);
+                $num = 'DC-DEMO-'.str_pad((string) $n, 3, '0', STR_PAD_LEFT); $n++;
+                $d = SalesDelivery::updateOrCreate(['delivery_number' => $num], [
+                    'sales_order_id' => $so->id,
+                    'delivery_date' => Carbon::now()->subDays(rand(0, 10))->toDateString(),
+                    'challan_number' => 'CH-DEMO-'.$n,
+                    'created_by_user_id' => $createdByUserId ?: null,
+                ]);
+                $d->items()->updateOrCreate(['sales_order_item_id' => $item->id], ['quantity' => $qty]);
+                $item->forceFill([
+                    'delivered_quantity' => $qty,
+                    'fulfilment_status' => $qty >= (float) $item->quantity ? 'delivered' : 'partially_delivered',
+                ])->save();
+            }
+            $pos = PurchaseOrder::where('status', 'approved')->with('items')->orderBy('order_number')->limit(6)->get();
+            $m = 1;
+            foreach ($pos as $po) {
+                $item = $po->items->first();
+                if (! $item) { continue; }
+                $acc = min(3.0, (float) $item->quantity);
+                $rej = $m % 3 === 0 ? 1.0 : 0.0;
+                $num = 'GRN-DEMO-'.str_pad((string) $m, 3, '0', STR_PAD_LEFT); $m++;
+                $r = PurchaseReceipt::updateOrCreate(['receipt_number' => $num], [
+                    'purchase_order_id' => $po->id,
+                    'received_date' => Carbon::now()->subDays(rand(0, 10))->toDateString(),
+                    'supplier_challan_number' => 'SCH-DEMO-'.$m,
+                    'created_by_user_id' => $createdByUserId ?: null,
+                ]);
+                $r->items()->updateOrCreate(['purchase_order_item_id' => $item->id], ['accepted_quantity' => $acc, 'rejected_quantity' => $rej]);
+                $item->forceFill([
+                    'received_quantity' => $acc,
+                    'rejected_quantity' => $rej,
+                    'receiving_status' => $acc >= (float) $item->quantity ? 'received' : 'partially_received',
+                ])->save();
+                $po->forceFill(['receiving_status' => $acc >= (float) $item->quantity ? 'received' : 'partially_received'])->save();
+            }
+            echo "Seeded demo challans and goods receipts.\n";
         }
 }

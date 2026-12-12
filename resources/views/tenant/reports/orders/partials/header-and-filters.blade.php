@@ -6,11 +6,13 @@
         ['key' => 'sales', 'label' => 'Sales Analytics', 'route' => 'tenant.reports.orders.sales'],
         ['key' => 'procurement', 'label' => 'Procurement Analytics', 'route' => 'tenant.reports.orders.procurement'],
         ['key' => 'cross-order', 'label' => 'Cross-Order & Links', 'route' => 'tenant.reports.orders.cross-order'],
+        ['key' => 'delivery-receiving', 'label' => 'Delivery & Receiving', 'route' => 'tenant.reports.orders.delivery-receiving'],
     ];
     $tabAction = match ($activeTab) {
         'sales' => route('tenant.reports.orders.sales'),
         'procurement' => route('tenant.reports.orders.procurement'),
         'cross-order' => route('tenant.reports.orders.cross-order'),
+        'delivery-receiving' => route('tenant.reports.orders.delivery-receiving'),
         default => route('tenant.reports.orders.index'),
     };
 @endphp
@@ -27,6 +29,9 @@
             <span>Download PDF</span>
         </a>
         @php $advancedFilterCount = count(array_intersect_key($activeQuery, array_flip(['date_from', 'date_to', 'date_basis', 'so_status', 'po_status', 'customer_id', 'fulfilment_type', 'supply_type', 'valve_model_id', 'material_id', 'project_reference', 'created_by_user_id']))); @endphp
+        <button type="button" data-open-modal="report-help-modal" title="How reports are calculated" aria-label="How reports are calculated" class="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-600 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+        </button>
         <button type="button" data-open-modal="advanced-filters-modal" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700">
             <span>Advanced filters</span>
             @if ($advancedFilterCount > 0)
@@ -175,7 +180,8 @@
     });
 </script>
 
-@if (!in_array($activeTab ?? '', ['overview', 'sales', 'procurement', 'cross-order'], true))
+@include('tenant.reports.orders.partials.report-help-modal')
+@if (!in_array($activeTab ?? '', ['overview', 'sales', 'procurement', 'cross-order', 'delivery-receiving'], true))
 <section class="mt-6 grid grid-cols-2 gap-x-8 gap-y-6 border-b border-slate-200 pb-6 lg:grid-cols-6 dark:border-slate-700" aria-label="Order summary">
     <div>
         <p class="text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">Approved sales</p>

@@ -359,7 +359,15 @@ To preserve immutability of approved commercial order pricing and snapshots whil
 - **Purpose:** Chronological operational log of every outgoing shipment (`sales_deliveries`) and incoming goods receipt (`purchase_receipts`) for stores reconciliation and monthly closing.
 - **Metrics:** Daily/monthly units dispatched vs. received, value of goods dispatched vs. received.
 
-#### Report B5: Manufacturing BOM Material Requirement Preview (Optional Planning Report)
+#### Phase B implementation note (implemented 2026-12-12)
+- **Page placement:** To keep pages simple, B1–B4 live on a dedicated 5th sidebar page **Delivery & Receiving** (`GET reports/orders/delivery-receiving`, route `tenant.reports.orders.delivery-receiving`) mirroring the existing report pages (shared header/filters, in-page tabs, metric-help icons, CSV per section, PDF section). No existing Phase A page/tab was changed except adding the shared **report help icon** in the header.
+- **Report help icon / full-page modal:** The `?` button in the report header opens `partials/report-help-modal.blade.php` explaining every Phase B calculation in simple words (still to send/receive, rejected quantity, on-time %, register, no-backfill note). This satisfies the “one help icon per report page” requirement; the same modal is shown on all five report pages via `header-and-filters`. Per-metric `<x-metric-help>` tooltips remain for one-line explanations.
+- **Decisions implemented:** (1) Auto status sync — recording a challan moves SO to Partly Dispatched / Sent when the existing transition allows it; Delivered stays manual. (2) Over-delivery configurable in **Company settings**: `allow_over_delivery` + `over_delivery_limit_percent` (0 = blocked). (3) Rejected quantity does **not** reduce still-to-receive. (4) Per-line short-close included for both sales and purchase lines. (5) B5 deferred. (6) No backfill for pre-feature movement (noted on the report page and in the help modal).
+- **Entry points:** Challan form on sales-order detail, goods-receipt form on purchase-order detail (approved orders only; SO on-hold blocked). Numbers: `DC-YYYY-0001`, `GRN-YYYY-0001` via sequence tables.
+- **CSV sections:** `pending-deliveries`, `pending-receipts`, `on-time-delivery`, `delivery-receipt-register` with simple labels (Still to send, Sent so far, Goods receipt no., Delivered on time %, etc.).
+- **Tests:** `tests/Feature/TenantDeliveryReceivingTest.php` (delivery/receipt flow, over-delivery limit, report/CSV/PDF). Phase A test unchanged.
+
+#### Report B5 (deferred): Manufacturing BOM Material Requirement Preview (Optional Planning Report)
 - **Source:** Pending `manufacturing` SO lines (`pending_qty`) × `valve_bom_templates` (`quantity`, `standard_material_id`) vs. Open Material POs (`pending_receive_qty` per `material_id`).
 - **Purpose:** Estimate material demand required by open manufacturing orders compared to incoming material POs (note: without a full stock ledger, this reflects *order-demand vs. incoming-PO* rather than warehouse stock on hand).
 

@@ -64,6 +64,17 @@ class OrderReportController extends Controller
         ]);
     }
 
+    public function deliveryReceiving(OrderReportFilterRequest $request): View
+    {
+        $filters = $request->filters();
+        $this->activities->addActivityForCurrentUser('order_reports', null, 'Viewed delivery and receiving reports.');
+
+        return view('tenant.reports.orders.delivery-receiving', [
+            ...$this->sharedViewData('delivery-receiving', $filters),
+            ...$this->reports->deliveryReceivingData($filters),
+        ]);
+    }
+
     public function exportCsv(OrderReportFilterRequest $request): StreamedResponse
     {
         $filters = $request->filters();
@@ -104,6 +115,7 @@ class OrderReportController extends Controller
             'sales' => $this->reports->salesData($filters),
             'procurement' => $this->reports->procurementData($filters),
             'cross-order' => $this->reports->crossOrderData($filters),
+            'delivery-receiving' => $this->reports->deliveryReceivingData($filters),
             default => $this->reports->overviewData($filters),
         };
 

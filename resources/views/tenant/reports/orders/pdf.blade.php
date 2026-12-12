@@ -76,6 +76,29 @@
                 @endforeach
             </tbody>
         </table>
+    @elseif ($tab === 'delivery-receiving')
+        <h2>Items Still to Send to Customers</h2>
+        <p>Value still to send: {{ $money($pendingDeliveries['total_pending_value']) }} · Not sent at all: {{ $pendingDeliveries['unshipped_count'] }} · Partly sent: {{ $pendingDeliveries['partial_count'] }}</p>
+        <table class="data">
+            <thead><tr><th>Sales Order No.</th><th>Customer</th><th>Item</th><th class="right">Ordered</th><th class="right">Sent So Far</th><th class="right">Still to Send</th><th class="right">Value Still to Send</th><th>Promised Date</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach ($pendingDeliveries['lines'] as $row)
+                    <tr><td>{{ $row['order_number'] }}</td><td>{{ $row['customer_name'] }}</td><td>{{ $row['description'] }}</td><td class="right">{{ $row['ordered_quantity'] }} {{ $row['unit'] }}</td><td class="right">{{ $row['delivered_quantity'] }}</td><td class="right">{{ $row['pending_quantity'] }}</td><td class="right">{{ $money($row['pending_value']) }}</td><td>{{ $row['due_date'] }}</td><td>{{ $row['status_label'] }}</td></tr>
+                @endforeach
+            </tbody>
+        </table>
+        <h2>Items Still to Receive from Suppliers</h2>
+        <p>Value still to receive: {{ $money($pendingReceipts['total_pending_value']) }} · Partly received orders: {{ $pendingReceipts['partial_po_count'] }} · Rejected %: {{ $pendingReceipts['rejected_rate'] }}%</p>
+        <table class="data">
+            <thead><tr><th>Purchase Order No.</th><th>Supplier</th><th>Item</th><th class="right">Ordered</th><th class="right">Received So Far</th><th class="right">Still to Receive</th><th class="right">Value Still to Receive</th><th>Expected Date</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach ($pendingReceipts['lines'] as $row)
+                    <tr><td>{{ $row['order_number'] }}</td><td>{{ $row['supplier_name'] }}</td><td>{{ $row['description'] }}</td><td class="right">{{ $row['ordered_quantity'] }} {{ $row['unit'] }}</td><td class="right">{{ $row['received_quantity'] }}</td><td class="right">{{ $row['pending_quantity'] }}</td><td class="right">{{ $money($row['pending_value']) }}</td><td>{{ $row['due_date'] }}</td><td>{{ $row['status_label'] }}</td></tr>
+                @endforeach
+            </tbody>
+        </table>
+        <h2>Delivered on Time</h2>
+        <p>Sent on time %: {{ $onTime['customer_otd_pct'] ?? '—' }} · Received on time %: {{ $onTime['supplier_otd_pct'] ?? '—' }}</p>
     @else
         <h2>Profit on Sales Orders Linked to Purchase Orders</h2>
         <table class="data">

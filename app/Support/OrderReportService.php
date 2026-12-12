@@ -2,12 +2,16 @@
 
 namespace App\Support;
 
+use App\Enums\PurchaseLineReceivingStatus;
+use App\Enums\SalesLineFulfilmentStatus;
 use App\Enums\SalesOrderStatus;
 use App\Models\ActivityLog;
 use App\Models\Customer;
 use App\Models\GeneratedDatasheet;
 use App\Models\Material;
 use App\Models\PurchaseOrder;
+use App\Models\PurchaseReceipt;
+use App\Models\SalesDelivery;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderPurchaseOrderReference;
 use App\Models\User;
@@ -782,6 +786,190 @@ class OrderReportService
      * @param  array<string, mixed>  $filters
      * @return array{filename: string, headers: list<string>, rows: list<list<string|int|float>>}
      */
+    public function deliveryReceivingData(array $filters): array
+    {
+        return [
+            'kpis' => $this->kpis($filters),
+            'pendingDeliveries' => $this->buildPendingDeliveries($filters),
+            'pendingReceipts' => $this->buildPendingReceipts($filters),
+            'onTime' => $this->buildOnTime($filters),
+            'register' => $this->buildRegister($filters),
+        ];
+    }
+
+    private function pendingQtySales($item): float
+    {
+        $st = SalesLineFulfilmentStatus::fromValue($item->fulfilment_status ?? 'pending');
+        return SalesLineFulfilmentStatus::pendingQuantityFor((float)$item->quantity,(float)($item->delivered_quantity??0),$st);
+    }
+    private function pendingQtyPurchase($item): float
+    {
+        $st = PurchaseLineReceivingStatus::fromValue($item->receiving_status ?? 'pending');
+        return $st === PurchaseLineReceivingStatus::Closed ? 0.0 : max(0.0, round((float)$item->quantity-(float)($item->received_quantity??0),3));
+    }
+    private function agingLabel(?Carbon $due, Carbon $today): string
+    {
+        if (!$due) return 'Date not given';
+        $d = (int)$today->diffInDays($due, false);
+        if ($d >= 0) return 'On time';
+        $late = -$d;
+        if ($late <= 7) return '1–7 days late';
+        if ($late <= 30) return '8–30 days late';
+        if ($late <= 60) return '31–60 days late';
+        return '60+ days late';
+    }
+    private function buildPendingDeliveries(array $filters): array
+    {
+        $sos = $this->baseSalesOrderQuery($filters, ignoreStatusFilter: true)
+            ->whereNotIn('status',[SalesOrderStatus::Draft->value,SalesOrderStatus::Cancelled->value,SalesOrderStatus::Delivered->value])
+            ->with('items')->get();
+        $today = now()->startOfDay();
+        $rows = collect();
+        foreach ($sos as $so) {
+            foreach ($so->items as $item) {
+                if (!$this->matchesSalesItemFilters($item,$filters)) continue;
+                $pending = $this->pendingQtySales($item);
+                if ($pending <= 0) continue;
+                $ordered = (float)$item->quantity;
+                $due = $item->delivery_date ?? $so->requested_delivery_date;
+                $st = SalesLineFulfilmentStatus::fromValue($item->fulfilment_status ?? 'pending');
+                $rows->push([
+                    'sales_order_id'=>$so->getKey(),'order_number'=>$so->order_number,'url'=>route('tenant.sales-orders.show',$so),
+                    'customer_name'=>$so->customer_name,'customer_po_number'=>$so->customer_po_number ?: '—','project_reference'=>$so->project_reference ?: '—',
+                    'line_number'=>$item->line_number,'description'=>$item->description,'fulfilment_label'=>Str::headline($item->fulfilment_type),
+                    'ordered_quantity'=>round($ordered,3),'delivered_quantity'=>round((float)($item->delivered_quantity??0),3),'pending_quantity'=>round($pending,3),
+                    'unit'=>$item->unit,'pending_ratio'=>$ordered>0?round($pending/$ordered,4):0,
+                    'pending_value'=>round((float)$item->line_total*($ordered>0?$pending/$ordered:0),2),
+                    'due_date'=>$due?->format('d M Y') ?? 'Not set','due_sort'=>$due?->toDateString() ?? '9999-12-31',
+                    'overdue_days'=>$due?(int)$today->diffInDays($due,false):null,'aging'=>$this->agingLabel($due,$today),
+                    'status_key'=>$st->value,'status_label'=>$st->label(),'badge_classes'=>$st->badgeClasses(),
+                    'is_partial'=>(float)($item->delivered_quantity??0)>0,
+                ]);
+            }
+        }
+        $rows = $rows->sortBy('due_sort')->values();
+        return ['lines'=>$rows,'total_pending_value'=>round((float)$rows->sum('pending_value'),2),'total_pending_qty'=>round((float)$rows->sum('pending_quantity'),3),
+            'unshipped_count'=>$rows->where('is_partial',false)->count(),'partial_count'=>$rows->where('is_partial',true)->count(),
+            'aging_buckets'=>['On time'=>$rows->where('aging','On time')->count(),'1–7 days late'=>$rows->where('aging','1–7 days late')->count(),'8–30 days late'=>$rows->where('aging','8–30 days late')->count(),'31–60 days late'=>$rows->where('aging','31–60 days late')->count(),'60+ days late'=>$rows->where('aging','60+ days late')->count(),'Date not given'=>$rows->where('aging','Date not given')->count()]];
+    }
+    private function buildPendingReceipts(array $filters): array
+    {
+        $pos = $this->basePurchaseOrderQuery($filters, ignoreStatusFilter: true)->where('status','approved')->with('items')->get();
+        $today = now()->startOfDay();
+        $rows = collect(); $totalAcc=0.0; $totalRej=0.0;
+        foreach ($pos as $po) {
+            foreach ($po->items as $item) {
+                if (!$this->matchesPurchaseItemFilters($item,$filters)) continue;
+                $pending = $this->pendingQtyPurchase($item);
+                if ($pending <= 0) continue;
+                $ordered=(float)$item->quantity; $due=$item->delivery_date ?? $po->expected_delivery_date;
+                $st=PurchaseLineReceivingStatus::fromValue($item->receiving_status ?? 'pending');
+                $totalAcc+=(float)($item->received_quantity??0); $totalRej+=(float)($item->rejected_quantity??0);
+                $rows->push(['purchase_order_id'=>$po->getKey(),'order_number'=>$po->order_number,'url'=>route('tenant.purchase-orders.show',$po),
+                    'supplier_name'=>$po->supplier_name,'line_number'=>$item->line_number,'item_type'=>Str::headline($item->item_type ?: 'custom'),
+                    'description'=>$item->description,'supply_label'=>Str::headline($item->supply_type),
+                    'ordered_quantity'=>round($ordered,3),'received_quantity'=>round((float)($item->received_quantity??0),3),'rejected_quantity'=>round((float)($item->rejected_quantity??0),3),
+                    'pending_quantity'=>round($pending,3),'unit'=>$item->unit,
+                    'pending_value'=>round((float)$item->line_total*($ordered>0?$pending/$ordered:0),2),
+                    'due_date'=>$due?->format('d M Y') ?? 'Not set','due_sort'=>$due?->toDateString() ?? '9999-12-31',
+                    'overdue_days'=>$due?(int)$today->diffInDays($due,false):null,'aging'=>$this->agingLabel($due,$today),
+                    'status_key'=>$st->value,'status_label'=>$st->label(),'badge_classes'=>$st->badgeClasses(),
+                    'is_partial'=>(float)($item->received_quantity??0)>0]);
+            }
+        }
+        $rows=$rows->sortBy('due_sort')->values();
+        $partialPos = $rows->where('is_partial',true)->pluck('purchase_order_id')->unique()->count();
+        return ['lines'=>$rows,'total_pending_value'=>round((float)$rows->sum('pending_value'),2),'total_pending_qty'=>round((float)$rows->sum('pending_quantity'),3),
+            'partial_po_count'=>$partialPos,'rejected_rate'=>($totalAcc+$totalRej)>0?round($totalRej/($totalAcc+$totalRej)*100,1):0.0,
+            'aging_buckets'=>['On time'=>$rows->where('aging','On time')->count(),'1–7 days late'=>$rows->where('aging','1–7 days late')->count(),'8–30 days late'=>$rows->where('aging','8–30 days late')->count(),'31–60 days late'=>$rows->where('aging','31–60 days late')->count(),'60+ days late'=>$rows->where('aging','60+ days late')->count(),'Date not given'=>$rows->where('aging','Date not given')->count()]];
+    }
+    private function buildOnTime(array $filters): array
+    {
+        $sos = $this->baseSalesOrderQuery($filters, ignoreStatusFilter: true)->with(['items','deliveries.items'])->get();
+        $pos = $this->basePurchaseOrderQuery($filters, ignoreStatusFilter: true)->with(['items','receipts.items'])->get();
+        $salesRows = collect(); $purchaseRows = collect();
+        $salesLead=[]; $purchaseLead=[]; $salesSlip=[]; $purchaseSlip=[];
+        foreach ($sos as $so) {
+            if (in_array($so->status,[SalesOrderStatus::Draft->value,SalesOrderStatus::Cancelled->value],true)) continue;
+            foreach ($so->items as $item) {
+                if (!$this->matchesSalesItemFilters($item,$filters)) continue;
+                $st = SalesLineFulfilmentStatus::fromValue($item->fulfilment_status ?? 'pending');
+                if ($st !== SalesLineFulfilmentStatus::Delivered) continue;
+                $final = collect();
+                foreach ($so->deliveries as $d) foreach ($d->items as $di) if ((int)$di->sales_order_item_id===(int)$item->getKey()) $final->push($d->delivery_date);
+                $finalDate = $final->filter()->max();
+                $promised = $item->delivery_date ?? $so->requested_delivery_date;
+                if (!$finalDate || !$promised) continue;
+                $onTime = $finalDate->lte($promised);
+                $slip = (int)$promised->diffInDays($finalDate,false);
+                if (!$onTime) $salesSlip[]=$slip;
+                if ($so->order_date) $salesLead[]=(int)$so->order_date->diffInDays($finalDate,false);
+                $salesRows->push(['type'=>'Sales order','order_number'=>$so->order_number,'partner'=>$so->customer_name,'line_number'=>$item->line_number,'description'=>$item->description,'promised_date'=>$promised->format('d M Y'),'final_date'=>$finalDate->format('d M Y'),'on_time'=>$onTime,'days_delta'=>$slip]);
+            }
+        }
+        foreach ($pos as $po) {
+            if ($po->status!=='approved') continue;
+            foreach ($po->items as $item) {
+                if (!$this->matchesPurchaseItemFilters($item,$filters)) continue;
+                $st = PurchaseLineReceivingStatus::fromValue($item->receiving_status ?? 'pending');
+                if ($st !== PurchaseLineReceivingStatus::Received) continue;
+                $final = collect();
+                foreach ($po->receipts as $r) foreach ($r->items as $ri) if ((int)$ri->purchase_order_item_id===(int)$item->getKey() && (float)$ri->accepted_quantity>0) $final->push($r->received_date);
+                $finalDate = $final->filter()->max();
+                $promised = $item->delivery_date ?? $po->expected_delivery_date;
+                if (!$finalDate || !$promised) continue;
+                $onTime = $finalDate->lte($promised);
+                $slip = (int)$promised->diffInDays($finalDate,false);
+                if (!$onTime) $purchaseSlip[]=$slip;
+                if ($po->order_date) $purchaseLead[]=(int)$po->order_date->diffInDays($finalDate,false);
+                $purchaseRows->push(['type'=>'Purchase order','order_number'=>$po->order_number,'partner'=>$po->supplier_name,'line_number'=>$item->line_number,'description'=>$item->description,'promised_date'=>$promised->format('d M Y'),'final_date'=>$finalDate->format('d M Y'),'on_time'=>$onTime,'days_delta'=>$slip]);
+            }
+        }
+        $salesRows=$salesRows->sortBy('order_number')->values(); $purchaseRows=$purchaseRows->sortBy('order_number')->values();
+        return ['sales_lines'=>$salesRows,'purchase_lines'=>$purchaseRows,
+            'customer_otd_pct'=>$salesRows->count()>0?round($salesRows->where('on_time',true)->count()/$salesRows->count()*100,1):null,
+            'supplier_otd_pct'=>$purchaseRows->count()>0?round($purchaseRows->where('on_time',true)->count()/$purchaseRows->count()*100,1):null,
+            'customer_completed_count'=>$salesRows->count(),'supplier_completed_count'=>$purchaseRows->count(),
+            'avg_sales_lead_days'=>$salesLead!==[]?round(array_sum($salesLead)/count($salesLead),1):null,
+            'avg_purchase_lead_days'=>$purchaseLead!==[]?round(array_sum($purchaseLead)/count($purchaseLead),1):null,
+            'avg_sales_slip_days'=>$salesSlip!==[]?round(array_sum($salesSlip)/count($salesSlip),1):0.0,
+            'avg_purchase_slip_days'=>$purchaseSlip!==[]?round(array_sum($purchaseSlip)/count($purchaseSlip),1):0.0];
+    }
+    private function buildRegister(array $filters): array
+    {
+        $deliveries = SalesDelivery::query()->with(['salesOrder','items.salesOrderItem'])->orderByDesc('delivery_date')->orderByDesc('id')->get()
+            ->filter(fn($d)=>$this->orderMatchesFilters($d->salesOrder,$filters));
+        $receipts = PurchaseReceipt::query()->with(['purchaseOrder','items.purchaseOrderItem'])->orderByDesc('received_date')->orderByDesc('id')->get()
+            ->filter(fn($r)=>$this->orderMatchesFilters($r->purchaseOrder,$filters));
+        $rows = collect();
+        foreach ($deliveries as $d) {
+            $qty=0.0;$val=0.0;
+            foreach ($d->items as $di) { $qty+=(float)$di->quantity; $oi=$di->salesOrderItem; if($oi&&(float)$oi->quantity>0) $val+=(float)$oi->line_total*((float)$di->quantity/(float)$oi->quantity); }
+            $rows->push(['kind'=>'Sent to customer','date'=>$d->delivery_date?->format('d M Y')??'—','date_sort'=>$d->delivery_date?->toDateString()??'','doc_number'=>$d->delivery_number,'order_number'=>$d->salesOrder?->order_number??'—','partner'=>$d->salesOrder?->customer_name??'—','challan'=>$d->challan_number??'—','quantity'=>round($qty,3),'value'=>round($val,2)]);
+        }
+        foreach ($receipts as $r) {
+            $acc=0.0;$rej=0.0;$val=0.0;
+            foreach ($r->items as $ri) { $acc+=(float)$ri->accepted_quantity;$rej+=(float)$ri->rejected_quantity; $oi=$ri->purchaseOrderItem; if($oi&&(float)$oi->quantity>0) $val+=(float)$oi->line_total*((float)$ri->accepted_quantity/(float)$oi->quantity); }
+            $rows->push(['kind'=>'Received from supplier','date'=>$r->received_date?->format('d M Y')??'—','date_sort'=>$r->received_date?->toDateString()??'','doc_number'=>$r->receipt_number,'order_number'=>$r->purchaseOrder?->order_number??'—','partner'=>$r->purchaseOrder?->supplier_name??'—','challan'=>$r->supplier_challan_number??'—','quantity'=>round($acc,3),'rejected_quantity'=>round($rej,3),'value'=>round($val,2)]);
+        }
+        $rows=$rows->sortByDesc('date_sort')->values();
+        return ['rows'=>$rows,'sent_count'=>$deliveries->count(),'received_count'=>$receipts->count(),
+            'sent_value'=>round((float)$rows->where('kind','Sent to customer')->sum('value'),2),'received_value'=>round((float)$rows->where('kind','Received from supplier')->sum('value'),2)];
+    }
+    private function orderMatchesFilters($order, array $filters): bool
+    {
+        if (!$order) return false;
+        if (!empty($filters['customer_id'])) { $pid = $order->customer_id ?? $order->supplier_id ?? null; if ((int)$pid!==(int)$filters['customer_id']) return false; }
+        if (!empty($filters['project_reference']) && stripos((string)($order->project_reference??''),$filters['project_reference'])===false) return false;
+        if (!empty($filters['created_by_user_id']) && (int)$order->created_by_user_id!==(int)$filters['created_by_user_id']) return false;
+        if (!empty($filters['date_from'] ?? null)) { $d=$filters['date_basis']==='delivery_date'?($order->requested_delivery_date??$order->expected_delivery_date):$order->order_date; if($d && $d->toDateString()<$filters['date_from']) return false; }
+        if (!empty($filters['date_to'] ?? null)) { $d=$filters['date_basis']==='delivery_date'?($order->requested_delivery_date??$order->expected_delivery_date):$order->order_date; if($d && $d->toDateString()>$filters['date_to']) return false; }
+        return true;
+    }
+
+
+
+
     public function csvPayload(string $section, array $filters): array
     {
         return match ($section) {
@@ -904,6 +1092,30 @@ class OrderReportService
                 ['Partner', 'Code', 'Both Customer and Supplier?', 'Sales Orders', 'Total Sold', 'Purchase Orders', 'Total Bought', 'Difference (Sold − Bought)'],
                 $this->crossOrderData($filters)['partners'],
                 fn (array $r): array => [$r['name'], $r['code'], $r['is_dual_role'] ? 'Yes' : 'No', $r['so_count'], $r['sales_total'], $r['po_count'], $r['purchase_total'], $r['net_balance']]
+            ),
+            'pending-deliveries' => $this->csvFromCollection(
+                'items-still-to-send.csv',
+                ['Sales Order Number', 'Customer', 'Customer Order Number', 'Project', 'Item Number', 'Description', 'How Item Is Made', 'Ordered Quantity', 'Sent So Far', 'Still to Send', 'Unit', 'Value Still to Send', 'Promised Delivery Date', 'Status', 'Late Period'],
+                $this->deliveryReceivingData($filters)['pendingDeliveries']['lines'],
+                fn (array $r): array => [$r['order_number'], $r['customer_name'], $r['customer_po_number'], $r['project_reference'], $r['line_number'], $r['description'], $r['fulfilment_label'], $r['ordered_quantity'], $r['delivered_quantity'], $r['pending_quantity'], $r['unit'], $r['pending_value'], $r['due_date'], $r['status_label'], $r['aging']]
+            ),
+            'pending-receipts' => $this->csvFromCollection(
+                'items-still-to-receive.csv',
+                ['Purchase Order Number', 'Supplier', 'Item Number', 'Item Kind', 'Description', 'Purchase Type', 'Ordered Quantity', 'Received So Far', 'Rejected So Far', 'Still to Receive', 'Unit', 'Value Still to Receive', 'Expected Date', 'Status', 'Late Period'],
+                $this->deliveryReceivingData($filters)['pendingReceipts']['lines'],
+                fn (array $r): array => [$r['order_number'], $r['supplier_name'], $r['line_number'], $r['item_type'], $r['description'], $r['supply_label'], $r['ordered_quantity'], $r['received_quantity'], $r['rejected_quantity'], $r['pending_quantity'], $r['unit'], $r['pending_value'], $r['due_date'], $r['status_label'], $r['aging']]
+            ),
+            'on-time-delivery' => $this->csvFromCollection(
+                'delivered-on-time.csv',
+                ['Order Type', 'Order Number', 'Customer / Supplier', 'Item Number', 'Description', 'Promised Date', 'Final Date', 'Delivered on Time?', 'Days Early (-) / Late (+)'],
+                collect([...$this->deliveryReceivingData($filters)['onTime']['sales_lines']->all(), ...$this->deliveryReceivingData($filters)['onTime']['purchase_lines']->all()]),
+                fn (array $r): array => [$r['type'], $r['order_number'], $r['partner'], $r['line_number'], $r['description'], $r['promised_date'], $r['final_date'], $r['on_time'] ? 'Yes' : 'No', $r['days_delta']]
+            ),
+            'delivery-receipt-register' => $this->csvFromCollection(
+                'sending-receiving-register.csv',
+                ['Type', 'Date', 'Challan / Goods Receipt Number', 'Order Number', 'Customer / Supplier', 'Party Challan Number', 'Quantity', 'Rejected Quantity', 'Value'],
+                $this->deliveryReceivingData($filters)['register']['rows'],
+                fn (array $r): array => [$r['kind'], $r['date'], $r['doc_number'], $r['order_number'], $r['partner'], $r['challan'], $r['quantity'], $r['rejected_quantity'] ?? 0, $r['value']]
             ),
             default => $this->csvFromCollection(
                 'datasheet-to-sales-order.csv',

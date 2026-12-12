@@ -59,9 +59,13 @@ class OrderReportFilterRequest extends FormRequest
                     'uncovered-so',
                     'partner-ledger',
                     'datasheet-conversion',
+                    'pending-deliveries',
+                    'pending-receipts',
+                    'on-time-delivery',
+                    'delivery-receipt-register',
                 ]),
             ],
-            'tab' => ['nullable', Rule::in(['overview', 'sales', 'procurement', 'cross-order'])],
+            'tab' => ['nullable', Rule::in(['overview', 'sales', 'procurement', 'cross-order', 'delivery-receiving'])],
         ];
     }
 
