@@ -44,16 +44,19 @@ The tenant application includes:
 
 - Company settings and tenant-isolated Materials, Valve Models, Dimensions, BOMs,
   and generated datasheets.
+- Public feature overviews for Sales Orders, Purchase Orders, Datasheets, and
+  Reports; report areas have their own informational pages and never expose
+  tenant records to guests.
 - A shared **Contacts** registry for both customers and suppliers.
 - **Sales Orders** with active-catalog line selection, draft/approval controls,
   historical snapshots, server-calculated totals, and inline PDF output.
 - **Purchase Orders** for purchasing and outsourcing, with supplier and
   Material/Valve master selection, draft/approval controls, snapshots, and inline
   PDF output.
-- **Order Reports & Metrics** — four sidebar pages (Overview & Schedule, Sales
-  Analytics, Procurement Analytics, Cross-Order & Links) with an Advanced
-  filters modal, per-page/per-tab KPIs, simple-English metric help tooltips on
-  Overview, and per-section CSV/PDF exports.
+- **Order Reports & Metrics** — five sidebar pages (Overview & Schedule, Sales
+  Analytics, Procurement Analytics, Cross-Order & Links, Delivery & Receiving)
+  with an Advanced filters modal, per-page/per-tab KPIs, simple-English metric
+  help tooltips, and per-section CSV/PDF exports.
 
 See the [phase-plan index](docs/plan/README.md), the
 [trading workflow documentation](docs/plan/08-trading-contacts-and-orders.md), and

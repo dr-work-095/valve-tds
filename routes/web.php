@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\TenantMetricsController;
 use App\Http\Controllers\Admin\TenantSubscriptionController;
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\PublicFeatureController;
 use App\Http\Controllers\Tenant\CompanySettingsController;
 use App\Http\Controllers\Tenant\CustomerController;
 use App\Http\Controllers\Tenant\CustomerDataTableController;
@@ -17,11 +18,11 @@ use App\Http\Controllers\Tenant\MaterialController;
 use App\Http\Controllers\Tenant\MaterialDataTableController;
 use App\Http\Controllers\Tenant\MediaController;
 use App\Http\Controllers\Tenant\OrderReportController;
-use App\Http\Controllers\Tenant\PurchaseReceiptController;
-use App\Http\Controllers\Tenant\SalesDeliveryController;
 use App\Http\Controllers\Tenant\PurchaseOrderController;
 use App\Http\Controllers\Tenant\PurchaseOrderDataTableController;
 use App\Http\Controllers\Tenant\PurchaseOrderToSalesOrderController;
+use App\Http\Controllers\Tenant\PurchaseReceiptController;
+use App\Http\Controllers\Tenant\SalesDeliveryController;
 use App\Http\Controllers\Tenant\SalesOrderController;
 use App\Http\Controllers\Tenant\SalesOrderDataTableController;
 use App\Http\Controllers\Tenant\SalesOrderToPurchaseOrderController;
@@ -43,6 +44,11 @@ Route::get('/', function () {
 
     return view('welcome');
 })->name('home');
+
+Route::get('/features/reports/{report}', [PublicFeatureController::class, 'report'])
+    ->name('features.reports.show');
+Route::get('/features/{feature}', [PublicFeatureController::class, 'show'])
+    ->name('features.show');
 
 Route::middleware('guest:web')->group(function () {
     Route::get('/login', [TenantSessionController::class, 'create'])->name('login');

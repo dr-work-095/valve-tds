@@ -16,32 +16,7 @@
         <div class="pointer-events-none absolute -left-28 top-40 -z-10 h-72 w-72 rounded-full bg-cyan-100/70 blur-3xl"></div>
         <div class="pointer-events-none absolute -right-28 top-12 -z-10 h-80 w-80 rounded-full bg-blue-100/80 blur-3xl"></div>
 
-        <header class="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-6 sm:px-8 lg:px-10">
-            <a href="{{ route('home') }}" class="flex items-center gap-3" aria-label="ValveDesk home">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-lg shadow-blue-600/20">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path d="M4 7h16M4 12h16M4 17h16"/>
-                        <circle cx="8" cy="7" r="2" fill="currentColor" stroke="none"/>
-                        <circle cx="16" cy="12" r="2" fill="currentColor" stroke="none"/>
-                        <circle cx="10" cy="17" r="2" fill="currentColor" stroke="none"/>
-                    </svg>
-                </span>
-                <span class="text-xl font-bold tracking-tight text-slate-950">Valve<span class="text-blue-600">Desk</span></span>
-            </a>
-
-            <div class="flex items-center gap-5">
-                <nav class="hidden items-center gap-5 text-sm font-medium text-slate-500 sm:flex" aria-label="Main navigation">
-                    <a href="#features" class="transition hover:text-slate-950">Features</a>
-                    <a href="#how-it-works" class="transition hover:text-slate-950">How it works</a>
-                </nav>
-                <a href="{{ route('login') }}" class="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-3 focus:ring-blue-100">
-                    Sign in
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path d="m9 18 6-6-6-6"/>
-                    </svg>
-                </a>
-            </div>
-        </header>
+        <x-public-navigation />
 
         <main class="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
             <div class="grid items-center gap-14 pb-16 pt-10 sm:pb-20 sm:pt-16 lg:grid-cols-[1.02fr_0.98fr] lg:gap-20 lg:pb-24 lg:pt-20">

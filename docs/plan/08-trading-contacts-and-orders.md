@@ -116,9 +116,9 @@ definitions live in
 [`docs/order-reports-and-metrics-spec.md`](../order-reports-and-metrics-spec.md)
 (§5 describes the current UI); in brief:
 
-- **Four pages:** Overview & Schedule, Sales Analytics, Procurement Analytics,
-  and Cross-Order & Links, each with `routeIs()` active styling. There is no
-  in-page tab navigation between these pages.
+- **Five pages:** Overview & Schedule, Sales Analytics, Procurement Analytics,
+  Cross-Order & Links, and Delivery & Receiving, each with `routeIs()` active
+  styling. There is no in-page tab navigation between these pages.
 - **Overview tabs:** Execution pipeline, Due sales, Purchase receiving, and
   Draft aging (ARIA tablist with keyboard navigation, persisted via URL hash
   and `sessionStorage` key `order-reports-overview-tab`). The shared six-KPI
@@ -167,6 +167,10 @@ definitions live in
   Procurement, and Cross-Order it sits as the last, right-aligned, vertically
   centred cell of each per-table metrics grid. CSV is streamed with
   formula-injection escaping; PDF is on-demand DOMPDF.
+- **Guest feature pages:** Signed-out visitors can read public overviews for
+  Sales Orders, Purchase Orders, Datasheets, Reports, and each of the five
+  report areas. These pages contain no tenant data and link to sign-in; the
+  operational pages remain behind authenticated tenant initialization.
 
 ## User interface
 
@@ -253,8 +257,8 @@ php artisan test --compact tests/Feature/TenantContactTest.php tests/Feature/Ten
   classification.
 - There is no Sales Order-to-Purchase Order quantity allocation or automatic
   outsourcing link.
-- There is no receiving, acknowledgement, invoice, payment, or stock ledger
-  workflow in this phase.
+- Delivery and goods-receiving records are available through the Phase B
+  workflow. There is no invoice, payment, or stock ledger workflow in this phase.
 - Approval is a status transition from a draft; no multi-level approval history is
   recorded yet.
 - All extended Sales Order execution statuses beyond `draft` and `approved`
