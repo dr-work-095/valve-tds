@@ -61,8 +61,17 @@
         <table class="data">
             <thead><tr><th>Month</th><th class="right">Draft</th><th class="right">Open</th><th class="right">Sent / Delivered</th><th class="right">Cancelled</th><th class="right">Final Total</th></tr></thead>
             <tbody>
-                @foreach ($monthlyBook as $row)
-                    <tr><td>{{ $row['month_label'] }}</td><td class="right">{{ $row['draft_count'] }}</td><td class="right">{{ $row['open_count'] }}</td><td class="right">{{ $row['fulfilled_count'] }}</td><td class="right">{{ $row['cancelled_count'] }}</td><td class="right">{{ $money($row['grand_total']) }}</td></tr>
+            @foreach ($monthlyBook as $row)
+                <tr><td>{{ $row['month_label'] }}</td><td class="right">{{ $row['draft_count'] }}</td><td class="right">{{ $row['open_count'] }}</td><td class="right">{{ $row['fulfilled_count'] }}</td><td class="right">{{ $row['cancelled_count'] }}</td><td class="right">{{ $money($row['grand_total']) }}</td></tr>
+            @endforeach
+            </tbody>
+        </table>
+        <h2>Sales GST Tax Register</h2>
+        <table class="data">
+            <thead><tr><th>Tax %</th><th class="right">Items</th><th class="right">Before Tax</th><th class="right">CGST</th><th class="right">SGST</th><th class="right">IGST</th><th class="right">Total Tax</th><th class="right">Final Total</th></tr></thead>
+            <tbody>
+                @foreach ($salesTaxRegister as $tax)
+                    <tr><td>{{ $tax['tax_percentage'] }}%</td><td class="right">{{ $tax['line_count'] }}</td><td class="right">{{ $money($tax['taxable_value']) }}</td><td class="right">{{ $money($tax['cgst_amount']) }}</td><td class="right">{{ $money($tax['sgst_amount']) }}</td><td class="right">{{ $money($tax['igst_amount']) }}</td><td class="right">{{ $money($tax['tax_amount']) }}</td><td class="right">{{ $money($tax['line_total']) }}</td></tr>
                 @endforeach
             </tbody>
         </table>
@@ -73,6 +82,15 @@
             <tbody>
                 @foreach ($supplierRows as $row)
                     <tr><td>{{ $row['supplier_name'] }}</td><td class="right">{{ $row['po_count'] }}</td><td class="right">{{ $money($row['grand_total']) }}</td><td class="right">{{ $row['spend_share'] }}%</td><td class="right">{{ $row['avg_lead_days'] ?? '—' }}</td></tr>
+                @endforeach
+            </tbody>
+        </table>
+        <h2>Purchase GST Tax Register</h2>
+        <table class="data">
+            <thead><tr><th>Tax %</th><th class="right">Items</th><th class="right">Before Tax</th><th class="right">CGST</th><th class="right">SGST</th><th class="right">IGST</th><th class="right">Total Tax</th><th class="right">Final Total</th></tr></thead>
+            <tbody>
+                @foreach ($purchaseTaxRegister as $tax)
+                    <tr><td>{{ $tax['tax_percentage'] }}%</td><td class="right">{{ $tax['line_count'] }}</td><td class="right">{{ $money($tax['taxable_value']) }}</td><td class="right">{{ $money($tax['cgst_amount']) }}</td><td class="right">{{ $money($tax['sgst_amount']) }}</td><td class="right">{{ $money($tax['igst_amount']) }}</td><td class="right">{{ $money($tax['tax_amount']) }}</td><td class="right">{{ $money($tax['line_total']) }}</td></tr>
                 @endforeach
             </tbody>
         </table>

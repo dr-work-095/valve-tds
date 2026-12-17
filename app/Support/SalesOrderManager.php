@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\SalesOrderStatus;
 use App\Models\Customer;
 use App\Models\SalesOrder;
+use App\Models\TaxGroup;
 use App\Models\ValveDimension;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -12,12 +13,17 @@ use Illuminate\Validation\ValidationException;
 
 class SalesOrderManager
 {
-    public function __construct(private SalesOrderNumberGenerator $numberGenerator) {}
+    public function __construct(
+        private SalesOrderNumberGenerator $numberGenerator,
+        private GstTaxCalculator $taxCalculator,
+    ) {}
 
     public function create(array $data): SalesOrder
     {
         return DB::connection('tenant')->transaction(function () use ($data): SalesOrder {
             $customer = Customer::query()->findOrFail($data['customer_id']);
+            [$supplyType, $placeOfSupply] = $this->resolveTaxContext($customer, $data);
+
             $salesOrder = SalesOrder::create([
                 'order_number' => $this->numberGenerator->next((int) date('Y', strtotime($data['order_date']))),
                 'customer_id' => $customer->getKey(),
@@ -30,10 +36,12 @@ class SalesOrderManager
                 'requested_delivery_date' => $data['requested_delivery_date'] ?? null,
                 'status' => ($data['action'] ?? 'draft') === 'approve' ? 'approved' : 'draft',
                 'notes' => $data['notes'] ?? null,
+                'tax_supply_type' => $supplyType,
+                'place_of_supply' => $placeOfSupply,
                 'created_by_user_id' => (int) Auth::guard('web')->id(),
             ]);
 
-            $this->replaceItems($salesOrder, $data['items']);
+            $this->replaceItems($salesOrder, $data['items'], $supplyType);
             $this->updateTotals($salesOrder);
 
             return $salesOrder;
@@ -44,6 +52,8 @@ class SalesOrderManager
     {
         return DB::connection('tenant')->transaction(function () use ($salesOrder, $data): SalesOrder {
             $customer = Customer::query()->findOrFail($data['customer_id']);
+            [$supplyType, $placeOfSupply] = $this->resolveTaxContext($customer, $data);
+
             $salesOrder->update([
                 'customer_id' => $customer->getKey(),
                 'customer_name' => $customer->name,
@@ -54,12 +64,14 @@ class SalesOrderManager
                 'order_date' => $data['order_date'],
                 'requested_delivery_date' => $data['requested_delivery_date'] ?? null,
                 'notes' => $data['notes'] ?? null,
+                'tax_supply_type' => $supplyType,
+                'place_of_supply' => $placeOfSupply,
                 'status' => ($data['action'] ?? 'draft') === 'approve' ? 'approved' : 'draft',
                 'updated_by_user_id' => (int) Auth::guard('web')->id(),
             ]);
 
             $salesOrder->items()->delete();
-            $this->replaceItems($salesOrder, $data['items']);
+            $this->replaceItems($salesOrder, $data['items'], $supplyType);
             $this->updateTotals($salesOrder);
 
             return $salesOrder;
@@ -75,13 +87,48 @@ class SalesOrderManager
             'email',
             'phone',
             'gstin',
+            'state_code',
+            'state_name',
             'billing_address',
             'shipping_address',
         ]);
     }
 
-    private function replaceItems(SalesOrder $salesOrder, array $items): void
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{0: string, 1: ?string}
+     */
+    private function resolveTaxContext(Customer $customer, array $data): array
     {
+        $companyStateCode = DB::connection('tenant')
+            ->table('company_settings')
+            ->where('id', 1)
+            ->value('state_code');
+
+        $supplyType = filled($data['tax_supply_type'] ?? null)
+            ? (string) $data['tax_supply_type']
+            : IndianGstHelper::resolveSupplyType($companyStateCode, $customer->state_code);
+
+        $placeOfSupply = filled($data['place_of_supply'] ?? null)
+            ? (string) $data['place_of_supply']
+            : IndianGstHelper::formatStateLabel($customer->state_code, $customer->state_name);
+
+        return [$supplyType, $placeOfSupply];
+    }
+
+    private function replaceItems(SalesOrder $salesOrder, array $items, string $supplyType): void
+    {
+        $taxGroupIds = collect($items)
+            ->pluck('tax_group_id')
+            ->filter()
+            ->map(fn (mixed $id): int => (int) $id)
+            ->unique()
+            ->values();
+
+        $taxGroups = $taxGroupIds->isNotEmpty()
+            ? TaxGroup::query()->with('components')->whereIn('id', $taxGroupIds)->get()->keyBy('id')
+            : collect();
+
         foreach (array_values($items) as $index => $item) {
             $dimension = null;
             $valveSnapshot = null;
@@ -101,6 +148,7 @@ class SalesOrderManager
                 $valveSnapshot = [
                     'model_id' => $dimension->valve_model_id,
                     'model_name' => $dimension->valveModel->name,
+                    'hsn_code' => $dimension->valveModel->hsn_code,
                     'dimension_id' => $dimension->getKey(),
                     'size_inch' => $dimension->size_inch,
                     'size_dn' => $dimension->size_dn,
@@ -109,43 +157,55 @@ class SalesOrderManager
                 ];
             }
 
-            $gross = round((float) $item['quantity'] * (float) $item['unit_price'], 2);
-            $discountAmount = round($gross * (float) ($item['discount_percentage'] ?? 0) / 100, 2);
-            $taxable = $gross - $discountAmount;
-            $taxAmount = round($taxable * (float) ($item['tax_percentage'] ?? 0) / 100, 2);
+            $taxGroup = isset($item['tax_group_id'])
+                ? $taxGroups->get((int) $item['tax_group_id'])
+                : null;
 
-            $salesOrder->items()->create([
+            $calculated = $this->taxCalculator->calculateLine($item, $taxGroup, $supplyType);
+            $hsnCode = filled($item['hsn_code'] ?? null)
+                ? strtoupper(trim((string) $item['hsn_code']))
+                : ($dimension?->valveModel?->hsn_code ?: null);
+
+            $orderItem = $salesOrder->items()->create([
                 'line_number' => $index + 1,
                 'valve_model_id' => $item['valve_model_id'] ?? null,
                 'valve_dimension_id' => $item['valve_dimension_id'] ?? null,
                 'valve_snapshot' => $valveSnapshot,
                 'description' => $item['description'],
+                'hsn_code' => $hsnCode,
                 'quantity' => $item['quantity'],
                 'unit' => $item['unit'],
                 'unit_price' => $item['unit_price'],
-                'discount_percentage' => $item['discount_percentage'] ?? 0,
-                'discount_amount' => $discountAmount,
-                'tax_percentage' => $item['tax_percentage'] ?? 0,
-                'tax_amount' => $taxAmount,
-                'line_total' => $taxable + $taxAmount,
+                'discount_percentage' => $calculated['discount_percentage'],
+                'discount_amount' => $calculated['discount_amount'],
+                'tax_group_id' => $calculated['tax_group_id'],
+                'tax_group_name' => $calculated['tax_group_name'],
+                'taxable_amount' => $calculated['taxable_amount'],
+                'tax_percentage' => $calculated['tax_percentage'],
+                'tax_amount' => $calculated['tax_amount'],
+                'line_total' => $calculated['line_total'],
                 'delivery_date' => $item['delivery_date'] ?? null,
                 'fulfilment_type' => $item['fulfilment_type'],
             ]);
+
+            if ($calculated['tax_rows'] !== []) {
+                $orderItem->taxes()->createMany($calculated['tax_rows']);
+            }
         }
     }
 
     private function updateTotals(SalesOrder $salesOrder): void
     {
-        $items = $salesOrder->items()->get();
-        $subtotal = $items->sum(fn ($item): float => round((float) $item->quantity * (float) $item->unit_price, 2));
-        $discountTotal = $items->sum('discount_amount');
-        $taxTotal = $items->sum('tax_amount');
+        $items = $salesOrder->items()->with('taxes')->get();
+        $summary = $this->taxCalculator->summarizeOrder($items);
 
         $salesOrder->update([
-            'subtotal' => $subtotal,
-            'discount_total' => $discountTotal,
-            'tax_total' => $taxTotal,
-            'grand_total' => $subtotal - $discountTotal + $taxTotal,
+            'subtotal' => $summary['subtotal'],
+            'discount_total' => $summary['discount_total'],
+            'taxable_total' => $summary['taxable_total'],
+            'tax_total' => $summary['tax_total'],
+            'tax_summary' => $summary['tax_summary'],
+            'grand_total' => $summary['grand_total'],
         ]);
     }
 

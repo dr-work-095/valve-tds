@@ -163,10 +163,10 @@ class OrderReportService
     public function salesData(array $filters): array
     {
         $allSalesOrders = $this->baseSalesOrderQuery($filters, ignoreStatusFilter: true)
-            ->with(['items.valveModel'])
+            ->with(['items.valveModel', 'items.taxes'])
             ->get();
         $filteredSalesOrders = $this->baseSalesOrderQuery($filters)
-            ->with(['items.valveModel'])
+            ->with(['items.valveModel', 'items.taxes'])
             ->get();
 
         $totalConfirmedValue = max((float) $filteredSalesOrders->sum('grand_total'), 0.0);
@@ -360,26 +360,9 @@ class OrderReportService
             ->sortByDesc('line_total')
             ->values();
 
-        // A9: Sales Discount & GST Tax Register
-        $salesTaxRegister = $filteredItems
-            ->groupBy(fn (array $row): string => number_format((float) $row['item']->tax_percentage, 2))
-            ->map(function (Collection $group, string $rate): array {
-                $taxable = (float) $group->sum(fn (array $row): float => (float) $row['item']->line_total - (float) $row['item']->tax_amount);
-                $discount = (float) $group->sum(fn (array $row): float => (float) $row['item']->discount_amount);
-                $tax = (float) $group->sum(fn (array $row): float => (float) $row['item']->tax_amount);
-                $total = (float) $group->sum(fn (array $row): float => (float) $row['item']->line_total);
-
-                return [
-                    'tax_percentage' => (float) $rate,
-                    'line_count' => $group->count(),
-                    'discount_total' => round($discount, 2),
-                    'taxable_value' => round($taxable, 2),
-                    'tax_amount' => round($tax, 2),
-                    'line_total' => round($total, 2),
-                ];
-            })
-            ->sortBy('tax_percentage')
-            ->values();
+        // A9: Sales Discount & GST Tax Register + HSN Summary
+        $salesTaxRegister = $this->buildTaxRegister($filteredItems);
+        $salesHsnSummary = $this->buildHsnReportSummary($filteredItems);
 
         $highDiscountOrders = $filteredSalesOrders->filter(function (SalesOrder $so): bool {
             return (float) $so->subtotal > 0 && (((float) $so->discount_total / (float) $so->subtotal) * 100) > 10.0;
@@ -426,6 +409,7 @@ class OrderReportService
             'fulfilmentMix' => $fulfilmentMix,
             'valveDemand' => $valveDemand,
             'salesTaxRegister' => $salesTaxRegister,
+            'salesHsnSummary' => $salesHsnSummary,
             'highDiscountOrders' => $highDiscountOrders,
             'salesTeam' => $salesTeam,
         ];
@@ -438,10 +422,10 @@ class OrderReportService
     public function procurementData(array $filters): array
     {
         $allPurchaseOrders = $this->basePurchaseOrderQuery($filters, ignoreStatusFilter: true)
-            ->with(['items'])
+            ->with(['items.taxes'])
             ->get();
         $filteredPurchaseOrders = $this->basePurchaseOrderQuery($filters)
-            ->with(['items'])
+            ->with(['items.taxes'])
             ->get();
 
         $totalSpend = max((float) $filteredPurchaseOrders->sum('grand_total'), 0.0);
@@ -581,26 +565,9 @@ class OrderReportService
             ->sortByDesc('line_total')
             ->values();
 
-        // A9 (Purchase): Purchase Discount & Tax Register
-        $purchaseTaxRegister = $filteredItems
-            ->groupBy(fn (array $row): string => number_format((float) $row['item']->tax_percentage, 2))
-            ->map(function (Collection $group, string $rate): array {
-                $taxable = (float) $group->sum(fn (array $row): float => (float) $row['item']->line_total - (float) $row['item']->tax_amount);
-                $discount = (float) $group->sum(fn (array $row): float => (float) $row['item']->discount_amount);
-                $tax = (float) $group->sum(fn (array $row): float => (float) $row['item']->tax_amount);
-                $total = (float) $group->sum(fn (array $row): float => (float) $row['item']->line_total);
-
-                return [
-                    'tax_percentage' => (float) $rate,
-                    'line_count' => $group->count(),
-                    'discount_total' => round($discount, 2),
-                    'taxable_value' => round($taxable, 2),
-                    'tax_amount' => round($tax, 2),
-                    'line_total' => round($total, 2),
-                ];
-            })
-            ->sortBy('tax_percentage')
-            ->values();
+        // A9 (Purchase): Purchase Discount & Tax Register + HSN Summary
+        $purchaseTaxRegister = $this->buildTaxRegister($filteredItems);
+        $purchaseHsnSummary = $this->buildHsnReportSummary($filteredItems);
 
         // A10 (Purchase): Procurement Team Activity
         $procurementTeam = $allPurchaseOrders
@@ -629,6 +596,7 @@ class OrderReportService
             'supplyMix' => $supplyMix,
             'materialValveDemand' => $materialValveDemand,
             'purchaseTaxRegister' => $purchaseTaxRegister,
+            'purchaseHsnSummary' => $purchaseHsnSummary,
             'procurementTeam' => $procurementTeam,
         ];
     }
@@ -800,175 +768,287 @@ class OrderReportService
     private function pendingQtySales($item): float
     {
         $st = SalesLineFulfilmentStatus::fromValue($item->fulfilment_status ?? 'pending');
-        return SalesLineFulfilmentStatus::pendingQuantityFor((float)$item->quantity,(float)($item->delivered_quantity??0),$st);
+
+        return SalesLineFulfilmentStatus::pendingQuantityFor((float) $item->quantity, (float) ($item->delivered_quantity ?? 0), $st);
     }
+
     private function pendingQtyPurchase($item): float
     {
         $st = PurchaseLineReceivingStatus::fromValue($item->receiving_status ?? 'pending');
-        return $st === PurchaseLineReceivingStatus::Closed ? 0.0 : max(0.0, round((float)$item->quantity-(float)($item->received_quantity??0),3));
+
+        return $st === PurchaseLineReceivingStatus::Closed ? 0.0 : max(0.0, round((float) $item->quantity - (float) ($item->received_quantity ?? 0), 3));
     }
+
     private function agingLabel(?Carbon $due, Carbon $today): string
     {
-        if (!$due) return 'Date not given';
-        $d = (int)$today->diffInDays($due, false);
-        if ($d >= 0) return 'On time';
+        if (! $due) {
+            return 'Date not given';
+        }
+        $d = (int) $today->diffInDays($due, false);
+        if ($d >= 0) {
+            return 'On time';
+        }
         $late = -$d;
-        if ($late <= 7) return '1–7 days late';
-        if ($late <= 30) return '8–30 days late';
-        if ($late <= 60) return '31–60 days late';
+        if ($late <= 7) {
+            return '1–7 days late';
+        }
+        if ($late <= 30) {
+            return '8–30 days late';
+        }
+        if ($late <= 60) {
+            return '31–60 days late';
+        }
+
         return '60+ days late';
     }
+
     private function buildPendingDeliveries(array $filters): array
     {
         $sos = $this->baseSalesOrderQuery($filters, ignoreStatusFilter: true)
-            ->whereNotIn('status',[SalesOrderStatus::Draft->value,SalesOrderStatus::Cancelled->value,SalesOrderStatus::Delivered->value])
+            ->whereNotIn('status', [SalesOrderStatus::Draft->value, SalesOrderStatus::Cancelled->value, SalesOrderStatus::Delivered->value])
             ->with('items')->get();
         $today = now()->startOfDay();
         $rows = collect();
         foreach ($sos as $so) {
             foreach ($so->items as $item) {
-                if (!$this->matchesSalesItemFilters($item,$filters)) continue;
+                if (! $this->matchesSalesItemFilters($item, $filters)) {
+                    continue;
+                }
                 $pending = $this->pendingQtySales($item);
-                if ($pending <= 0) continue;
-                $ordered = (float)$item->quantity;
+                if ($pending <= 0) {
+                    continue;
+                }
+                $ordered = (float) $item->quantity;
                 $due = $item->delivery_date ?? $so->requested_delivery_date;
                 $st = SalesLineFulfilmentStatus::fromValue($item->fulfilment_status ?? 'pending');
                 $rows->push([
-                    'sales_order_id'=>$so->getKey(),'order_number'=>$so->order_number,'url'=>route('tenant.sales-orders.show',$so),
-                    'customer_name'=>$so->customer_name,'customer_po_number'=>$so->customer_po_number ?: '—','project_reference'=>$so->project_reference ?: '—',
-                    'line_number'=>$item->line_number,'description'=>$item->description,'fulfilment_label'=>Str::headline($item->fulfilment_type),
-                    'ordered_quantity'=>round($ordered,3),'delivered_quantity'=>round((float)($item->delivered_quantity??0),3),'pending_quantity'=>round($pending,3),
-                    'unit'=>$item->unit,'pending_ratio'=>$ordered>0?round($pending/$ordered,4):0,
-                    'pending_value'=>round((float)$item->line_total*($ordered>0?$pending/$ordered:0),2),
-                    'due_date'=>$due?->format('d M Y') ?? 'Not set','due_sort'=>$due?->toDateString() ?? '9999-12-31',
-                    'overdue_days'=>$due?(int)$today->diffInDays($due,false):null,'aging'=>$this->agingLabel($due,$today),
-                    'status_key'=>$st->value,'status_label'=>$st->label(),'badge_classes'=>$st->badgeClasses(),
-                    'is_partial'=>(float)($item->delivered_quantity??0)>0,
+                    'sales_order_id' => $so->getKey(), 'order_number' => $so->order_number, 'url' => route('tenant.sales-orders.show', $so),
+                    'customer_name' => $so->customer_name, 'customer_po_number' => $so->customer_po_number ?: '—', 'project_reference' => $so->project_reference ?: '—',
+                    'line_number' => $item->line_number, 'description' => $item->description, 'fulfilment_label' => Str::headline($item->fulfilment_type),
+                    'ordered_quantity' => round($ordered, 3), 'delivered_quantity' => round((float) ($item->delivered_quantity ?? 0), 3), 'pending_quantity' => round($pending, 3),
+                    'unit' => $item->unit, 'pending_ratio' => $ordered > 0 ? round($pending / $ordered, 4) : 0,
+                    'pending_value' => round((float) $item->line_total * ($ordered > 0 ? $pending / $ordered : 0), 2),
+                    'due_date' => $due?->format('d M Y') ?? 'Not set', 'due_sort' => $due?->toDateString() ?? '9999-12-31',
+                    'overdue_days' => $due ? (int) $today->diffInDays($due, false) : null, 'aging' => $this->agingLabel($due, $today),
+                    'status_key' => $st->value, 'status_label' => $st->label(), 'badge_classes' => $st->badgeClasses(),
+                    'is_partial' => (float) ($item->delivered_quantity ?? 0) > 0,
                 ]);
             }
         }
         $rows = $rows->sortBy('due_sort')->values();
-        return ['lines'=>$rows,'total_pending_value'=>round((float)$rows->sum('pending_value'),2),'total_pending_qty'=>round((float)$rows->sum('pending_quantity'),3),
-            'unshipped_count'=>$rows->where('is_partial',false)->count(),'partial_count'=>$rows->where('is_partial',true)->count(),
-            'aging_buckets'=>['On time'=>$rows->where('aging','On time')->count(),'1–7 days late'=>$rows->where('aging','1–7 days late')->count(),'8–30 days late'=>$rows->where('aging','8–30 days late')->count(),'31–60 days late'=>$rows->where('aging','31–60 days late')->count(),'60+ days late'=>$rows->where('aging','60+ days late')->count(),'Date not given'=>$rows->where('aging','Date not given')->count()]];
+
+        return ['lines' => $rows, 'total_pending_value' => round((float) $rows->sum('pending_value'), 2), 'total_pending_qty' => round((float) $rows->sum('pending_quantity'), 3),
+            'unshipped_count' => $rows->where('is_partial', false)->count(), 'partial_count' => $rows->where('is_partial', true)->count(),
+            'aging_buckets' => ['On time' => $rows->where('aging', 'On time')->count(), '1–7 days late' => $rows->where('aging', '1–7 days late')->count(), '8–30 days late' => $rows->where('aging', '8–30 days late')->count(), '31–60 days late' => $rows->where('aging', '31–60 days late')->count(), '60+ days late' => $rows->where('aging', '60+ days late')->count(), 'Date not given' => $rows->where('aging', 'Date not given')->count()]];
     }
+
     private function buildPendingReceipts(array $filters): array
     {
-        $pos = $this->basePurchaseOrderQuery($filters, ignoreStatusFilter: true)->where('status','approved')->with('items')->get();
+        $pos = $this->basePurchaseOrderQuery($filters, ignoreStatusFilter: true)->where('status', 'approved')->with('items')->get();
         $today = now()->startOfDay();
-        $rows = collect(); $totalAcc=0.0; $totalRej=0.0;
+        $rows = collect();
+        $totalAcc = 0.0;
+        $totalRej = 0.0;
         foreach ($pos as $po) {
             foreach ($po->items as $item) {
-                if (!$this->matchesPurchaseItemFilters($item,$filters)) continue;
+                if (! $this->matchesPurchaseItemFilters($item, $filters)) {
+                    continue;
+                }
                 $pending = $this->pendingQtyPurchase($item);
-                if ($pending <= 0) continue;
-                $ordered=(float)$item->quantity; $due=$item->delivery_date ?? $po->expected_delivery_date;
-                $st=PurchaseLineReceivingStatus::fromValue($item->receiving_status ?? 'pending');
-                $totalAcc+=(float)($item->received_quantity??0); $totalRej+=(float)($item->rejected_quantity??0);
-                $rows->push(['purchase_order_id'=>$po->getKey(),'order_number'=>$po->order_number,'url'=>route('tenant.purchase-orders.show',$po),
-                    'supplier_name'=>$po->supplier_name,'line_number'=>$item->line_number,'item_type'=>Str::headline($item->item_type ?: 'custom'),
-                    'description'=>$item->description,'supply_label'=>Str::headline($item->supply_type),
-                    'ordered_quantity'=>round($ordered,3),'received_quantity'=>round((float)($item->received_quantity??0),3),'rejected_quantity'=>round((float)($item->rejected_quantity??0),3),
-                    'pending_quantity'=>round($pending,3),'unit'=>$item->unit,
-                    'pending_value'=>round((float)$item->line_total*($ordered>0?$pending/$ordered:0),2),
-                    'due_date'=>$due?->format('d M Y') ?? 'Not set','due_sort'=>$due?->toDateString() ?? '9999-12-31',
-                    'overdue_days'=>$due?(int)$today->diffInDays($due,false):null,'aging'=>$this->agingLabel($due,$today),
-                    'status_key'=>$st->value,'status_label'=>$st->label(),'badge_classes'=>$st->badgeClasses(),
-                    'is_partial'=>(float)($item->received_quantity??0)>0]);
+                if ($pending <= 0) {
+                    continue;
+                }
+                $ordered = (float) $item->quantity;
+                $due = $item->delivery_date ?? $po->expected_delivery_date;
+                $st = PurchaseLineReceivingStatus::fromValue($item->receiving_status ?? 'pending');
+                $totalAcc += (float) ($item->received_quantity ?? 0);
+                $totalRej += (float) ($item->rejected_quantity ?? 0);
+                $rows->push(['purchase_order_id' => $po->getKey(), 'order_number' => $po->order_number, 'url' => route('tenant.purchase-orders.show', $po),
+                    'supplier_name' => $po->supplier_name, 'line_number' => $item->line_number, 'item_type' => Str::headline($item->item_type ?: 'custom'),
+                    'description' => $item->description, 'supply_label' => Str::headline($item->supply_type),
+                    'ordered_quantity' => round($ordered, 3), 'received_quantity' => round((float) ($item->received_quantity ?? 0), 3), 'rejected_quantity' => round((float) ($item->rejected_quantity ?? 0), 3),
+                    'pending_quantity' => round($pending, 3), 'unit' => $item->unit,
+                    'pending_value' => round((float) $item->line_total * ($ordered > 0 ? $pending / $ordered : 0), 2),
+                    'due_date' => $due?->format('d M Y') ?? 'Not set', 'due_sort' => $due?->toDateString() ?? '9999-12-31',
+                    'overdue_days' => $due ? (int) $today->diffInDays($due, false) : null, 'aging' => $this->agingLabel($due, $today),
+                    'status_key' => $st->value, 'status_label' => $st->label(), 'badge_classes' => $st->badgeClasses(),
+                    'is_partial' => (float) ($item->received_quantity ?? 0) > 0]);
             }
         }
-        $rows=$rows->sortBy('due_sort')->values();
-        $partialPos = $rows->where('is_partial',true)->pluck('purchase_order_id')->unique()->count();
-        return ['lines'=>$rows,'total_pending_value'=>round((float)$rows->sum('pending_value'),2),'total_pending_qty'=>round((float)$rows->sum('pending_quantity'),3),
-            'partial_po_count'=>$partialPos,'rejected_rate'=>($totalAcc+$totalRej)>0?round($totalRej/($totalAcc+$totalRej)*100,1):0.0,
-            'aging_buckets'=>['On time'=>$rows->where('aging','On time')->count(),'1–7 days late'=>$rows->where('aging','1–7 days late')->count(),'8–30 days late'=>$rows->where('aging','8–30 days late')->count(),'31–60 days late'=>$rows->where('aging','31–60 days late')->count(),'60+ days late'=>$rows->where('aging','60+ days late')->count(),'Date not given'=>$rows->where('aging','Date not given')->count()]];
+        $rows = $rows->sortBy('due_sort')->values();
+        $partialPos = $rows->where('is_partial', true)->pluck('purchase_order_id')->unique()->count();
+
+        return ['lines' => $rows, 'total_pending_value' => round((float) $rows->sum('pending_value'), 2), 'total_pending_qty' => round((float) $rows->sum('pending_quantity'), 3),
+            'partial_po_count' => $partialPos, 'rejected_rate' => ($totalAcc + $totalRej) > 0 ? round($totalRej / ($totalAcc + $totalRej) * 100, 1) : 0.0,
+            'aging_buckets' => ['On time' => $rows->where('aging', 'On time')->count(), '1–7 days late' => $rows->where('aging', '1–7 days late')->count(), '8–30 days late' => $rows->where('aging', '8–30 days late')->count(), '31–60 days late' => $rows->where('aging', '31–60 days late')->count(), '60+ days late' => $rows->where('aging', '60+ days late')->count(), 'Date not given' => $rows->where('aging', 'Date not given')->count()]];
     }
+
     private function buildOnTime(array $filters): array
     {
-        $sos = $this->baseSalesOrderQuery($filters, ignoreStatusFilter: true)->with(['items','deliveries.items'])->get();
-        $pos = $this->basePurchaseOrderQuery($filters, ignoreStatusFilter: true)->with(['items','receipts.items'])->get();
-        $salesRows = collect(); $purchaseRows = collect();
-        $salesLead=[]; $purchaseLead=[]; $salesSlip=[]; $purchaseSlip=[];
+        $sos = $this->baseSalesOrderQuery($filters, ignoreStatusFilter: true)->with(['items', 'deliveries.items'])->get();
+        $pos = $this->basePurchaseOrderQuery($filters, ignoreStatusFilter: true)->with(['items', 'receipts.items'])->get();
+        $salesRows = collect();
+        $purchaseRows = collect();
+        $salesLead = [];
+        $purchaseLead = [];
+        $salesSlip = [];
+        $purchaseSlip = [];
         foreach ($sos as $so) {
-            if (in_array($so->status,[SalesOrderStatus::Draft->value,SalesOrderStatus::Cancelled->value],true)) continue;
+            if (in_array($so->status, [SalesOrderStatus::Draft->value, SalesOrderStatus::Cancelled->value], true)) {
+                continue;
+            }
             foreach ($so->items as $item) {
-                if (!$this->matchesSalesItemFilters($item,$filters)) continue;
+                if (! $this->matchesSalesItemFilters($item, $filters)) {
+                    continue;
+                }
                 $st = SalesLineFulfilmentStatus::fromValue($item->fulfilment_status ?? 'pending');
-                if ($st !== SalesLineFulfilmentStatus::Delivered) continue;
+                if ($st !== SalesLineFulfilmentStatus::Delivered) {
+                    continue;
+                }
                 $final = collect();
-                foreach ($so->deliveries as $d) foreach ($d->items as $di) if ((int)$di->sales_order_item_id===(int)$item->getKey()) $final->push($d->delivery_date);
+                foreach ($so->deliveries as $d) {
+                    foreach ($d->items as $di) {
+                        if ((int) $di->sales_order_item_id === (int) $item->getKey()) {
+                            $final->push($d->delivery_date);
+                        }
+                    }
+                }
                 $finalDate = $final->filter()->max();
                 $promised = $item->delivery_date ?? $so->requested_delivery_date;
-                if (!$finalDate || !$promised) continue;
+                if (! $finalDate || ! $promised) {
+                    continue;
+                }
                 $onTime = $finalDate->lte($promised);
-                $slip = (int)$promised->diffInDays($finalDate,false);
-                if (!$onTime) $salesSlip[]=$slip;
-                if ($so->order_date) $salesLead[]=(int)$so->order_date->diffInDays($finalDate,false);
-                $salesRows->push(['type'=>'Sales order','order_number'=>$so->order_number,'partner'=>$so->customer_name,'line_number'=>$item->line_number,'description'=>$item->description,'promised_date'=>$promised->format('d M Y'),'final_date'=>$finalDate->format('d M Y'),'on_time'=>$onTime,'days_delta'=>$slip]);
+                $slip = (int) $promised->diffInDays($finalDate, false);
+                if (! $onTime) {
+                    $salesSlip[] = $slip;
+                }
+                if ($so->order_date) {
+                    $salesLead[] = (int) $so->order_date->diffInDays($finalDate, false);
+                }
+                $salesRows->push(['type' => 'Sales order', 'order_number' => $so->order_number, 'partner' => $so->customer_name, 'line_number' => $item->line_number, 'description' => $item->description, 'promised_date' => $promised->format('d M Y'), 'final_date' => $finalDate->format('d M Y'), 'on_time' => $onTime, 'days_delta' => $slip]);
             }
         }
         foreach ($pos as $po) {
-            if ($po->status!=='approved') continue;
+            if ($po->status !== 'approved') {
+                continue;
+            }
             foreach ($po->items as $item) {
-                if (!$this->matchesPurchaseItemFilters($item,$filters)) continue;
+                if (! $this->matchesPurchaseItemFilters($item, $filters)) {
+                    continue;
+                }
                 $st = PurchaseLineReceivingStatus::fromValue($item->receiving_status ?? 'pending');
-                if ($st !== PurchaseLineReceivingStatus::Received) continue;
+                if ($st !== PurchaseLineReceivingStatus::Received) {
+                    continue;
+                }
                 $final = collect();
-                foreach ($po->receipts as $r) foreach ($r->items as $ri) if ((int)$ri->purchase_order_item_id===(int)$item->getKey() && (float)$ri->accepted_quantity>0) $final->push($r->received_date);
+                foreach ($po->receipts as $r) {
+                    foreach ($r->items as $ri) {
+                        if ((int) $ri->purchase_order_item_id === (int) $item->getKey() && (float) $ri->accepted_quantity > 0) {
+                            $final->push($r->received_date);
+                        }
+                    }
+                }
                 $finalDate = $final->filter()->max();
                 $promised = $item->delivery_date ?? $po->expected_delivery_date;
-                if (!$finalDate || !$promised) continue;
+                if (! $finalDate || ! $promised) {
+                    continue;
+                }
                 $onTime = $finalDate->lte($promised);
-                $slip = (int)$promised->diffInDays($finalDate,false);
-                if (!$onTime) $purchaseSlip[]=$slip;
-                if ($po->order_date) $purchaseLead[]=(int)$po->order_date->diffInDays($finalDate,false);
-                $purchaseRows->push(['type'=>'Purchase order','order_number'=>$po->order_number,'partner'=>$po->supplier_name,'line_number'=>$item->line_number,'description'=>$item->description,'promised_date'=>$promised->format('d M Y'),'final_date'=>$finalDate->format('d M Y'),'on_time'=>$onTime,'days_delta'=>$slip]);
+                $slip = (int) $promised->diffInDays($finalDate, false);
+                if (! $onTime) {
+                    $purchaseSlip[] = $slip;
+                }
+                if ($po->order_date) {
+                    $purchaseLead[] = (int) $po->order_date->diffInDays($finalDate, false);
+                }
+                $purchaseRows->push(['type' => 'Purchase order', 'order_number' => $po->order_number, 'partner' => $po->supplier_name, 'line_number' => $item->line_number, 'description' => $item->description, 'promised_date' => $promised->format('d M Y'), 'final_date' => $finalDate->format('d M Y'), 'on_time' => $onTime, 'days_delta' => $slip]);
             }
         }
-        $salesRows=$salesRows->sortBy('order_number')->values(); $purchaseRows=$purchaseRows->sortBy('order_number')->values();
-        return ['sales_lines'=>$salesRows,'purchase_lines'=>$purchaseRows,
-            'customer_otd_pct'=>$salesRows->count()>0?round($salesRows->where('on_time',true)->count()/$salesRows->count()*100,1):null,
-            'supplier_otd_pct'=>$purchaseRows->count()>0?round($purchaseRows->where('on_time',true)->count()/$purchaseRows->count()*100,1):null,
-            'customer_completed_count'=>$salesRows->count(),'supplier_completed_count'=>$purchaseRows->count(),
-            'avg_sales_lead_days'=>$salesLead!==[]?round(array_sum($salesLead)/count($salesLead),1):null,
-            'avg_purchase_lead_days'=>$purchaseLead!==[]?round(array_sum($purchaseLead)/count($purchaseLead),1):null,
-            'avg_sales_slip_days'=>$salesSlip!==[]?round(array_sum($salesSlip)/count($salesSlip),1):0.0,
-            'avg_purchase_slip_days'=>$purchaseSlip!==[]?round(array_sum($purchaseSlip)/count($purchaseSlip),1):0.0];
+        $salesRows = $salesRows->sortBy('order_number')->values();
+        $purchaseRows = $purchaseRows->sortBy('order_number')->values();
+
+        return ['sales_lines' => $salesRows, 'purchase_lines' => $purchaseRows,
+            'customer_otd_pct' => $salesRows->count() > 0 ? round($salesRows->where('on_time', true)->count() / $salesRows->count() * 100, 1) : null,
+            'supplier_otd_pct' => $purchaseRows->count() > 0 ? round($purchaseRows->where('on_time', true)->count() / $purchaseRows->count() * 100, 1) : null,
+            'customer_completed_count' => $salesRows->count(), 'supplier_completed_count' => $purchaseRows->count(),
+            'avg_sales_lead_days' => $salesLead !== [] ? round(array_sum($salesLead) / count($salesLead), 1) : null,
+            'avg_purchase_lead_days' => $purchaseLead !== [] ? round(array_sum($purchaseLead) / count($purchaseLead), 1) : null,
+            'avg_sales_slip_days' => $salesSlip !== [] ? round(array_sum($salesSlip) / count($salesSlip), 1) : 0.0,
+            'avg_purchase_slip_days' => $purchaseSlip !== [] ? round(array_sum($purchaseSlip) / count($purchaseSlip), 1) : 0.0];
     }
+
     private function buildRegister(array $filters): array
     {
-        $deliveries = SalesDelivery::query()->with(['salesOrder','items.salesOrderItem'])->orderByDesc('delivery_date')->orderByDesc('id')->get()
-            ->filter(fn($d)=>$this->orderMatchesFilters($d->salesOrder,$filters));
-        $receipts = PurchaseReceipt::query()->with(['purchaseOrder','items.purchaseOrderItem'])->orderByDesc('received_date')->orderByDesc('id')->get()
-            ->filter(fn($r)=>$this->orderMatchesFilters($r->purchaseOrder,$filters));
+        $deliveries = SalesDelivery::query()->with(['salesOrder', 'items.salesOrderItem'])->orderByDesc('delivery_date')->orderByDesc('id')->get()
+            ->filter(fn ($d) => $this->orderMatchesFilters($d->salesOrder, $filters));
+        $receipts = PurchaseReceipt::query()->with(['purchaseOrder', 'items.purchaseOrderItem'])->orderByDesc('received_date')->orderByDesc('id')->get()
+            ->filter(fn ($r) => $this->orderMatchesFilters($r->purchaseOrder, $filters));
         $rows = collect();
         foreach ($deliveries as $d) {
-            $qty=0.0;$val=0.0;
-            foreach ($d->items as $di) { $qty+=(float)$di->quantity; $oi=$di->salesOrderItem; if($oi&&(float)$oi->quantity>0) $val+=(float)$oi->line_total*((float)$di->quantity/(float)$oi->quantity); }
-            $rows->push(['kind'=>'Sent to customer','date'=>$d->delivery_date?->format('d M Y')??'—','date_sort'=>$d->delivery_date?->toDateString()??'','doc_number'=>$d->delivery_number,'order_number'=>$d->salesOrder?->order_number??'—','partner'=>$d->salesOrder?->customer_name??'—','challan'=>$d->challan_number??'—','quantity'=>round($qty,3),'value'=>round($val,2)]);
+            $qty = 0.0;
+            $val = 0.0;
+            foreach ($d->items as $di) {
+                $qty += (float) $di->quantity;
+                $oi = $di->salesOrderItem;
+                if ($oi && (float) $oi->quantity > 0) {
+                    $val += (float) $oi->line_total * ((float) $di->quantity / (float) $oi->quantity);
+                }
+            }
+            $rows->push(['kind' => 'Sent to customer', 'date' => $d->delivery_date?->format('d M Y') ?? '—', 'date_sort' => $d->delivery_date?->toDateString() ?? '', 'doc_number' => $d->delivery_number, 'order_number' => $d->salesOrder?->order_number ?? '—', 'partner' => $d->salesOrder?->customer_name ?? '—', 'challan' => $d->challan_number ?? '—', 'quantity' => round($qty, 3), 'value' => round($val, 2)]);
         }
         foreach ($receipts as $r) {
-            $acc=0.0;$rej=0.0;$val=0.0;
-            foreach ($r->items as $ri) { $acc+=(float)$ri->accepted_quantity;$rej+=(float)$ri->rejected_quantity; $oi=$ri->purchaseOrderItem; if($oi&&(float)$oi->quantity>0) $val+=(float)$oi->line_total*((float)$ri->accepted_quantity/(float)$oi->quantity); }
-            $rows->push(['kind'=>'Received from supplier','date'=>$r->received_date?->format('d M Y')??'—','date_sort'=>$r->received_date?->toDateString()??'','doc_number'=>$r->receipt_number,'order_number'=>$r->purchaseOrder?->order_number??'—','partner'=>$r->purchaseOrder?->supplier_name??'—','challan'=>$r->supplier_challan_number??'—','quantity'=>round($acc,3),'rejected_quantity'=>round($rej,3),'value'=>round($val,2)]);
+            $acc = 0.0;
+            $rej = 0.0;
+            $val = 0.0;
+            foreach ($r->items as $ri) {
+                $acc += (float) $ri->accepted_quantity;
+                $rej += (float) $ri->rejected_quantity;
+                $oi = $ri->purchaseOrderItem;
+                if ($oi && (float) $oi->quantity > 0) {
+                    $val += (float) $oi->line_total * ((float) $ri->accepted_quantity / (float) $oi->quantity);
+                }
+            }
+            $rows->push(['kind' => 'Received from supplier', 'date' => $r->received_date?->format('d M Y') ?? '—', 'date_sort' => $r->received_date?->toDateString() ?? '', 'doc_number' => $r->receipt_number, 'order_number' => $r->purchaseOrder?->order_number ?? '—', 'partner' => $r->purchaseOrder?->supplier_name ?? '—', 'challan' => $r->supplier_challan_number ?? '—', 'quantity' => round($acc, 3), 'rejected_quantity' => round($rej, 3), 'value' => round($val, 2)]);
         }
-        $rows=$rows->sortByDesc('date_sort')->values();
-        return ['rows'=>$rows,'sent_count'=>$deliveries->count(),'received_count'=>$receipts->count(),
-            'sent_value'=>round((float)$rows->where('kind','Sent to customer')->sum('value'),2),'received_value'=>round((float)$rows->where('kind','Received from supplier')->sum('value'),2)];
+        $rows = $rows->sortByDesc('date_sort')->values();
+
+        return ['rows' => $rows, 'sent_count' => $deliveries->count(), 'received_count' => $receipts->count(),
+            'sent_value' => round((float) $rows->where('kind', 'Sent to customer')->sum('value'), 2), 'received_value' => round((float) $rows->where('kind', 'Received from supplier')->sum('value'), 2)];
     }
+
     private function orderMatchesFilters($order, array $filters): bool
     {
-        if (!$order) return false;
-        if (!empty($filters['customer_id'])) { $pid = $order->customer_id ?? $order->supplier_id ?? null; if ((int)$pid!==(int)$filters['customer_id']) return false; }
-        if (!empty($filters['project_reference']) && stripos((string)($order->project_reference??''),$filters['project_reference'])===false) return false;
-        if (!empty($filters['created_by_user_id']) && (int)$order->created_by_user_id!==(int)$filters['created_by_user_id']) return false;
-        if (!empty($filters['date_from'] ?? null)) { $d=$filters['date_basis']==='delivery_date'?($order->requested_delivery_date??$order->expected_delivery_date):$order->order_date; if($d && $d->toDateString()<$filters['date_from']) return false; }
-        if (!empty($filters['date_to'] ?? null)) { $d=$filters['date_basis']==='delivery_date'?($order->requested_delivery_date??$order->expected_delivery_date):$order->order_date; if($d && $d->toDateString()>$filters['date_to']) return false; }
+        if (! $order) {
+            return false;
+        }
+        if (! empty($filters['customer_id'])) {
+            $pid = $order->customer_id ?? $order->supplier_id ?? null;
+            if ((int) $pid !== (int) $filters['customer_id']) {
+                return false;
+            }
+        }
+        if (! empty($filters['project_reference']) && stripos((string) ($order->project_reference ?? ''), $filters['project_reference']) === false) {
+            return false;
+        }
+        if (! empty($filters['created_by_user_id']) && (int) $order->created_by_user_id !== (int) $filters['created_by_user_id']) {
+            return false;
+        }
+        if (! empty($filters['date_from'] ?? null)) {
+            $d = $filters['date_basis'] === 'delivery_date' ? ($order->requested_delivery_date ?? $order->expected_delivery_date) : $order->order_date;
+            if ($d && $d->toDateString() < $filters['date_from']) {
+                return false;
+            }
+        }
+        if (! empty($filters['date_to'] ?? null)) {
+            $d = $filters['date_basis'] === 'delivery_date' ? ($order->requested_delivery_date ?? $order->expected_delivery_date) : $order->order_date;
+            if ($d && $d->toDateString() > $filters['date_to']) {
+                return false;
+            }
+        }
+
         return true;
     }
-
-
-
 
     public function csvPayload(string $section, array $filters): array
     {
@@ -1029,9 +1109,15 @@ class OrderReportService
             ),
             'sales-tax-register' => $this->csvFromCollection(
                 'sales-gst-register.csv',
-                ['Tax %', 'Items', 'Discount', 'Before Tax', 'Tax', 'Final Total'],
+                ['Tax %', 'Items', 'Discount', 'Before Tax', 'CGST', 'SGST', 'IGST', 'Tax', 'Final Total'],
                 $this->salesData($filters)['salesTaxRegister'],
-                fn (array $r): array => [$r['tax_percentage'], $r['line_count'], $r['discount_total'], $r['taxable_value'], $r['tax_amount'], $r['line_total']]
+                fn (array $r): array => [$r['tax_percentage'], $r['line_count'], $r['discount_total'], $r['taxable_value'], $r['cgst_amount'], $r['sgst_amount'], $r['igst_amount'], $r['tax_amount'], $r['line_total']]
+            ),
+            'sales-hsn-summary' => $this->csvFromCollection(
+                'sales-hsn-summary.csv',
+                ['HSN / SAC', 'Items', 'Total Quantity', 'Before Tax', 'CGST', 'SGST', 'IGST', 'Other Tax', 'Total Tax', 'Final Total'],
+                $this->salesData($filters)['salesHsnSummary'],
+                fn (array $r): array => [$r['hsn_code'], $r['line_count'], $r['total_quantity'], $r['taxable_value'], $r['cgst_amount'], $r['sgst_amount'], $r['igst_amount'], $r['other_tax_amount'], $r['tax_amount'], $r['line_total']]
             ),
             'sales-team' => $this->csvFromCollection(
                 'sales-team-activity.csv',
@@ -1065,9 +1151,15 @@ class OrderReportService
             ),
             'purchase-tax-register' => $this->csvFromCollection(
                 'purchase-gst-register.csv',
-                ['Tax %', 'Items', 'Discount', 'Before Tax', 'Tax', 'Final Total'],
+                ['Tax %', 'Items', 'Discount', 'Before Tax', 'CGST', 'SGST', 'IGST', 'Tax', 'Final Total'],
                 $this->procurementData($filters)['purchaseTaxRegister'],
-                fn (array $r): array => [$r['tax_percentage'], $r['line_count'], $r['discount_total'], $r['taxable_value'], $r['tax_amount'], $r['line_total']]
+                fn (array $r): array => [$r['tax_percentage'], $r['line_count'], $r['discount_total'], $r['taxable_value'], $r['cgst_amount'], $r['sgst_amount'], $r['igst_amount'], $r['tax_amount'], $r['line_total']]
+            ),
+            'purchase-hsn-summary' => $this->csvFromCollection(
+                'purchase-hsn-summary.csv',
+                ['HSN / SAC', 'Items', 'Total Quantity', 'Before Tax', 'CGST', 'SGST', 'IGST', 'Other Tax', 'Total Tax', 'Final Total'],
+                $this->procurementData($filters)['purchaseHsnSummary'],
+                fn (array $r): array => [$r['hsn_code'], $r['line_count'], $r['total_quantity'], $r['taxable_value'], $r['cgst_amount'], $r['sgst_amount'], $r['igst_amount'], $r['other_tax_amount'], $r['tax_amount'], $r['line_total']]
             ),
             'procurement-team' => $this->csvFromCollection(
                 'procurement-team-activity.csv',
@@ -1732,6 +1824,117 @@ class OrderReportService
             'filename' => $filename,
             'headers' => $headers,
             'rows' => $rows,
+        ];
+    }
+
+    /**
+     * Group order items by tax rate and aggregate component-level GST totals from saved nested tax rows.
+     *
+     * @param  Collection<int, array<string, mixed>>  $filteredItems
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function buildTaxRegister(Collection $filteredItems): Collection
+    {
+        return $filteredItems
+            ->groupBy(fn (array $row): string => number_format((float) $row['item']->tax_percentage, 2))
+            ->map(function (Collection $group, string $rate): array {
+                $taxable = (float) $group->sum(fn (array $row): float => (float) ($row['item']->taxable_amount > 0
+                    ? $row['item']->taxable_amount
+                    : ((float) $row['item']->line_total - (float) $row['item']->tax_amount)));
+                $discount = (float) $group->sum(fn (array $row): float => (float) $row['item']->discount_amount);
+                $tax = (float) $group->sum(fn (array $row): float => (float) $row['item']->tax_amount);
+                $total = (float) $group->sum(fn (array $row): float => (float) $row['item']->line_total);
+                $components = $this->sumComponentTaxes($group);
+
+                return [
+                    'tax_percentage' => (float) $rate,
+                    'line_count' => $group->count(),
+                    'discount_total' => round($discount, 2),
+                    'taxable_value' => round($taxable, 2),
+                    'cgst_amount' => $components['cgst'],
+                    'sgst_amount' => $components['sgst'],
+                    'igst_amount' => $components['igst'],
+                    'other_tax_amount' => $components['other'],
+                    'tax_amount' => round($tax, 2),
+                    'line_total' => round($total, 2),
+                ];
+            })
+            ->sortBy('tax_percentage')
+            ->values();
+    }
+
+    /**
+     * Group order items by HSN/SAC code and aggregate component-level GST totals.
+     *
+     * @param  Collection<int, array<string, mixed>>  $filteredItems
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function buildHsnReportSummary(Collection $filteredItems): Collection
+    {
+        return $filteredItems
+            ->groupBy(fn (array $row): string => filled($row['item']->hsn_code) ? (string) $row['item']->hsn_code : '—')
+            ->map(function (Collection $group, string $hsnCode): array {
+                $qty = (float) $group->sum(fn (array $row): float => (float) $row['item']->quantity);
+                $taxable = (float) $group->sum(fn (array $row): float => (float) ($row['item']->taxable_amount > 0
+                    ? $row['item']->taxable_amount
+                    : ((float) $row['item']->line_total - (float) $row['item']->tax_amount)));
+                $tax = (float) $group->sum(fn (array $row): float => (float) $row['item']->tax_amount);
+                $total = (float) $group->sum(fn (array $row): float => (float) $row['item']->line_total);
+                $components = $this->sumComponentTaxes($group);
+
+                return [
+                    'hsn_code' => $hsnCode,
+                    'line_count' => $group->count(),
+                    'total_quantity' => round($qty, 3),
+                    'taxable_value' => round($taxable, 2),
+                    'cgst_amount' => $components['cgst'],
+                    'sgst_amount' => $components['sgst'],
+                    'igst_amount' => $components['igst'],
+                    'other_tax_amount' => $components['other'],
+                    'tax_amount' => round($tax, 2),
+                    'line_total' => round($total, 2),
+                ];
+            })
+            ->sortBy('hsn_code')
+            ->values();
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $group
+     * @return array{cgst: float, sgst: float, igst: float, other: float}
+     */
+    private function sumComponentTaxes(Collection $group): array
+    {
+        $cgst = 0.0;
+        $sgst = 0.0;
+        $igst = 0.0;
+        $other = 0.0;
+
+        foreach ($group as $row) {
+            $item = $row['item'];
+            $taxes = $item->relationLoaded('taxes') ? $item->taxes : $item->taxes()->get();
+
+            foreach ($taxes as $tax) {
+                $code = strtoupper((string) ($tax->component_code ?: $tax->component_name));
+                $amount = (float) $tax->tax_amount;
+
+                if ($code === 'CGST') {
+                    $cgst += $amount;
+                } elseif ($code === 'SGST' || $code === 'UTGST') {
+                    $sgst += $amount;
+                } elseif ($code === 'IGST') {
+                    $igst += $amount;
+                } else {
+                    $other += $amount;
+                }
+            }
+        }
+
+        return [
+            'cgst' => round($cgst, 2),
+            'sgst' => round($sgst, 2),
+            'igst' => round($igst, 2),
+            'other' => round($other, 2),
         ];
     }
 }

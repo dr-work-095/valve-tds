@@ -11,9 +11,12 @@ use App\Models\Customer;
 use App\Models\SalesDelivery;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderPurchaseOrderReference;
-use App\Support\DeliveryReceivingSettings;
+use App\Models\State;
+use App\Models\TaxGroup;
 use App\Models\User;
 use App\Models\ValveModel;
+use App\Support\DeliveryReceivingSettings;
+use App\Support\GstTaxCalculator;
 use App\Support\SalesOrderManager;
 use App\Support\UserActivityService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -75,7 +78,7 @@ class SalesOrderController extends Controller
 
     public function show(int $salesOrder): View
     {
-        $salesOrder = SalesOrder::with(['items'])->findOrFail($salesOrder);
+        $salesOrder = SalesOrder::with(['items.taxes'])->findOrFail($salesOrder);
         $purchaseOrderReferences = SalesOrderPurchaseOrderReference::query()
             ->where('sales_order_id', $salesOrder->getKey())
             ->with(['purchaseOrder' => fn ($query) => $query->withTrashed()])
@@ -138,7 +141,7 @@ class SalesOrderController extends Controller
 
     public function edit(int $salesOrder): View
     {
-        $salesOrder = SalesOrder::with('items')->findOrFail($salesOrder);
+        $salesOrder = SalesOrder::with('items.taxes')->findOrFail($salesOrder);
         $this->ensureDraft($salesOrder);
         $this->activities->addActivityForCurrentUser(
             'sales_order',
@@ -147,7 +150,7 @@ class SalesOrderController extends Controller
         );
 
         return view('tenant.sales-orders.edit', [
-            ...$this->formData(),
+            ...$this->formData($salesOrder),
             'salesOrder' => $salesOrder,
         ]);
     }
@@ -192,13 +195,15 @@ class SalesOrderController extends Controller
             ->with('status', 'Sales order deleted.');
     }
 
-    public function pdf(int $salesOrder): Response
+    public function pdf(int $salesOrder, GstTaxCalculator $taxCalculator): Response
     {
-        $salesOrder = SalesOrder::with('items')->findOrFail($salesOrder);
+        $salesOrder = SalesOrder::with('items.taxes')->findOrFail($salesOrder);
         $company = (array) (DB::connection('tenant')->table('company_settings')->where('id', 1)->first() ?? []);
+        $hsnSummary = $taxCalculator->buildHsnSummary($salesOrder->items);
         $pdf = Pdf::loadView('tenant.sales-orders.pdf', [
             'salesOrder' => $salesOrder,
             'company' => $company,
+            'hsnSummary' => $hsnSummary,
         ])
             ->setPaper('a4', 'portrait')
             ->setOption('defaultFont', 'DejaVu Sans')
@@ -219,15 +224,35 @@ class SalesOrderController extends Controller
         ]);
     }
 
-    private function formData(): array
+    private function formData(?SalesOrder $salesOrder = null): array
     {
+        $companyStateCode = DB::connection('tenant')->table('company_settings')->where('id', 1)->value('state_code');
+        $attachedTaxGroupIds = $salesOrder?->items->pluck('tax_group_id')->filter()->unique()->all() ?? [];
+        $taxGroups = TaxGroup::query()
+            ->with('components')
+            ->where(function ($query) use ($attachedTaxGroupIds): void {
+                $query->where('is_active', true);
+                if ($attachedTaxGroupIds !== []) {
+                    $query->orWhereIn('id', $attachedTaxGroupIds);
+                }
+            })
+            ->orderBy('sort_order')
+            ->orderBy('total_rate')
+            ->orderBy('name')
+            ->get();
+        $defaultTaxGroupId = $taxGroups->firstWhere('is_default', true)?->getKey();
+
         return [
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
+            'companyStateCode' => $companyStateCode,
+            'states' => State::activeOrdered()->get(['code', 'name']),
+            'taxGroups' => $taxGroups,
+            'defaultTaxGroupId' => $defaultTaxGroupId,
             'customers' => Customer::query()
                 ->where('is_active', true)
                 ->orderBy('name')
-                ->get(['id', 'name', 'code']),
+                ->get(['id', 'name', 'code', 'state_code', 'state_name', 'gstin']),
             'valveOptions' => ValveModel::query()
                 ->where('is_active', true)
                 ->with(['dimensions' => fn ($query) => $query
@@ -252,6 +277,8 @@ class SalesOrderController extends Controller
                         $dimension->pressure_class,
                         $dimension->end_connection,
                     ])),
+                    'hsn_code' => $model->hsn_code,
+                    'default_tax_group_id' => $model->default_tax_group_id,
                 ]))
                 ->values(),
         ];

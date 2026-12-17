@@ -1,10 +1,10 @@
 # Dynamic GST Tax Configuration & HSN/SAC Implementation Plan
 
-> **Implementation status (2026-12-17):**
+> **Implementation status (2026-12-18):**
 > - **Phase 1 (Tax Configuration Module):** **Implemented** — `tax_groups`, `tax_group_components`, `TaxComponentScope`, `TenantTaxGroupSeeder`, `tenants:seed-tax-defaults`, admin CRUD/DataTables (`/tax-groups`), dynamic component builder UI, and `TenantTaxGroupTest` (6 passed, 57 assertions).
 > - **Phase 2 (Central States & Master HSN/Tax Group):** **Implemented** — central `states` migration/seeder/`State` model, `IndianGstHelper`, Company Settings & Contacts `state_code`/`state_name`, Valve Model & Material `hsn_code`/`default_tax_group_id`, and `TenantGstMasterFieldsTest` + `TenantTaxGroupTest` + `TenantContactTest` + `TenantCatalogTest` (38 passed, 281 assertions).
-> - **Phase 3 (Sales Orders & Purchase Orders Nested Tax Tables, Calculator & PDFs):** Planned (not yet implemented).
-> - **Phase 4 (Order Reports GST Breakdown & HSN Summary):** Planned (not yet implemented).
+> - **Phase 3 (Sales Orders & Purchase Orders Nested Tax Tables, Calculator & PDFs):** **Implemented** — `sales_order_item_taxes` & `purchase_order_item_taxes` tables + legacy backfill, `GstTaxCalculator`, SO/PO auto-fill & live component breakdown, `OrderConversionService`, zero-recalculation Show/PDF views, and `GstTaxCalculatorTest` + `TenantOrderGstSnapshotTest` + SO/PO/Delivery/Report suites (21 passed, 236 assertions).
+> - **Phase 4 (Order Reports GST Breakdown & HSN Summary):** **Implemented** — `OrderReportService` `CGST`/`SGST`/`IGST` registers & HSN/SAC summaries, Sales/Procurement/PDF report views, `sales-hsn-summary` / `purchase-hsn-summary` CSV exports, and `TenantOrderReportsTest` (3 passed, 62 assertions).
 
 ## 1. Overview & Objectives
 

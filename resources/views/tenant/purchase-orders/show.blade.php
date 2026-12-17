@@ -41,9 +41,11 @@
                 </div>
             </details>
         </div>
-        <dl class="mt-6 grid gap-x-8 gap-y-4 border-y border-slate-100 py-5 text-sm sm:grid-cols-2 lg:grid-cols-3">
+        <dl class="mt-6 grid gap-x-8 gap-y-4 border-y border-slate-100 py-5 text-sm sm:grid-cols-2 lg:grid-cols-5">
             <div><dt class="text-slate-500">Expected delivery</dt><dd class="mt-1 font-medium">{{ $display($purchaseOrder->expected_delivery_date?->format('d M Y')) }}</dd></div>
             <div><dt class="text-slate-500">Supplier code</dt><dd class="mt-1 font-medium">{{ $display($purchaseOrder->supplier_code) }}</dd></div>
+            <div><dt class="text-slate-500">GST supply type</dt><dd class="mt-1 font-medium">{{ \App\Support\GstTaxCalculator::supplyTypeLabel($purchaseOrder->tax_supply_type) }}</dd></div>
+            <div><dt class="text-slate-500">Place of supply</dt><dd class="mt-1 font-medium">{{ $display($purchaseOrder->place_of_supply) }}</dd></div>
             <div><dt class="text-slate-500">Line count</dt><dd class="mt-1 font-medium">{{ $purchaseOrder->items->count() }}</dd></div>
         </dl>
         @if ($salesOrderReferences->isNotEmpty())
@@ -72,7 +74,30 @@
             <h2 class="text-base font-semibold text-slate-900">Purchase items</h2>
             <div class="mt-3 max-w-full overflow-x-auto"><table class="w-full table-fixed wrap-anywhere text-left text-sm"><thead class="border-y border-slate-200 bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-3 py-2.5">#</th><th class="px-3 py-2.5">Item / description</th><th class="px-3 py-2.5 text-right">Qty</th><th class="px-3 py-2.5 text-right">Unit rate</th><th class="px-3 py-2.5 text-right">Discount</th><th class="px-3 py-2.5 text-right">Tax</th><th class="px-3 py-2.5 text-right">Amount</th></tr></thead><tbody class="divide-y divide-slate-100">
                 @foreach ($purchaseOrder->items as $item)
-                    <tr><td class="px-3 py-3">{{ $item->line_number }}</td><td class="px-3 py-3"><p class="font-medium">{{ $item->description }}</p><p class="mt-1 text-xs text-slate-500">{{ \Illuminate\Support\Str::headline($item->supply_type) }} · Required {{ $item->delivery_date?->format('d M Y') ?? 'not specified' }}</p></td><td class="px-3 py-3 text-right">{{ $item->quantity }} {{ $item->unit }}</td><td class="px-3 py-3 text-right">{{ $money($item->unit_price) }}</td><td class="px-3 py-3 text-right">{{ $item->discount_percentage }}%</td><td class="px-3 py-3 text-right">{{ $item->tax_percentage }}%</td><td class="px-3 py-3 text-right font-medium">{{ $money($item->line_total) }}</td></tr>
+                    <tr>
+                        <td class="px-3 py-3">{{ $item->line_number }}</td>
+                        <td class="px-3 py-3">
+                            <p class="font-medium">{{ $item->description }}</p>
+                            <p class="mt-1 text-xs text-slate-500">
+                                @if ($item->hsn_code)
+                                    HSN/SAC: <span class="font-mono">{{ $item->hsn_code }}</span> ·
+                                @endif
+                                {{ \Illuminate\Support\Str::headline($item->supply_type) }} · Required {{ $item->delivery_date?->format('d M Y') ?? 'not specified' }}
+                            </p>
+                        </td>
+                        <td class="px-3 py-3 text-right">{{ $item->quantity }} {{ $item->unit }}</td>
+                        <td class="px-3 py-3 text-right">{{ $money($item->unit_price) }}</td>
+                        <td class="px-3 py-3 text-right">{{ $item->discount_percentage }}%</td>
+                        <td class="px-3 py-3 text-right">
+                            @if ($item->taxes->isNotEmpty())
+                                <p class="font-medium">{{ $money($item->tax_amount) }}</p>
+                                <p class="mt-0.5 text-xs text-slate-500">{{ $item->taxes->map(fn ($t) => $t->component_name.' '.number_format((float) $t->rate, 2).'%')->implode(' + ') }}</p>
+                            @else
+                                {{ $item->tax_percentage }}%
+                            @endif
+                        </td>
+                        <td class="px-3 py-3 text-right font-medium">{{ $money($item->line_total) }}</td>
+                    </tr>
                 @endforeach
             </tbody></table></div>
         </section>
@@ -120,7 +145,24 @@
                 @endif
             </section>
         @endif
-        <div class="mt-5 grid gap-6 lg:grid-cols-[1fr_300px]"><section><h2 class="text-base font-semibold">Notes</h2><p class="mt-2 whitespace-pre-line text-sm text-slate-600">{{ $display($purchaseOrder->notes) }}</p></section><dl class="space-y-2 bg-slate-50 p-4 text-sm"><div class="flex justify-between"><dt>Subtotal</dt><dd>{{ $money($purchaseOrder->subtotal) }}</dd></div><div class="flex justify-between"><dt>Discount</dt><dd>{{ $money($purchaseOrder->discount_total) }}</dd></div><div class="flex justify-between"><dt>Tax</dt><dd>{{ $money($purchaseOrder->tax_total) }}</dd></div><div class="flex justify-between border-t pt-2 font-semibold"><dt>Total</dt><dd>{{ $money($purchaseOrder->grand_total) }}</dd></div></dl></div>
+        <div class="mt-5 grid gap-6 lg:grid-cols-[1fr_300px]">
+            <section>
+                <h2 class="text-base font-semibold">Notes</h2>
+                <p class="mt-2 whitespace-pre-line text-sm text-slate-600">{{ $display($purchaseOrder->notes) }}</p>
+            </section>
+            <dl class="space-y-2 bg-slate-50 p-4 text-sm">
+                <div class="flex justify-between"><dt>Subtotal</dt><dd>{{ $money($purchaseOrder->subtotal) }}</dd></div>
+                <div class="flex justify-between"><dt>Discount</dt><dd>{{ $money($purchaseOrder->discount_total) }}</dd></div>
+                <div class="flex justify-between"><dt>Taxable value</dt><dd>{{ $money($purchaseOrder->taxable_total ?: ((float) $purchaseOrder->subtotal - (float) $purchaseOrder->discount_total)) }}</dd></div>
+                @if (is_array($purchaseOrder->tax_summary) && $purchaseOrder->tax_summary !== [])
+                    @foreach ($purchaseOrder->tax_summary as $taxRow)
+                        <div class="flex justify-between text-xs text-slate-600"><dt>{{ $taxRow['name'] }} ({{ number_format((float) $taxRow['rate'], 2) }}%)</dt><dd>{{ $money($taxRow['tax_amount']) }}</dd></div>
+                    @endforeach
+                @endif
+                <div class="flex justify-between"><dt>Total tax</dt><dd>{{ $money($purchaseOrder->tax_total) }}</dd></div>
+                <div class="flex justify-between border-t pt-2 font-semibold"><dt>Total</dt><dd>{{ $money($purchaseOrder->grand_total) }}</dd></div>
+            </dl>
+        </div>
     </div>
     @push('scripts')
         <script>

@@ -53,6 +53,8 @@ class OrderConversionService
                 'order_date' => $purchaseOrder->order_date->toDateString(),
                 'requested_delivery_date' => $purchaseOrder->expected_delivery_date?->toDateString(),
                 'notes' => $purchaseOrder->notes,
+                'tax_supply_type' => $purchaseOrder->tax_supply_type,
+                'place_of_supply' => $purchaseOrder->place_of_supply,
                 'action' => 'draft',
                 'items' => $purchaseOrder->items->map(function ($item): array {
                     return [
@@ -62,10 +64,12 @@ class OrderConversionService
                             ? $item->valve_model_id.':'.$item->valve_dimension_id
                             : '',
                         'description' => $item->description,
+                        'hsn_code' => $item->hsn_code,
                         'quantity' => (float) $item->quantity,
                         'unit' => $item->unit,
                         'unit_price' => (float) $item->unit_price,
                         'discount_percentage' => (float) $item->discount_percentage,
+                        'tax_group_id' => $item->tax_group_id,
                         'tax_percentage' => (float) $item->tax_percentage,
                         'delivery_date' => $item->delivery_date?->toDateString(),
                         'fulfilment_type' => match ($item->supply_type) {
@@ -132,6 +136,8 @@ class OrderConversionService
                 'order_date' => $salesOrder->order_date->toDateString(),
                 'expected_delivery_date' => $salesOrder->requested_delivery_date?->toDateString(),
                 'notes' => $salesOrder->notes,
+                'tax_supply_type' => $salesOrder->tax_supply_type,
+                'place_of_supply' => $salesOrder->place_of_supply,
                 'action' => 'draft',
                 'items' => $salesOrder->items->map(function ($item): array {
                     $itemSelection = $item->valve_model_id && $item->valve_dimension_id
@@ -141,10 +147,12 @@ class OrderConversionService
                     return [
                         'item_selection' => $itemSelection,
                         'description' => $item->description,
+                        'hsn_code' => $item->hsn_code,
                         'quantity' => (float) $item->quantity,
                         'unit' => $item->unit,
                         'unit_price' => (float) $item->unit_price,
                         'discount_percentage' => (float) $item->discount_percentage,
+                        'tax_group_id' => $item->tax_group_id,
                         'tax_percentage' => (float) $item->tax_percentage,
                         'delivery_date' => $item->delivery_date?->toDateString(),
                         'supply_type' => match ($item->fulfilment_type) {

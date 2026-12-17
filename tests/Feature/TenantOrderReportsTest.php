@@ -8,6 +8,7 @@ use App\Models\Material;
 use App\Models\PurchaseOrder;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderPurchaseOrderReference;
+use App\Models\TaxGroup;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\ValveDimension;
@@ -295,6 +296,114 @@ class TenantOrderReportsTest extends TestCase
         ]);
 
         tenancy()->end();
+    }
+
+    public function test_gst_component_breakdown_and_hsn_summary_reports_and_csv_exports(): void
+    {
+        [$tenant, $user] = $this->createTenantUser('GST Reporting Plant');
+        $this->prepareTenantDatabase($tenant);
+
+        tenancy()->initialize($tenant);
+        DB::connection('tenant')->table('company_settings')->where('id', 1)->update([
+            'state_code' => '24',
+            'state_name' => 'Gujarat',
+        ]);
+        $localParty = Customer::create([
+            'name' => 'Surat Valves Co',
+            'state_code' => '24',
+            'state_name' => 'Gujarat',
+        ]);
+        $interParty = Customer::create([
+            'name' => 'Pune Forgings Co',
+            'state_code' => '27',
+            'state_name' => 'Maharashtra',
+        ]);
+        $gst18 = TaxGroup::where('code', 'GST_18')->firstOrFail();
+        $gst12 = TaxGroup::where('code', 'GST_12')->firstOrFail();
+        tenancy()->end();
+
+        // Intra-state SO (CGST 9% + SGST 9% = 180.00)
+        $this->actingAs($user, 'web')->post(route('tenant.sales-orders.store'), [
+            'customer_id' => $localParty->id,
+            'order_date' => '2026-12-18',
+            'action' => 'approve',
+            'items' => [[
+                'description' => 'Ball Valve',
+                'hsn_code' => '84818030',
+                'quantity' => 1,
+                'unit' => 'Nos',
+                'unit_price' => 1000,
+                'discount_percentage' => 0,
+                'tax_group_id' => $gst18->id,
+                'fulfilment_type' => 'manufacturing',
+            ]],
+        ])->assertRedirect();
+
+        // Inter-state PO (IGST 12% = 240.00)
+        $this->actingAs($user, 'web')->post(route('tenant.purchase-orders.store'), [
+            'supplier_id' => $interParty->id,
+            'order_date' => '2026-12-18',
+            'action' => 'approve',
+            'items' => [[
+                'description' => 'Forged Body',
+                'hsn_code' => '7307',
+                'quantity' => 2,
+                'unit' => 'Nos',
+                'unit_price' => 1000,
+                'discount_percentage' => 0,
+                'tax_group_id' => $gst12->id,
+                'supply_type' => 'purchase',
+            ]],
+        ])->assertRedirect();
+
+        $this->actingAs($user, 'web')
+            ->get(route('tenant.reports.orders.sales'))
+            ->assertOk()
+            ->assertSee('Sales HSN / SAC summary')
+            ->assertSee('84818030')
+            ->assertSee('90.00');
+
+        $this->actingAs($user, 'web')
+            ->get(route('tenant.reports.orders.procurement'))
+            ->assertOk()
+            ->assertSee('Purchase HSN / SAC summary')
+            ->assertSee('7307')
+            ->assertSee('240.00');
+
+        $salesTaxCsv = $this->actingAs($user, 'web')
+            ->get(route('tenant.reports.orders.export.csv', ['section' => 'sales-tax-register']))
+            ->assertOk()
+            ->streamedContent();
+        $this->assertStringContainsString('CGST,SGST,IGST', $salesTaxCsv);
+        $this->assertStringContainsString('18,1,0,1000,90,90,0,180,1180', $salesTaxCsv);
+
+        $salesHsnCsv = $this->actingAs($user, 'web')
+            ->get(route('tenant.reports.orders.export.csv', ['section' => 'sales-hsn-summary']))
+            ->assertOk()
+            ->streamedContent();
+        $this->assertStringContainsString('84818030,1,1,1000,90,90,0,0,180,1180', $salesHsnCsv);
+
+        $poTaxCsv = $this->actingAs($user, 'web')
+            ->get(route('tenant.reports.orders.export.csv', ['section' => 'purchase-tax-register']))
+            ->assertOk()
+            ->streamedContent();
+        $this->assertStringContainsString('12,1,0,2000,0,0,240,240,2240', $poTaxCsv);
+
+        $poHsnCsv = $this->actingAs($user, 'web')
+            ->get(route('tenant.reports.orders.export.csv', ['section' => 'purchase-hsn-summary']))
+            ->assertOk()
+            ->streamedContent();
+        $this->assertStringContainsString('7307,1,2,2000,0,0,240,0,240,2240', $poHsnCsv);
+
+        $this->actingAs($user, 'web')
+            ->get(route('tenant.reports.orders.export.pdf', ['tab' => 'sales']))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $this->actingAs($user, 'web')
+            ->get(route('tenant.reports.orders.export.pdf', ['tab' => 'procurement']))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
     }
 
     private function createTenantUser(string $companyName): array

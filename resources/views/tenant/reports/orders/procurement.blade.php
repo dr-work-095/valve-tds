@@ -268,6 +268,9 @@
                                 <th class="px-3 py-2 text-right">Items<x-metric-help text="Purchase order items charged at this tax rate. One “item” means one line in an order." /></th>
                                 <th class="px-3 py-2 text-right">Discount<x-metric-help text="Total discount received from suppliers on items at this tax rate." /></th>
                                 <th class="px-3 py-2 text-right">Before tax<x-metric-help text="Amount on which tax is charged at this rate: item total minus tax amount." /></th>
+                                <th class="px-3 py-2 text-right">CGST</th>
+                                <th class="px-3 py-2 text-right">SGST</th>
+                                <th class="px-3 py-2 text-right">IGST</th>
                                 <th class="px-3 py-2 text-right">Tax<x-metric-help text="Tax paid on items at this tax rate." /></th>
                                 <th class="px-3 py-2 text-right">Final total<x-metric-help text="Total value of items at this tax rate, including tax." /></th>
                             </tr>
@@ -279,15 +282,61 @@
                                     <td class="px-3 py-2 text-right tabular-nums">{{ $tax['line_count'] }}</td>
                                     <td class="px-3 py-2 text-right tabular-nums">{{ $money($tax['discount_total']) }}</td>
                                     <td class="px-3 py-2 text-right tabular-nums">{{ $money($tax['taxable_value']) }}</td>
+                                    <td class="px-3 py-2 text-right tabular-nums">{{ $money($tax['cgst_amount']) }}</td>
+                                    <td class="px-3 py-2 text-right tabular-nums">{{ $money($tax['sgst_amount']) }}</td>
+                                    <td class="px-3 py-2 text-right tabular-nums">{{ $money($tax['igst_amount']) }}</td>
                                     <td class="px-3 py-2 text-right tabular-nums">{{ $money($tax['tax_amount']) }}</td>
                                     <td class="px-3 py-2 text-right font-medium tabular-nums">{{ $money($tax['line_total']) }}</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="6" class="px-3 py-6 text-center text-slate-500">No purchase GST / tax records found.</td></tr>
+                                <tr><td colspan="9" class="px-3 py-6 text-center text-slate-500">No purchase GST / tax records found.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
+
+            {{-- Purchase HSN / SAC Summary --}}
+            <section class="py-6">
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
+                    <h2 class="text-base font-semibold text-slate-900 dark:text-white">Purchase HSN / SAC summary</h2>
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'purchase-hsn-summary'])) }}"
+                        class="inline-flex items-center rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">Export CSV</a>
+                </div>
+                <div class="overflow-x-clip">
+                    <table class="w-full table-fixed wrap-anywhere text-left text-sm">
+                        <thead class="border-y border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-900/40">
+                            <tr>
+                                <th class="px-3 py-2">HSN / SAC</th>
+                                <th class="px-3 py-2 text-right">Items</th>
+                                <th class="px-3 py-2 text-right">Qty</th>
+                                <th class="px-3 py-2 text-right">Before tax</th>
+                                <th class="px-3 py-2 text-right">CGST</th>
+                                <th class="px-3 py-2 text-right">SGST</th>
+                                <th class="px-3 py-2 text-right">IGST</th>
+                                <th class="px-3 py-2 text-right">Total tax</th>
+                                <th class="px-3 py-2 text-right">Final total</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                            @forelse ($purchaseHsnSummary as $hsn)
+                                <tr>
+                                    <td class="px-3 py-2 font-mono font-medium">{{ $hsn['hsn_code'] }}</td>
+                                    <td class="px-3 py-2 text-right tabular-nums">{{ $hsn['line_count'] }}</td>
+                                    <td class="px-3 py-2 text-right tabular-nums">{{ number_format($hsn['total_quantity'], 2) }}</td>
+                                    <td class="px-3 py-2 text-right tabular-nums">{{ $money($hsn['taxable_value']) }}</td>
+                                    <td class="px-3 py-2 text-right tabular-nums">{{ $money($hsn['cgst_amount']) }}</td>
+                                    <td class="px-3 py-2 text-right tabular-nums">{{ $money($hsn['sgst_amount']) }}</td>
+                                    <td class="px-3 py-2 text-right tabular-nums">{{ $money($hsn['igst_amount']) }}</td>
+                                    <td class="px-3 py-2 text-right tabular-nums">{{ $money($hsn['tax_amount']) }}</td>
+                                    <td class="px-3 py-2 text-right font-medium tabular-nums">{{ $money($hsn['line_total']) }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="9" class="px-3 py-6 text-center text-slate-500">No HSN / SAC records found.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
 
 
             {{-- Procurement Team Activity --}}

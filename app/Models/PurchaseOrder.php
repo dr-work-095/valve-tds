@@ -15,8 +15,9 @@ class PurchaseOrder extends Model
 
     protected $fillable = [
         'order_number', 'supplier_id', 'supplier_name', 'supplier_code', 'supplier_snapshot',
-        'order_date', 'expected_delivery_date', 'status', 'receiving_status', 'notes', 'subtotal', 'discount_total',
-        'tax_total', 'grand_total', 'created_by_user_id', 'updated_by_user_id',
+        'order_date', 'expected_delivery_date', 'status', 'receiving_status', 'notes',
+        'tax_supply_type', 'place_of_supply', 'subtotal', 'discount_total',
+        'taxable_total', 'tax_total', 'tax_summary', 'grand_total', 'created_by_user_id', 'updated_by_user_id',
     ];
 
     protected function casts(): array
@@ -27,7 +28,9 @@ class PurchaseOrder extends Model
             'expected_delivery_date' => 'date',
             'subtotal' => 'decimal:2',
             'discount_total' => 'decimal:2',
+            'taxable_total' => 'decimal:2',
             'tax_total' => 'decimal:2',
+            'tax_summary' => 'array',
             'grand_total' => 'decimal:2',
         ];
     }

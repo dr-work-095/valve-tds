@@ -10,8 +10,11 @@ use App\Models\Material;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderSalesOrderReference;
 use App\Models\PurchaseReceipt;
-use App\Support\DeliveryReceivingSettings;
+use App\Models\State;
+use App\Models\TaxGroup;
 use App\Models\ValveModel;
+use App\Support\DeliveryReceivingSettings;
+use App\Support\GstTaxCalculator;
 use App\Support\PurchaseOrderManager;
 use App\Support\UserActivityService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -71,7 +74,7 @@ class PurchaseOrderController extends Controller
 
     public function show(int $purchaseOrder): View
     {
-        $purchaseOrder = PurchaseOrder::with('items')->findOrFail($purchaseOrder);
+        $purchaseOrder = PurchaseOrder::with('items.taxes')->findOrFail($purchaseOrder);
         $salesOrderReferences = PurchaseOrderSalesOrderReference::query()
             ->where('purchase_order_id', $purchaseOrder->getKey())
             ->with(['salesOrder' => fn ($query) => $query->withTrashed()])
@@ -96,7 +99,7 @@ class PurchaseOrderController extends Controller
 
     public function edit(int $purchaseOrder): View
     {
-        $purchaseOrder = PurchaseOrder::with('items')->findOrFail($purchaseOrder);
+        $purchaseOrder = PurchaseOrder::with('items.taxes')->findOrFail($purchaseOrder);
         $this->ensureDraft($purchaseOrder);
         $this->activities->addActivityForCurrentUser(
             'purchase_order',
@@ -105,7 +108,7 @@ class PurchaseOrderController extends Controller
         );
 
         return view('tenant.purchase-orders.edit', [
-            ...$this->formData(),
+            ...$this->formData($purchaseOrder),
             'purchaseOrder' => $purchaseOrder,
         ]);
     }
@@ -147,11 +150,12 @@ class PurchaseOrderController extends Controller
         return redirect()->route('tenant.purchase-orders.index')->with('status', 'Purchase order deleted.');
     }
 
-    public function pdf(int $purchaseOrder): Response
+    public function pdf(int $purchaseOrder, GstTaxCalculator $taxCalculator): Response
     {
-        $purchaseOrder = PurchaseOrder::with('items')->findOrFail($purchaseOrder);
+        $purchaseOrder = PurchaseOrder::with('items.taxes')->findOrFail($purchaseOrder);
         $company = (array) (DB::connection('tenant')->table('company_settings')->where('id', 1)->first() ?? []);
-        $pdf = Pdf::loadView('tenant.purchase-orders.pdf', compact('purchaseOrder', 'company'))
+        $hsnSummary = $taxCalculator->buildHsnSummary($purchaseOrder->items);
+        $pdf = Pdf::loadView('tenant.purchase-orders.pdf', compact('purchaseOrder', 'company', 'hsnSummary'))
             ->setPaper('a4', 'portrait')
             ->setOption('defaultFont', 'DejaVu Sans')
             ->setOption('isRemoteEnabled', false)
@@ -171,8 +175,24 @@ class PurchaseOrderController extends Controller
         ]);
     }
 
-    private function formData(): array
+    private function formData(?PurchaseOrder $purchaseOrder = null): array
     {
+        $companyStateCode = DB::connection('tenant')->table('company_settings')->where('id', 1)->value('state_code');
+        $attachedTaxGroupIds = $purchaseOrder?->items->pluck('tax_group_id')->filter()->unique()->all() ?? [];
+        $taxGroups = TaxGroup::query()
+            ->with('components')
+            ->where(function ($query) use ($attachedTaxGroupIds): void {
+                $query->where('is_active', true);
+                if ($attachedTaxGroupIds !== []) {
+                    $query->orWhereIn('id', $attachedTaxGroupIds);
+                }
+            })
+            ->orderBy('sort_order')
+            ->orderBy('total_rate')
+            ->orderBy('name')
+            ->get();
+        $defaultTaxGroupId = $taxGroups->firstWhere('is_default', true)?->getKey();
+
         $valves = ValveModel::query()
             ->where('is_active', true)
             ->with('dimensions')
@@ -182,19 +202,27 @@ class PurchaseOrderController extends Controller
                 'value' => 'valve:'.$model->id.':'.$dimension->id,
                 'label' => implode(' — ', array_filter([$model->name, $dimension->size_dn, $dimension->size_inch, $dimension->pressure_class, $dimension->end_connection])),
                 'description' => implode(' / ', array_filter([$model->name, $dimension->size_dn ?: $dimension->size_inch, $dimension->pressure_class, $dimension->end_connection])),
+                'hsn_code' => $model->hsn_code,
+                'default_tax_group_id' => $model->default_tax_group_id,
             ]));
-        $materials = Material::query()->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name', 'category'])
+        $materials = Material::query()->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name', 'category', 'hsn_code', 'default_tax_group_id'])
             ->map(fn (Material $material): array => [
                 'value' => 'material:'.$material->id,
                 'label' => implode(' — ', array_filter([$material->code, $material->name, $material->category])),
                 'description' => implode(' / ', array_filter([$material->code, $material->name])),
+                'hsn_code' => $material->hsn_code,
+                'default_tax_group_id' => $material->default_tax_group_id,
             ]);
 
         return [
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
-            'suppliers' => Customer::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'code'])
-                ->map(fn (Customer $supplier): array => $supplier->only(['id', 'name', 'code']))->values()->all(),
+            'companyStateCode' => $companyStateCode,
+            'states' => State::activeOrdered()->get(['code', 'name']),
+            'taxGroups' => $taxGroups,
+            'defaultTaxGroupId' => $defaultTaxGroupId,
+            'suppliers' => Customer::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'state_code', 'state_name', 'gstin'])
+                ->map(fn (Customer $supplier): array => $supplier->only(['id', 'name', 'code', 'state_code', 'state_name', 'gstin']))->values()->all(),
             'itemOptions' => $valves->concat($materials)->values()->all(),
         ];
     }

@@ -26,9 +26,13 @@ class SalesOrder extends Model
         'requested_delivery_date',
         'status',
         'notes',
+        'tax_supply_type',
+        'place_of_supply',
         'subtotal',
         'discount_total',
+        'taxable_total',
         'tax_total',
+        'tax_summary',
         'grand_total',
         'created_by_user_id',
         'updated_by_user_id',
@@ -42,7 +46,9 @@ class SalesOrder extends Model
             'requested_delivery_date' => 'date',
             'subtotal' => 'decimal:2',
             'discount_total' => 'decimal:2',
+            'taxable_total' => 'decimal:2',
             'tax_total' => 'decimal:2',
+            'tax_summary' => 'array',
             'grand_total' => 'decimal:2',
         ];
     }

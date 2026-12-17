@@ -65,11 +65,13 @@
             </details>
         </div>
 
-        <dl class="mt-6 grid gap-x-8 gap-y-4 border-y border-slate-100 py-5 text-sm sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-700">
+        <dl class="mt-6 grid gap-x-8 gap-y-4 border-y border-slate-100 py-5 text-sm sm:grid-cols-2 lg:grid-cols-6 dark:border-slate-700">
             @foreach ([
                 'Customer PO / reference' => $salesOrder->customer_po_number,
                 'Project reference' => $salesOrder->project_reference,
                 'Requested delivery' => $salesOrder->requested_delivery_date?->format('d M Y'),
+                'GST supply type' => \App\Support\GstTaxCalculator::supplyTypeLabel($salesOrder->tax_supply_type),
+                'Place of supply' => $salesOrder->place_of_supply,
                 'Line count' => $salesOrder->items->count(),
             ] as $label => $value)
                 <div>
@@ -153,12 +155,26 @@
                                 <td class="px-3 py-3">{{ $item->line_number }}</td>
                                 <td class="px-3 py-3">
                                     <p class="font-medium text-slate-900 dark:text-white">{{ $item->description }}</p>
-                                    <p class="mt-1 text-xs text-slate-500">{{ \Illuminate\Support\Str::headline($item->fulfilment_type) }} · Delivery {{ $item->delivery_date?->format('d M Y') ?? 'not specified' }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">
+                                        @if ($item->hsn_code)
+                                            HSN/SAC: <span class="font-mono">{{ $item->hsn_code }}</span> ·
+                                        @endif
+                                        {{ \Illuminate\Support\Str::headline($item->fulfilment_type) }} · Delivery {{ $item->delivery_date?->format('d M Y') ?? 'not specified' }}
+                                    </p>
                                 </td>
                                 <td class="px-3 py-3 text-right">{{ $item->quantity }} {{ $item->unit }}<p class="text-xs font-normal text-slate-500">Sent so far: {{ $item->delivered_quantity ?? 0 }} · {{ \App\Enums\SalesLineFulfilmentStatus::fromValue($item->fulfilment_status ?? 'pending')->label() }}</p></td>
                                 <td class="px-3 py-3 text-right">{{ $money($item->unit_price) }}</td>
                                 <td class="px-3 py-3 text-right">{{ $item->discount_percentage }}%</td>
-                                <td class="px-3 py-3 text-right">{{ $item->tax_percentage }}%</td>
+                                <td class="px-3 py-3 text-right">
+                                    @if ($item->taxes->isNotEmpty())
+                                        <p class="font-medium text-slate-900 dark:text-white">{{ $money($item->tax_amount) }}</p>
+                                        <p class="mt-0.5 text-xs text-slate-500">
+                                            {{ $item->taxes->map(fn ($t) => $t->component_name.' '.number_format((float) $t->rate, 2).'%')->implode(' + ') }}
+                                        </p>
+                                    @else
+                                        {{ $item->tax_percentage }}%
+                                    @endif
+                                </td>
                                 <td class="px-3 py-3 text-right font-medium">{{ $money($item->line_total) }}</td>
                             </tr>
                         @endforeach
@@ -175,7 +191,16 @@
             <dl class="space-y-2 bg-slate-50 p-4 text-sm dark:bg-slate-900/50">
                 <div class="flex justify-between"><dt class="text-slate-500">Subtotal</dt><dd>{{ $money($salesOrder->subtotal) }}</dd></div>
                 <div class="flex justify-between"><dt class="text-slate-500">Discount</dt><dd>{{ $money($salesOrder->discount_total) }}</dd></div>
-                <div class="flex justify-between"><dt class="text-slate-500">Tax</dt><dd>{{ $money($salesOrder->tax_total) }}</dd></div>
+                <div class="flex justify-between"><dt class="text-slate-500">Taxable value</dt><dd>{{ $money($salesOrder->taxable_total ?: ((float) $salesOrder->subtotal - (float) $salesOrder->discount_total)) }}</dd></div>
+                @if (is_array($salesOrder->tax_summary) && $salesOrder->tax_summary !== [])
+                    @foreach ($salesOrder->tax_summary as $taxRow)
+                        <div class="flex justify-between text-xs text-slate-600 dark:text-slate-300">
+                            <dt>{{ $taxRow['name'] }} ({{ number_format((float) $taxRow['rate'], 2) }}%)</dt>
+                            <dd>{{ $money($taxRow['tax_amount']) }}</dd>
+                        </div>
+                    @endforeach
+                @endif
+                <div class="flex justify-between"><dt class="text-slate-500">Total tax</dt><dd>{{ $money($salesOrder->tax_total) }}</dd></div>
                 <div class="flex justify-between border-t border-slate-200 pt-2 font-semibold dark:border-slate-700"><dt>Total</dt><dd>{{ $money($salesOrder->grand_total) }}</dd></div>
             </dl>
         </div>

@@ -3,6 +3,10 @@
     $billingAddress = $customer['billing_address'] ?? '';
     $shippingAddress = $customer['shipping_address'] ?? '';
     $companyName = $company['company_name'] ?? tenant('company_name');
+    $companyState = \App\Support\IndianGstHelper::formatStateLabel($company['state_code'] ?? null, $company['state_name'] ?? null);
+    $customerState = \App\Support\IndianGstHelper::formatStateLabel($customer['state_code'] ?? null, $customer['state_name'] ?? null);
+    $taxableTotal = (float) ($salesOrder->taxable_total ?: ((float) $salesOrder->subtotal - (float) $salesOrder->discount_total));
+    $showHsnSummary = collect($hsnSummary ?? [])->contains(fn (array $row): bool => $row['hsn_code'] !== '—' || $row['tax_amount'] > 0);
 @endphp
 <!DOCTYPE html>
 <html lang="en">
@@ -59,6 +63,9 @@
                 @if (! empty($company['tax_id_gst']))
                     <div>GSTIN: {{ $company['tax_id_gst'] }}</div>
                 @endif
+                @if ($companyState)
+                    <div>State: {{ $companyState }}</div>
+                @endif
             </td>
             <td width="38%">
                 <div class="document-title">Sales Order</div>
@@ -76,6 +83,9 @@
                 @if (! empty($customer['gstin']))
                     <div>GSTIN: {{ $customer['gstin'] }}</div>
                 @endif
+                @if ($customerState)
+                    <div>State: {{ $customerState }}</div>
+                @endif
                 @if (! empty($customer['email']) || ! empty($customer['phone']))
                     <div>{{ collect([$customer['email'] ?? null, $customer['phone'] ?? null])->filter()->join(' · ') }}</div>
                 @endif
@@ -89,10 +99,11 @@
 
     <table class="meta">
         <tr>
-            <td width="25%"><span class="label">Order date</span>{{ $salesOrder->order_date->format('d M Y') }}</td>
-            <td width="25%"><span class="label">Requested delivery</span>{{ $salesOrder->requested_delivery_date?->format('d M Y') ?? '—' }}</td>
-            <td width="25%"><span class="label">Customer PO / reference</span>{{ $salesOrder->customer_po_number ?: '—' }}</td>
-            <td width="25%"><span class="label">Project reference</span>{{ $salesOrder->project_reference ?: '—' }}</td>
+            <td width="20%"><span class="label">Order date</span>{{ $salesOrder->order_date->format('d M Y') }}</td>
+            <td width="20%"><span class="label">Requested delivery</span>{{ $salesOrder->requested_delivery_date?->format('d M Y') ?? '—' }}</td>
+            <td width="20%"><span class="label">Customer PO / ref.</span>{{ $salesOrder->customer_po_number ?: '—' }}</td>
+            <td width="20%"><span class="label">Project ref.</span>{{ $salesOrder->project_reference ?: '—' }}</td>
+            <td width="20%"><span class="label">Place of supply</span>{{ $salesOrder->place_of_supply ?: '—' }}</td>
         </tr>
     </table>
 
@@ -101,12 +112,13 @@
         <thead>
             <tr>
                 <th width="4%" class="center">Sr.</th>
-                <th width="43%">Description of goods / services</th>
-                <th width="8%" class="center">Qty</th>
-                <th width="7%" class="center">Unit</th>
-                <th width="11%" class="right">Unit rate</th>
-                <th width="8%" class="right">Disc.</th>
-                <th width="8%" class="right">Tax</th>
+                <th width="31%">Description of goods / services</th>
+                <th width="9%" class="center">HSN/SAC</th>
+                <th width="7%" class="center">Qty</th>
+                <th width="6%" class="center">Unit</th>
+                <th width="10%" class="right">Unit rate</th>
+                <th width="6%" class="right">Disc.</th>
+                <th width="16%" class="right">Tax</th>
                 <th width="11%" class="right">Amount</th>
             </tr>
         </thead>
@@ -130,11 +142,19 @@
                             @endif
                         </div>
                     </td>
+                    <td class="center">{{ $item->hsn_code ?: '—' }}</td>
                     <td class="center">{{ rtrim(rtrim(number_format((float) $item->quantity, 3, '.', ''), '0'), '.') }}</td>
                     <td class="center">{{ $item->unit }}</td>
                     <td class="right">{{ number_format((float) $item->unit_price, 2) }}</td>
                     <td class="right">{{ number_format((float) $item->discount_percentage, 2) }}%</td>
-                    <td class="right">{{ number_format((float) $item->tax_percentage, 2) }}%</td>
+                    <td class="right">
+                        @if ($item->taxes->isNotEmpty())
+                            <div>{{ number_format((float) $item->tax_amount, 2) }}</div>
+                            <div class="subline">{{ $item->taxes->map(fn ($t) => $t->component_name.' '.rtrim(rtrim(number_format((float) $t->rate, 2, '.', ''), '0'), '.').'%')->implode(' + ') }}</div>
+                        @else
+                            {{ number_format((float) $item->tax_percentage, 2) }}%
+                        @endif
+                    </td>
                     <td class="right">{{ number_format((float) $item->line_total, 2) }}</td>
                 </tr>
             @endforeach
@@ -152,12 +172,48 @@
                 <table class="totals">
                     <tr><td>Subtotal</td><td class="right">{{ number_format((float) $salesOrder->subtotal, 2) }}</td></tr>
                     <tr><td>Discount</td><td class="right">{{ number_format((float) $salesOrder->discount_total, 2) }}</td></tr>
-                    <tr><td>Tax</td><td class="right">{{ number_format((float) $salesOrder->tax_total, 2) }}</td></tr>
+                    <tr><td>Taxable value</td><td class="right">{{ number_format($taxableTotal, 2) }}</td></tr>
+                    @if (is_array($salesOrder->tax_summary) && $salesOrder->tax_summary !== [])
+                        @foreach ($salesOrder->tax_summary as $taxRow)
+                            <tr><td>{{ $taxRow['name'] }} ({{ number_format((float) $taxRow['rate'], 2) }}%)</td><td class="right">{{ number_format((float) $taxRow['tax_amount'], 2) }}</td></tr>
+                        @endforeach
+                    @endif
+                    <tr><td>Total tax</td><td class="right">{{ number_format((float) $salesOrder->tax_total, 2) }}</td></tr>
                     <tr class="grand"><td>Order total</td><td class="right">{{ number_format((float) $salesOrder->grand_total, 2) }}</td></tr>
                 </table>
             </td>
         </tr>
     </table>
+
+    @if ($showHsnSummary)
+        <div class="section-title">HSN / SAC Tax Summary</div>
+        <table class="items">
+            <thead>
+                <tr>
+                    <th width="16%">HSN / SAC</th>
+                    <th width="17%" class="right">Taxable value</th>
+                    <th width="13%" class="right">CGST</th>
+                    <th width="13%" class="right">SGST</th>
+                    <th width="13%" class="right">IGST</th>
+                    <th width="13%" class="right">Other tax</th>
+                    <th width="15%" class="right">Total tax</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($hsnSummary as $row)
+                    <tr>
+                        <td>{{ $row['hsn_code'] }}</td>
+                        <td class="right">{{ number_format($row['taxable_amount'], 2) }}</td>
+                        <td class="right">{{ number_format($row['cgst_amount'], 2) }}</td>
+                        <td class="right">{{ number_format($row['sgst_amount'], 2) }}</td>
+                        <td class="right">{{ number_format($row['igst_amount'], 2) }}</td>
+                        <td class="right">{{ number_format($row['other_tax_amount'], 2) }}</td>
+                        <td class="right">{{ number_format($row['tax_amount'], 2) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
 
     <table class="signatures">
         <tr>
