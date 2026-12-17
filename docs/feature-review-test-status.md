@@ -8,6 +8,11 @@ Order reports UI documentation updated: 2026-12-11 (sidebar pages, Advanced
 filters modal, Overview and Sales tabs with per-tab KPIs, `<x-metric-help>`
 tooltips, per-tab Export CSV; `TenantOrderReportsTest` PASS)
 
+GST Tax Configuration & HSN/State Master documentation updated: 2026-12-17
+(Phases 1–2 implemented: `tax_groups`, `tax_group_components`, central `states`
+master, Company/Contact state fields, Valve Model/Material `hsn_code` and
+`default_tax_group_id`; `TenantTaxGroupTest` and `TenantGstMasterFieldsTest` PASS)
+
 ## Summary
 
 | Area | Status | Evidence |
@@ -16,7 +21,9 @@ tooltips, per-tab Export CSV; `TenantOrderReportsTest` PASS)
 | Admin and tenant authorization | PASS | Policy, role, route-middleware, and billing tests |
 | Tenant isolation | PASS | Tenant-database, datasheet, media, and cross-tenant tests |
 | Tenant administration | PASS | Tenant, billing, plan, metrics, and provisioning tests |
-| Catalog and configuration | PASS | Material, valve model, dimension, BOM, and limit tests |
+| Catalog and configuration | PASS | Material, valve model, dimension, BOM, limit, HSN, and default tax group tests |
+| Tax configuration | PASS | Dynamic `TaxGroup` & `TaxGroupComponent` CRUD, seeding, parity validation, admin-only access, and isolation (`TenantTaxGroupTest`: 6 passed, 57 assertions) |
+| GST master fields & central states | PASS | Central `states` seeding, `IndianGstHelper`, Company/Contact state selection, Valve/Material HSN & tax group (`TenantGstMasterFieldsTest` + `TenantTaxGroupTest` + `TenantContactTest` + `TenantCatalogTest`: 38 passed, 281 assertions) |
 | Datasheet flow | PASS | Setup, preview, editor, snapshot, revision, PDF, and quota tests |
 | Trading workflow | PASS | Contact, Sales Order, and Purchase Order CRUD, calculations, lifecycle, and PDF tests |
 | Order reports UI | PASS | `TenantOrderReportsTest` passes (2 tests, 37 assertions) covering Overview + Sales tabs, exports, filters, and tenant isolation. Blade views compile (`view:cache`); `npm run build` passes |
@@ -64,6 +71,8 @@ tooltips, per-tab Export CSV; `TenantOrderReportsTest` PASS)
 | Admin plan management | `tests/Feature/AdminPlanManagementTest.php` | PASS |
 | Admin account management | `tests/Feature/AdminUserManagementTest.php` | PASS |
 | Contacts | `tests/Feature/TenantContactTest.php` | PASS |
+| Tax configuration | `tests/Feature/TenantTaxGroupTest.php` | PASS |
+| GST master fields & states | `tests/Feature/TenantGstMasterFieldsTest.php` | PASS |
 | Sales Orders | `tests/Feature/TenantSalesOrderCrudTest.php` | PASS |
 | Sales Order form | `tests/Feature/TenantSalesOrderFormTest.php` | PASS |
 | Purchase Orders | `tests/Feature/TenantPurchaseOrderCrudTest.php` | PASS |

@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\StoreValveModelRequest;
 use App\Http\Requests\Tenant\UpdateValveModelRequest;
 use App\Models\Material;
+use App\Models\TaxGroup;
 use App\Models\ValveBomTemplate;
 use App\Models\ValveDimension;
 use App\Models\ValveModel;
@@ -53,12 +54,14 @@ class ValveModelController extends Controller
             'tenant' => tenancy()->tenant,
             'valveCategories' => ValveCategory::cases(),
             'valveTypes' => ValveType::cases(),
+            'taxGroups' => TaxGroup::active()->get(['id', 'name', 'total_rate']),
         ]);
     }
 
     public function show(int $valveModel): View
     {
         $valveModel = ValveModel::with([
+            'defaultTaxGroup',
             'dimensions' => fn (HasMany $query) => $query
                 ->orderBy('size_inch')
                 ->orderBy('pressure_class')
@@ -156,6 +159,7 @@ class ValveModelController extends Controller
             'valveCategories' => ValveCategory::cases(),
             'componentGroups' => ValveComponentGroup::cases(),
             'valveTypes' => ValveType::cases(),
+            'taxGroups' => TaxGroup::active()->get(['id', 'name', 'total_rate']),
         ]);
     }
 

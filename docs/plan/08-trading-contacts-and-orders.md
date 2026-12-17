@@ -18,7 +18,8 @@ Contacts are tenant-scoped and contain:
 
 - Required business name and an optional unique code
 - Contact person, email, primary and alternate phone
-- GSTIN and website
+- GSTIN, GST state (`state_code` and `state_name` selected from the central `states`
+  master table with 2-digit GSTIN prefix auto-suggestion), and website
 - Billing and shipping addresses
 - Notes and active/inactive state
 - Created/updated timestamps and soft deletion
@@ -261,6 +262,14 @@ php artisan test --compact tests/Feature/TenantContactTest.php tests/Feature/Ten
   workflow. There is no invoice, payment, or stock ledger workflow in this phase.
 - Approval is a status transition from a draft; no multi-level approval history is
   recorded yet.
+- Dynamic GST Tax Configuration (`tax_groups` / `tax_group_components`, Phase 1) and
+  central `states` + Company/Contact state codes + Valve Model/Material `hsn_code`
+  & `default_tax_group_id` (Phase 2) are implemented. Sales Order and Purchase Order
+  line items currently still persist flat `tax_percentage` and `tax_amount`; nested
+  item-tax snapshot tables (`sales_order_item_taxes`, `purchase_order_item_taxes`),
+  line `hsn_code`/`tax_group_id` auto-fill, zero-recalculation order Show/PDF
+  breakdowns (Phase 3), and GST/HSN report updates (Phase 4) are planned in
+  [`docs/gst-tax-configuration-and-hsn-plan.md`](../gst-tax-configuration-and-hsn-plan.md).
 - All extended Sales Order execution statuses beyond `draft` and `approved`
   (`in_production`, `on_hold`, `production_completed`, `under_inspection`,
   `ready_for_dispatch`, `partially_dispatched`, `dispatched`, `delivered`,

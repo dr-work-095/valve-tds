@@ -34,6 +34,11 @@ into sequenced implementation work and verifiable exit criteria.
   Analytics, Procurement Analytics, Cross-Order & Links), the Advanced filters
   modal, per-page/per-tab KPIs, metric help tooltips, and CSV/PDF exports (§5
   describes the current UI).
+- [Dynamic GST Tax Configuration & HSN/SAC Implementation Plan](../gst-tax-configuration-and-hsn-plan.md) —
+  defines dynamic Tax Groups and scoped components (`CGST`, `SGST`, `IGST`, etc.),
+  central `states` master, Company/Contact state codes, Valve Model/Material HSN
+  & default tax group mapping (Phases 1–2 implemented), and nested item-tax
+  snapshots + GST/HSN reporting on Sales & Purchase Orders (Phases 3–4 planned).
 
 ## Cross-phase requirements
 
@@ -41,7 +46,10 @@ into sequenced implementation work and verifiable exit criteria.
   not substitute a shared tenant-data schema or add an automated billing gateway to
   the MVP.
 - Treat the central database as the source for admins, tenant accounts, and web-user
-  identities; tenant operational records belong only in the resolved tenant database.
+  identities (plus shared read-only reference tables such as `plans` and Indian GST
+  `states`); tenant operational records belong only in the resolved tenant database.
+  Tenant tables referencing central `states` validate against `central.states` and
+  store `state_code` / `state_name` locally without cross-database SQL foreign keys.
 - Keep `tenants.id` as the numeric primary key and use `tenants.tenant_uid` for
   tenancy resolution, tenant database names, private storage paths, and membership
   references. Do not expose or accept the UID as caller-controlled tenant context.

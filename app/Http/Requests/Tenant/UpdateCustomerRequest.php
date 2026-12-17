@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Tenant;
 
+use App\Support\IndianGstHelper;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,6 +14,14 @@ class UpdateCustomerRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $stateCode = trim((string) $this->input('state_code', ''));
+        $this->merge([
+            'state_code' => $stateCode !== '' ? $stateCode : null,
+        ]);
     }
 
     /**
@@ -44,6 +53,7 @@ class UpdateCustomerRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:50'],
             'alternate_phone' => ['nullable', 'string', 'max:50'],
             'gstin' => ['nullable', 'string', 'max:50'],
+            'state_code' => IndianGstHelper::stateCodeRules(),
             'website' => ['nullable', 'url', 'max:255'],
             'billing_address' => ['nullable', 'string', 'max:4000'],
             'shipping_address' => ['nullable', 'string', 'max:4000'],

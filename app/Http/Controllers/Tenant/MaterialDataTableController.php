@@ -9,12 +9,12 @@ use Illuminate\Http\JsonResponse;
 
 class MaterialDataTableController extends Controller
 {
-    private const COLUMNS = [0 => 'code', 1 => 'name', 2 => 'category', 3 => 'unit', 4 => 'is_active'];
+    private const COLUMNS = [0 => 'code', 1 => 'name', 2 => 'category', 3 => 'unit', 4 => 'hsn_code', 5 => 'is_active'];
 
     public function __invoke(MaterialDataTableRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $query = Material::query();
+        $query = Material::query()->with('defaultTaxGroup');
         $recordsTotal = (clone $query)->count();
         $search = trim((string) data_get($validated, 'search.value', ''));
 
@@ -23,7 +23,8 @@ class MaterialDataTableController extends Controller
                 $query->where('code', 'like', '%'.$search.'%')
                     ->orWhere('name', 'like', '%'.$search.'%')
                     ->orWhere('category', 'like', '%'.$search.'%')
-                    ->orWhere('unit', 'like', '%'.$search.'%');
+                    ->orWhere('unit', 'like', '%'.$search.'%')
+                    ->orWhere('hsn_code', 'like', '%'.$search.'%');
             });
         }
         if (isset($validated['category'])) {
@@ -49,6 +50,8 @@ class MaterialDataTableController extends Controller
                 'name' => $material->name,
                 'category' => $material->category,
                 'unit' => $material->unit?->value,
+                'hsn_code' => $material->hsn_code,
+                'default_tax_group' => $material->defaultTaxGroup?->name,
                 'is_active' => $material->is_active,
                 'edit_url' => route('tenant.materials.edit', $material),
             ]),

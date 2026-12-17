@@ -20,6 +20,8 @@ class Customer extends Model
         'phone',
         'alternate_phone',
         'gstin',
+        'state_code',
+        'state_name',
         'website',
         'billing_address',
         'shipping_address',

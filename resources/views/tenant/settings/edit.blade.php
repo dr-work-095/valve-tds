@@ -19,7 +19,18 @@
             </div>
             <div>
                 <label for="tax_id_gst" class="mb-1 block text-sm font-medium text-slate-700">GSTIN / Tax ID</label>
-                <input id="tax_id_gst" name="tax_id_gst" value="{{ old('tax_id_gst', $settings->tax_id_gst ?? '') }}" maxlength="50" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <input id="tax_id_gst" name="tax_id_gst" value="{{ old('tax_id_gst', $settings->tax_id_gst ?? '') }}" maxlength="50" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase">
+                @error('tax_id_gst') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="state_code" class="mb-1 block text-sm font-medium text-slate-700">State / Place of supply</label>
+                <select id="state_code" name="state_code" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">Select state</option>
+                    @foreach ($states as $state)
+                        <option value="{{ $state->code }}" @selected((string) old('state_code', $settings->state_code ?? '') === (string) $state->code)>{{ $state->displayLabel() }}</option>
+                    @endforeach
+                </select>
+                @error('state_code') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
             </div>
             <div>
                 <label for="header_text" class="mb-1 block text-sm font-medium text-slate-700">Header text</label>
@@ -55,4 +66,20 @@
         <button type="submit" class="mt-5 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Save settings</button>
     </form>
     </div>
+    @push('scripts')
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const gstInput = document.getElementById('tax_id_gst');
+                const stateSelect = document.getElementById('state_code');
+                if (!gstInput || !stateSelect) return;
+                gstInput.addEventListener('input', () => {
+                    if (stateSelect.value !== '') return;
+                    const match = gstInput.value.trim().toUpperCase().match(/^([0-9]{2})[A-Z0-9]{13}$/);
+                    if (match && stateSelect.querySelector(`option[value="${match[1]}"]`)) {
+                        stateSelect.value = match[1];
+                    }
+                });
+            });
+        </script>
+    @endpush
 </x-layouts.dashboard>

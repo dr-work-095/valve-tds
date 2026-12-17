@@ -59,5 +59,7 @@ class TenantDatabaseSeeder extends Seeder
             ['code' => 'ASTM A194 2H', 'name' => 'Carbon Steel Nuts', 'category' => 'Fasteners', 'is_active' => true, 'created_at' => $timestamp, 'updated_at' => $timestamp],
             ['code' => 'ASTM A194 8M', 'name' => 'Stainless Steel Nuts 316', 'category' => 'Fasteners', 'is_active' => true, 'created_at' => $timestamp, 'updated_at' => $timestamp],
         ]);
+
+        $this->call(TenantTaxGroupSeeder::class);
     }
 }

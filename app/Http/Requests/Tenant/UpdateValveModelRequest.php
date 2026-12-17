@@ -4,6 +4,7 @@ namespace App\Http\Requests\Tenant;
 
 use App\Enums\ValveCategory;
 use App\Enums\ValveType;
+use App\Support\IndianGstHelper;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -12,6 +13,15 @@ class UpdateValveModelRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $hsn = strtoupper(trim((string) $this->input('hsn_code', '')));
+        $this->merge([
+            'hsn_code' => $hsn !== '' ? $hsn : null,
+            'default_tax_group_id' => $this->filled('default_tax_group_id') ? $this->input('default_tax_group_id') : null,
+        ]);
     }
 
     public function rules(): array
@@ -29,6 +39,8 @@ class UpdateValveModelRequest extends FormRequest
             'valve_type' => ['required', Rule::enum(ValveType::class)],
             'design_standard' => ['required', 'string', 'max:255'],
             'testing_standard' => ['required', 'string', 'max:255'],
+            'hsn_code' => IndianGstHelper::hsnCodeRules(),
+            'default_tax_group_id' => IndianGstHelper::defaultTaxGroupRules(),
             'face_to_face_standard' => ['nullable', 'string', 'max:255'],
             'end_connection_standard' => ['nullable', 'string', 'max:255'],
             'flange_facing_finish' => ['nullable', 'string', 'max:255'],

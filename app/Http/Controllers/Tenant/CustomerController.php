@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\StoreCustomerRequest;
 use App\Http\Requests\Tenant\UpdateCustomerRequest;
 use App\Models\Customer;
+use App\Models\State;
+use App\Support\IndianGstHelper;
 use App\Support\UserActivityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -38,6 +40,7 @@ class CustomerController extends Controller
         );
 
         return view('tenant.contacts.create', [
+            'states' => State::activeOrdered()->get(),
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
         ]);
@@ -45,7 +48,11 @@ class CustomerController extends Controller
 
     public function store(StoreCustomerRequest $request): RedirectResponse
     {
-        $customer = Customer::create($request->validated());
+        $validated = $request->validated();
+        $customer = Customer::create([
+            ...$validated,
+            ...IndianGstHelper::resolveStatePair($validated['state_code'] ?? null),
+        ]);
         $this->activities->addActivityForCurrentUser(
             'customer',
             (int) $customer->getKey(),
@@ -91,6 +98,7 @@ class CustomerController extends Controller
 
         return view('tenant.contacts.edit', [
             'customer' => $customer,
+            'states' => State::activeOrdered()->get(),
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
         ]);
@@ -99,7 +107,11 @@ class CustomerController extends Controller
     public function update(UpdateCustomerRequest $request, int $customer): RedirectResponse
     {
         $customer = Customer::findOrFail($customer);
-        $customer->update($request->validated());
+        $validated = $request->validated();
+        $customer->update([
+            ...$validated,
+            ...IndianGstHelper::resolveStatePair($validated['state_code'] ?? null),
+        ]);
         $this->activities->addActivityForCurrentUser(
             'customer',
             (int) $customer->getKey(),

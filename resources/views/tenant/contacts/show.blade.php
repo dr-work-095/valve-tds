@@ -100,7 +100,7 @@
             <div class="divide-y divide-slate-200 dark:divide-slate-700">
                 <section class="py-6">
                     <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Business details</h2>
-                    <dl class="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 text-sm sm:grid-cols-3">
+                    <dl class="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 text-sm sm:grid-cols-4">
                         <div>
                             <dt class="text-slate-500 dark:text-slate-400">Contact code</dt>
                             <dd class="mt-1 font-mono font-medium text-slate-900 dark:text-white">{{ $display($customer->code) }}</dd>
@@ -108,6 +108,10 @@
                         <div>
                             <dt class="text-slate-500 dark:text-slate-400">GSTIN</dt>
                             <dd class="mt-1 font-mono font-medium text-slate-900 dark:text-white">{{ $display($customer->gstin) }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-slate-500 dark:text-slate-400">State</dt>
+                            <dd class="mt-1 font-medium text-slate-900 dark:text-white">{{ $display(\App\Support\IndianGstHelper::formatStateLabel($customer->state_code, $customer->state_name)) }}</dd>
                         </div>
                         <div>
                             <dt class="text-slate-500 dark:text-slate-400">Status</dt>

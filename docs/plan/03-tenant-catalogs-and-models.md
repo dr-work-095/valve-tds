@@ -15,8 +15,9 @@ valve-model master data, with private media and strict role/tenant isolation.
 
 ### 1. Company settings
 
-1. Add a tenant-scoped settings page for company name, address, GSTIN, header/footer
-   text, and default notes.
+1. Add a tenant-scoped settings page for company name, address, GSTIN, state
+   (`state_code` / `state_name` selected from the central `states` master with
+   2-digit GSTIN prefix auto-suggestion), header/footer text, and default notes.
 2. Keep the settings record single-row (`id=1`); create/update it safely if needed.
 3. Validate lengths and JSON structure and show field-level validation errors.
 4. Add private logo upload with MIME/content validation, size limits, safe generated
@@ -27,8 +28,9 @@ valve-model master data, with private media and strict role/tenant isolation.
 
 1. Add a tenant-scoped, server-side DataTable with code, description, category,
    status, and actions.
-2. Add Company Admin create/edit/deactivate workflows for material codes, names, and
-   categories.
+2. Add Company Admin create/edit/deactivate workflows for material codes, names,
+   categories, units, HSN / SAC codes (`hsn_code`), and optional default tax group
+   (`default_tax_group_id`).
 3. Validate unique codes within the tenant and prevent inactive materials from
    appearing in new selections.
 4. Prevent deletion when a material is referenced by any BOM template; provide
@@ -50,7 +52,8 @@ valve-model master data, with private media and strict role/tenant isolation.
 
 1. Add tenant-scoped model create/edit/list screens with server-side DataTables.
 2. Persist model name, valve category (function/role), valve type (mechanical
-   design), design/testing/face-to-face/end-connection standards, reusable
+   design), design/testing/face-to-face/end-connection standards, HSN / SAC code
+   (`hsn_code`), optional default tax group (`default_tax_group_id`), reusable
    construction defaults (flange facing/finish, bonnet/cover, bore/port, flow
    characteristic, and default seat leakage class), optional attributes, active
    state, and private schematic path.
@@ -64,10 +67,22 @@ valve-model master data, with private media and strict role/tenant isolation.
 7. Define deletion behavior so referenced models cannot break datasheets; prefer
    deactivation when historical records depend on the model.
 
-### 5. Role and tenant enforcement
+### 5. Tax configuration (GST & custom tax slabs)
 
-1. Restrict settings, materials, model, and team administration routes to
-   `role=admin`.
+1. Add a tenant-admin-only **Tax configuration** module (`/tax-groups`) under
+   **Settings** for managing dynamic `tax_groups` and `tax_group_components`
+   (`intra_state`, `inter_state`, `all` supply scopes—e.g., `GST 18%` with `CGST 9%`,
+   `SGST 9%`, and `IGST 18%`).
+2. Seed standard Indian GST slabs (`0%`, `5%`, `12%`, `18%` default, `28%`) via
+   `TenantDatabaseSeeder` for new tenants, with an idempotent
+   `tenants:seed-tax-defaults` command and UI seed action for existing tenants.
+3. Enforce single default exclusivity, active-only uniqueness, and intra-state vs
+   inter-state component rate parity on the server.
+
+### 6. Role and tenant enforcement
+
+1. Restrict settings, tax configuration, materials, model, and team administration
+   routes to `role=admin`.
 2. Return `403` for authenticated sales users attempting these routes.
 3. Apply tenant scoping to all reads, writes, validation queries, and media access.
 
@@ -97,15 +112,21 @@ valve-model master data, with private media and strict role/tenant isolation.
 
 The Phase 3 tenant catalog implementation is complete for the current MVP surface:
 
-- Tenant databases now include a `valve_models` table in addition to company
-  settings and materials.
-- Company settings update through a tenant-scoped page and support private logo
-  uploads, JSON default notes, and single-row `id=1` persistence.
+- Tenant databases now include `tax_groups` and `tax_group_components` alongside
+  `company_settings`, `materials`, and `valve_models`. The central database includes
+  the seeded `states` master table for Indian GST state/UT selection.
+- Company settings update through a tenant-scoped page and support GST state
+  selection (`state_code` / `state_name`), private logo uploads, JSON default notes,
+  and single-row `id=1` persistence.
+- Tax configuration (`/tax-groups`) provides tenant-admin-only DataTables listing,
+  dynamic component builder CRUD, default GST slab seeding, and rate-parity validation.
 - Materials provide tenant-scoped create/edit flows, allowlisted DataTables
-  search/sort/filter inputs, and unique-in-tenant code validation.
-- Valve models provide tenant-scoped create/edit/list flows, controlled function
-  category and mechanical type dropdowns, private schematic uploads, custom JSON
-  attributes, reusable construction defaults, and per-tenant quota checks.
+  search/sort/filter inputs (including `hsn_code`), optional `default_tax_group_id`,
+  and unique-in-tenant code validation.
+- Valve models provide tenant-scoped create/edit/list/show flows, controlled function
+  category and mechanical type dropdowns, `hsn_code` and `default_tax_group_id`,
+  private schematic uploads, custom JSON attributes, reusable construction defaults,
+  and per-tenant quota checks.
 - Sales users receive `403` from settings, materials, and valve-model
   administration routes through `EnsureTenantAdmin`.
 - Media requests are restricted to `logos` and `schematics`, remain under the
@@ -164,5 +185,5 @@ php artisan tenants:migrate --force --no-interaction
 Run the focused coverage with:
 
 ```sh
-php artisan test --compact tests/Feature/TenantCatalogTest.php tests/Feature/TenantConfiguratorTest.php tests/Feature/TenantMediaTest.php
+php artisan test --compact tests/Feature/TenantCatalogTest.php tests/Feature/TenantConfiguratorTest.php tests/Feature/TenantMediaTest.php tests/Feature/TenantTaxGroupTest.php tests/Feature/TenantGstMasterFieldsTest.php
 ```

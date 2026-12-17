@@ -1,4 +1,4 @@
-@props(['customer' => null])
+@props(['customer' => null, 'states' => collect()])
 @csrf
 
 <div class="grid gap-4 sm:grid-cols-2">
@@ -16,6 +16,16 @@
         <label for="gstin" class="mb-1 block text-sm font-medium text-slate-700">GSTIN</label>
         <input id="gstin" name="gstin" value="{{ old('gstin', $customer->gstin ?? '') }}" maxlength="50" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase">
         @error('gstin')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+    </div>
+    <div>
+        <label for="state_code" class="mb-1 block text-sm font-medium text-slate-700">State</label>
+        <select id="state_code" name="state_code" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <option value="">Select state</option>
+            @foreach ($states as $state)
+                <option value="{{ $state->code }}" @selected((string) old('state_code', $customer->state_code ?? '') === (string) $state->code)>{{ $state->displayLabel() }}</option>
+            @endforeach
+        </select>
+        @error('state_code')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
     </div>
     <div>
         <label for="contact_name" class="mb-1 block text-sm font-medium text-slate-700">Primary person</label>
@@ -59,3 +69,19 @@
         <textarea id="notes" name="notes" rows="3" maxlength="4000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">{{ old('notes', $customer->notes ?? '') }}</textarea>
     </div>
 </div>
+@push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const gstinInput = document.getElementById('gstin');
+            const stateSelect = document.getElementById('state_code');
+            if (!gstinInput || !stateSelect) return;
+            gstinInput.addEventListener('input', () => {
+                if (stateSelect.value !== '') return;
+                const match = gstinInput.value.trim().toUpperCase().match(/^([0-9]{2})[A-Z0-9]{13}$/);
+                if (match && stateSelect.querySelector(`option[value="${match[1]}"]`)) {
+                    stateSelect.value = match[1];
+                }
+            });
+        });
+    </script>
+@endpush

@@ -245,6 +245,21 @@
                                     </svg>
                                     <span class="nav-label">Company settings</span>
                                 </a>
+                                <div @class(['nav-link-row flex items-center gap-1 rounded-lg', 'bg-blue-50 font-semibold text-blue-700' => request()->routeIs('tenant.tax-groups.*')])>
+                                    <a href="{{ route('tenant.tax-groups.index') }}"
+                                        class="nav-link flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition"
+                                        @if (request()->routeIs('tenant.tax-groups.*')) aria-current="page" @endif>
+                                        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                            <path d="M9 14 15 8"/><circle cx="9.5" cy="8.5" r="1"/><circle cx="14.5" cy="13.5" r="1"/><path d="M4 5h16v14H4z"/>
+                                        </svg>
+                                        <span class="nav-label">Tax configuration</span>
+                                    </a>
+                                    <a href="{{ route('tenant.tax-groups.create') }}"
+                                        class="nav-create-link"
+                                        title="Create tax group" aria-label="Create tax group">
+                                        <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                                    </a>
+                                </div>
                             </div>
                             @endif
                         </div>

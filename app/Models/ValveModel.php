@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ValveModel extends Model
@@ -24,6 +25,8 @@ class ValveModel extends Model
         'bore_port_configuration',
         'flow_characteristic',
         'seat_leakage_class',
+        'hsn_code',
+        'default_tax_group_id',
         'schematic_image_path',
         'custom_attributes',
         'is_active',
@@ -45,6 +48,11 @@ class ValveModel extends Model
     public function bomTemplates(): HasMany
     {
         return $this->hasMany(ValveBomTemplate::class);
+    }
+
+    public function defaultTaxGroup(): BelongsTo
+    {
+        return $this->belongsTo(TaxGroup::class, 'default_tax_group_id');
     }
 
     public function isReady(): bool

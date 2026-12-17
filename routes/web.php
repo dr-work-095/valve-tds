@@ -26,6 +26,8 @@ use App\Http\Controllers\Tenant\SalesDeliveryController;
 use App\Http\Controllers\Tenant\SalesOrderController;
 use App\Http\Controllers\Tenant\SalesOrderDataTableController;
 use App\Http\Controllers\Tenant\SalesOrderToPurchaseOrderController;
+use App\Http\Controllers\Tenant\TaxGroupController;
+use App\Http\Controllers\Tenant\TaxGroupDataTableController;
 use App\Http\Controllers\Tenant\ValveBomTemplateController;
 use App\Http\Controllers\Tenant\ValveDimensionController;
 use App\Http\Controllers\Tenant\ValveModelController;
@@ -189,6 +191,20 @@ Route::middleware(['auth:web', 'tenant.initialize'])->group(function () {
     Route::middleware('tenant.admin')->group(function () {
         Route::get('/settings', [CompanySettingsController::class, 'edit'])->name('tenant.settings.edit');
         Route::put('/settings', [CompanySettingsController::class, 'update'])->name('tenant.settings.update');
+        Route::get('/tax-groups/data', TaxGroupDataTableController::class)->name('tenant.tax-groups.data');
+        Route::post('/tax-groups/seed-defaults', [TaxGroupController::class, 'seedDefaults'])
+            ->name('tenant.tax-groups.seed-defaults');
+        Route::resource('tax-groups', TaxGroupController::class)
+            ->parameters(['tax-groups' => 'taxGroup'])
+            ->names([
+                'index' => 'tenant.tax-groups.index',
+                'create' => 'tenant.tax-groups.create',
+                'store' => 'tenant.tax-groups.store',
+                'edit' => 'tenant.tax-groups.edit',
+                'update' => 'tenant.tax-groups.update',
+                'destroy' => 'tenant.tax-groups.destroy',
+            ])
+            ->except(['show']);
         Route::get('/materials/data', MaterialDataTableController::class)->name('tenant.materials.data');
         Route::resource('materials', MaterialController::class)
             ->names([

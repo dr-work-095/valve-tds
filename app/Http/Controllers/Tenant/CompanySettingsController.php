@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\UpdateCompanySettingsRequest;
+use App\Models\State;
+use App\Support\IndianGstHelper;
 use App\Support\UserActivityService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -26,6 +28,7 @@ class CompanySettingsController extends Controller
 
         return view('tenant.settings.edit', [
             'settings' => $settings,
+            'states' => State::activeOrdered()->get(),
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
         ]);
@@ -52,12 +55,16 @@ class CompanySettingsController extends Controller
             Storage::disk('tenant_private')->delete($existing->logo_path);
         }
 
+        $statePair = IndianGstHelper::resolveStatePair($validated['state_code'] ?? null);
+
         DB::connection('tenant')->table('company_settings')->updateOrInsert(
             ['id' => 1],
             [
                 'company_name' => $validated['company_name'],
                 'address' => $validated['address'] ?? null,
                 'tax_id_gst' => $validated['tax_id_gst'] ?? null,
+                'state_code' => $statePair['state_code'],
+                'state_name' => $statePair['state_name'],
                 'logo_path' => $logoPath,
                 'header_text' => $validated['header_text'] ?? null,
                 'footer_text' => $validated['footer_text'] ?? null,

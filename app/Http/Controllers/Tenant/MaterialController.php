@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Tenant\StoreMaterialRequest;
 use App\Http\Requests\Tenant\UpdateMaterialRequest;
 use App\Models\Material;
+use App\Models\TaxGroup;
 use App\Models\ValveBomTemplate;
 use App\Support\UserActivityService;
 use Illuminate\Http\RedirectResponse;
@@ -44,6 +45,7 @@ class MaterialController extends Controller
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
             'units' => Unit::cases(),
+            'taxGroups' => TaxGroup::active()->get(['id', 'name', 'total_rate']),
         ]);
     }
 
@@ -73,6 +75,7 @@ class MaterialController extends Controller
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
             'units' => Unit::cases(),
+            'taxGroups' => TaxGroup::active()->get(['id', 'name', 'total_rate']),
         ]);
     }
 

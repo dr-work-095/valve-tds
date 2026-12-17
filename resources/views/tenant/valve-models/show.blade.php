@@ -11,6 +11,10 @@
         'Valve type' => $valveModel->valve_type,
         'Design standard' => $valveModel->design_standard,
         'Testing standard' => $valveModel->testing_standard,
+        'HSN / SAC code' => $valveModel->hsn_code,
+        'Default tax group' => $valveModel->defaultTaxGroup
+            ? $valveModel->defaultTaxGroup->name.' ('.number_format((float) $valveModel->defaultTaxGroup->total_rate, 2).'%)'
+            : null,
         'Face-to-face standard' => $valveModel->face_to_face_standard,
         'End connection standard' => $valveModel->end_connection_standard,
         'Flange facing & finish' => $valveModel->flange_facing_finish,
