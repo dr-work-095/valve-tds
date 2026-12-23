@@ -79,16 +79,16 @@ class TenantOrderGstSnapshotTest extends TestCase
         $this->actingAs($user, 'web')->post(route('tenant.sales-orders.store'), [
             'customer_id' => $customer->id,
             'order_date' => '2026-12-18',
+            'tax_supply_type' => 'export',
+            'place_of_supply' => '99 - Manually submitted value',
             'action' => 'approve',
             'items' => [[
                 'valve_selection' => $model->id.':'.$dimension->id,
                 'description' => 'Gate Valve DN100',
-                'hsn_code' => '84818030',
                 'quantity' => 2,
                 'unit' => 'Nos',
                 'unit_price' => 1000,
                 'discount_percentage' => 10,
-                'tax_group_id' => $gst18->id,
                 'fulfilment_type' => 'manufacturing',
             ]],
         ])->assertRedirect();

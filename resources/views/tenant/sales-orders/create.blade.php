@@ -88,23 +88,7 @@
                         <label for="requested_delivery_date" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Requested delivery date</label>
                         <input id="requested_delivery_date" name="requested_delivery_date" type="date" value="{{ old('requested_delivery_date', $salesOrder?->requested_delivery_date?->toDateString()) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
                     </div>
-                    <div class="lg:col-span-2">
-                        <label for="tax_supply_type" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">GST supply type</label>
-                        <select id="tax_supply_type" name="tax_supply_type" class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
-                            <option value="intra_state" @selected(old('tax_supply_type', $salesOrder->tax_supply_type ?? 'intra_state') === 'intra_state')>Intra-state (CGST + SGST)</option>
-                            <option value="inter_state" @selected(old('tax_supply_type', $salesOrder->tax_supply_type ?? 'intra_state') === 'inter_state')>Inter-state (IGST)</option>
-                            <option value="export" @selected(old('tax_supply_type', $salesOrder->tax_supply_type ?? 'intra_state') === 'export')>Export / Zero-rated</option>
-                        </select>
-                    </div>
-                    <div class="lg:col-span-2">
-                        <label for="place_of_supply" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Place of supply <span class="font-normal text-slate-400">(optional)</span></label>
-                        <input id="place_of_supply" name="place_of_supply" list="indianStatesList" maxlength="100" value="{{ old('place_of_supply', $salesOrder->place_of_supply ?? '') }}" placeholder="e.g. 24 - Gujarat" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
-                        <datalist id="indianStatesList">
-                            @foreach ($states as $state)
-                                <option value="{{ $state->code }} - {{ $state->name }}">
-                            @endforeach
-                        </datalist>
-                    </div>
+                    <input id="tax_supply_type" type="hidden" value="{{ $editing ? $salesOrder->tax_supply_type : 'intra_state' }}">
                 </div>
             </section>
 
@@ -255,7 +239,6 @@
                 const addButton = document.getElementById('addLineButton');
                 const customerSelect = document.getElementById('customer_id');
                 const supplyTypeSelect = document.getElementById('tax_supply_type');
-                const placeOfSupplyInput = document.getElementById('place_of_supply');
                 const taxSummaryEl = document.getElementById('taxSummaryBreakdown');
                 const money = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 const initialItems = @json($initialItems);
@@ -263,10 +246,26 @@
                 const taxGroupMap = new Map(taxGroups.map((g) => [String(g.id), g]));
                 const defaultTaxGroupId = @json($defaultTaxGroupId);
                 const companyStateCode = @json($companyStateCode ?? '');
-                let supplyManuallyChanged = @json($editing);
                 let lineIndex = 0;
 
                 const round2 = (val) => Math.round((val + Number.EPSILON) * 100) / 100;
+
+                function deriveTaxContext() {
+                    const opt = customerSelect?.selectedOptions[0];
+                    const partyStateCode = opt?.dataset.stateCode || '';
+                    const partyStateName = opt?.dataset.stateName || '';
+                    let supplyType = 'intra_state';
+
+                    if (partyStateCode === '96') {
+                        supplyType = 'export';
+                    } else if (companyStateCode && partyStateCode && companyStateCode !== partyStateCode) {
+                        supplyType = 'inter_state';
+                    }
+
+                    if (supplyTypeSelect) {
+                        supplyTypeSelect.value = supplyType;
+                    }
+                }
 
                 function numberValue(element) {
                     const value = Number.parseFloat(element?.value ?? '');
@@ -375,29 +374,7 @@
                 }
 
                 customerSelect?.addEventListener('change', () => {
-                    const opt = customerSelect.selectedOptions[0];
-                    const partyStateCode = opt?.dataset.stateCode || '';
-                    const partyStateName = opt?.dataset.stateName || '';
-
-                    if (placeOfSupplyInput && partyStateCode) {
-                        placeOfSupplyInput.value = partyStateName ? `${partyStateCode} - ${partyStateName}` : partyStateCode;
-                    }
-
-                    if (!supplyManuallyChanged && supplyTypeSelect) {
-                        if (partyStateCode === '96') {
-                            supplyTypeSelect.value = 'export';
-                        } else if (companyStateCode && partyStateCode && companyStateCode !== partyStateCode) {
-                            supplyTypeSelect.value = 'inter_state';
-                        } else {
-                            supplyTypeSelect.value = 'intra_state';
-                        }
-                    }
-
-                    calculateTotals();
-                });
-
-                supplyTypeSelect?.addEventListener('change', () => {
-                    supplyManuallyChanged = true;
+                    deriveTaxContext();
                     calculateTotals();
                 });
 
@@ -448,6 +425,7 @@
                         event.target.dataset.autoFilled = 'false';
                     }
                 });
+                deriveTaxContext();
                 initialItems.forEach(addLine);
             });
         </script>

@@ -105,23 +105,39 @@ class SalesOrderManager
             ->where('id', 1)
             ->value('state_code');
 
-        $supplyType = filled($data['tax_supply_type'] ?? null)
-            ? (string) $data['tax_supply_type']
-            : IndianGstHelper::resolveSupplyType($companyStateCode, $customer->state_code);
-
-        $placeOfSupply = filled($data['place_of_supply'] ?? null)
-            ? (string) $data['place_of_supply']
-            : IndianGstHelper::formatStateLabel($customer->state_code, $customer->state_name);
+        $supplyType = IndianGstHelper::resolveSupplyType($companyStateCode, $customer->state_code);
+        $placeOfSupply = IndianGstHelper::formatStateLabel($customer->state_code, $customer->state_name);
 
         return [$supplyType, $placeOfSupply];
     }
 
     private function replaceItems(SalesOrder $salesOrder, array $items, string $supplyType): void
     {
+        $tenantDefaultTaxGroupId = TaxGroup::query()
+            ->where('is_default', true)
+            ->where('is_active', true)
+            ->value('id');
+
         $taxGroupIds = collect($items)
             ->pluck('tax_group_id')
             ->filter()
             ->map(fn (mixed $id): int => (int) $id)
+            ->push($tenantDefaultTaxGroupId)
+            ->filter()
+            ->unique();
+
+        $dimensionModelDefaults = ValveDimension::query()
+            ->with('valveModel')
+            ->whereIn(
+                'id',
+                collect($items)->pluck('valve_dimension_id')->filter()->map(fn (mixed $id): int => (int) $id)->unique()->values()->all(),
+            )
+            ->get()
+            ->map(fn (ValveDimension $dimension): ?int => $dimension->valveModel?->default_tax_group_id);
+
+        $taxGroupIds = $taxGroupIds
+            ->concat($dimensionModelDefaults)
+            ->filter()
             ->unique()
             ->values();
 
@@ -160,6 +176,14 @@ class SalesOrderManager
             $taxGroup = isset($item['tax_group_id'])
                 ? $taxGroups->get((int) $item['tax_group_id'])
                 : null;
+
+            if ($taxGroup === null && $dimension?->valveModel?->default_tax_group_id) {
+                $taxGroup = $taxGroups->get((int) $dimension->valveModel->default_tax_group_id);
+            }
+
+            if ($taxGroup === null && $tenantDefaultTaxGroupId) {
+                $taxGroup = $taxGroups->get((int) $tenantDefaultTaxGroupId);
+            }
 
             $calculated = $this->taxCalculator->calculateLine($item, $taxGroup, $supplyType);
             $hsnCode = filled($item['hsn_code'] ?? null)
