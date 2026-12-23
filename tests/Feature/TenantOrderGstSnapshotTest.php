@@ -171,7 +171,9 @@ class TenantOrderGstSnapshotTest extends TestCase
             ->assertOk()
             ->assertSee('GST supply type')
             ->assertSee('HSN / SAC')
-            ->assertSee('Tax slab');
+            ->assertSee('Tax slab')
+            ->assertSee('tomselect.setValue', false)
+            ->assertSee('itemTaxGroupId', false);
 
         $this->actingAs($user, 'web')->post(route('tenant.purchase-orders.store'), [
             'supplier_id' => $supplier->id,

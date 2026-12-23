@@ -53,6 +53,8 @@ class TenantSalesOrderFormTest extends TestCase
             ->assertSee('Add more')
             ->assertSee('Remove line item')
             ->assertSee('Valve / item selection')
+            ->assertSee('tomselect.setValue', false)
+            ->assertSee('itemTaxGroupId', false)
             ->assertDontSee('GST supply type')
             ->assertDontSee('Place of supply')
             ->assertDontSee('name="tax_supply_type"', false)

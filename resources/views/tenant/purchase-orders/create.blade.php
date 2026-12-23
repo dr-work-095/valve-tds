@@ -291,19 +291,37 @@
                     calculateTotals();
                 }
 
+                function setSelectValue(select, value) {
+                    if (!select) return;
+
+                    if (select.tomselect) {
+                        select.tomselect.setValue(value === null || value === undefined ? '' : String(value), true);
+                        return;
+                    }
+
+                    select.value = value === null || value === undefined ? '' : String(value);
+                }
+
                 function addLine(values = {}) {
                     const fragment = template.content.cloneNode(true);
                     const line = fragment.querySelector('.line-item');
                     const index = lineIndex++;
                     line.querySelectorAll('[name]').forEach(input => input.name = input.name.replace('__INDEX__', index));
                     lines.appendChild(fragment);
+                    window.initializeTomSelectElements?.(line);
                     const effectiveValues = {
                         tax_group_id: defaultTaxGroupId ?? '',
                         ...values,
                     };
                     for (const [field, value] of Object.entries(effectiveValues)) {
                         const input = line.querySelector(`[name$="[${field}]"]`);
-                        if (input && value !== null && value !== undefined) input.value = value;
+                        if (input && value !== null && value !== undefined) {
+                            if (input.classList.contains('tom-select')) {
+                                setSelectValue(input, value);
+                            } else {
+                                input.value = value;
+                            }
+                        }
                     }
                     refreshLines();
                 }
@@ -364,7 +382,8 @@
 
                         const taxSelect = line.querySelector('.tax-group-id');
                         if (taxSelect && itemTaxGroupId && taxSelect.dataset.manual !== 'true') {
-                            taxSelect.value = itemTaxGroupId;
+                            setSelectValue(taxSelect, itemTaxGroupId);
+                            calculateTotals();
                         }
                     } else if (event.target.classList.contains('tax-group-id')) {
                         event.target.dataset.manual = 'true';
