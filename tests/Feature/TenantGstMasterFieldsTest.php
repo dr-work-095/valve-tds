@@ -100,13 +100,13 @@ class TenantGstMasterFieldsTest extends TestCase
         $this->actingAs($sales, 'web')
             ->get(route('tenant.contacts.create'))
             ->assertOk()
-            ->assertSee('27 - Maharashtra');
+            ->assertSee('27 - Maharashtra')
+            ->assertSee('Auto-filled from GSTIN');
 
         $this->actingAs($sales, 'web')
             ->post(route('tenant.contacts.store'), [
                 'name' => 'Mumbai Industrial Corp',
                 'gstin' => '27AABCM1234B1Z9',
-                'state_code' => '27',
                 'is_active' => '1',
             ])
             ->assertRedirect(route('tenant.contacts.index'));

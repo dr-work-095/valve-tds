@@ -29,7 +29,7 @@
             </div>
             <div>
                 <label for="role" class="mb-1 block text-sm font-medium text-slate-700">Role</label>
-                <select id="role" name="role" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select id="role" name="role" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     @foreach ($roles as $role)
                         <option value="{{ $role->value }}" @selected(old('role', 'sales') === $role->value)>{{ ucfirst($role->value) }}</option>
                     @endforeach

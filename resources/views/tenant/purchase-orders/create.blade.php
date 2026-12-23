@@ -51,7 +51,7 @@
                 <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
                     <div class="sm:col-span-2 lg:col-span-2">
                         <label for="supplier_id" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Supplier</label>
-                        <select id="supplier_id" name="supplier_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <select id="supplier_id" name="supplier_id" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
                             <option value="">Select supplier / outsourcer</option>
                             @foreach ($suppliers as $supplier)
                                 <option value="{{ $supplier['id'] }}"
@@ -71,7 +71,7 @@
                     </div>
                     <div>
                         <label for="tax_supply_type" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">GST supply type</label>
-                        <select id="tax_supply_type" name="tax_supply_type" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <select id="tax_supply_type" name="tax_supply_type" class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
                             <option value="intra_state" @selected(old('tax_supply_type', $purchaseOrder->tax_supply_type ?? 'intra_state') === 'intra_state')>Intra-state (CGST + SGST)</option>
                             <option value="inter_state" @selected(old('tax_supply_type', $purchaseOrder->tax_supply_type ?? 'intra_state') === 'inter_state')>Inter-state (IGST)</option>
                             <option value="export" @selected(old('tax_supply_type', $purchaseOrder->tax_supply_type ?? 'intra_state') === 'export')>Export / Zero-rated</option>
@@ -135,7 +135,7 @@
                 <div class="space-y-2">
                     <div>
                         <label class="mb-1 block text-xs font-medium text-slate-500">Item</label>
-                        <select name="items[__INDEX__][item_selection]" class="item-selection w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <select name="items[__INDEX__][item_selection]" class="tom-select item-selection w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
                             <option value="">Select item from master or enter a custom description</option>
                             @foreach ($itemOptions as $option)
                                 <option value="{{ $option['value'] }}"
@@ -157,7 +157,7 @@
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-medium text-slate-500">Unit</label>
-                        <select name="items[__INDEX__][unit]" class="unit w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900">
+                        <select name="items[__INDEX__][unit]" class="tom-select unit w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900">
                             <option value="Nos">Nos</option><option value="Set">Set</option><option value="Kg">Kg</option><option value="Lot">Lot</option><option value="Hrs">Hrs</option>
                         </select>
                     </div>
@@ -179,7 +179,7 @@
                     </div>
                     <div class="lg:col-span-2">
                         <label class="mb-1 block text-xs font-medium text-slate-500">Tax slab</label>
-                        <select name="items[__INDEX__][tax_group_id]" class="tax-group-id w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900">
+                        <select name="items[__INDEX__][tax_group_id]" class="tom-select tax-group-id w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900">
                             <option value="">No Tax (0%)</option>
                             @foreach ($taxGroups as $group)
                                 <option value="{{ $group->id }}">{{ $group->name }} ({{ number_format((float) $group->total_rate, 2) }}%)</option>
@@ -193,7 +193,7 @@
                     </div>
                     <div>
                         <label class="mb-1 block text-xs font-medium text-slate-500">Supply type</label>
-                        <select name="items[__INDEX__][supply_type]" class="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900">
+                        <select name="items[__INDEX__][supply_type]" class="tom-select w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900">
                             <option value="purchase">Purchase</option><option value="outsourcing">Outsourcing</option><option value="job_work">Job work</option><option value="service">Service</option>
                         </select>
                     </div>

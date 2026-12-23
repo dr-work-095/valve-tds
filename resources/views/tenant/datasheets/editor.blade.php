@@ -438,7 +438,7 @@
                                     <tr>
                                         <td class="datasheet-label">Valve Category</td>
                                         <td>
-                                            <select id="snapshot-valve-category" name="snapshot_edits[model][valve_category]" class="sheet-input">
+                                            <select id="snapshot-valve-category" name="snapshot_edits[model][valve_category]" class="tom-select sheet-input">
                                                 @foreach ($valveCategories as $valveCategory)
                                                     <option value="{{ $valveCategory->value }}" @selected($category === $valveCategory->value)>{{ $valveCategory->value }}</option>
                                                 @endforeach
@@ -450,7 +450,7 @@
                                     <tr>
                                         <td class="datasheet-label">Valve Type</td>
                                         <td>
-                                            <select name="snapshot_edits[model][valve_type]" aria-label="Valve type" class="sheet-input">
+                                            <select name="snapshot_edits[model][valve_type]" aria-label="Valve type" class="tom-select sheet-input">
                                                 @foreach ($valveTypes as $valveType)
                                                     <option value="{{ $valveType->value }}" @selected(old('snapshot_edits.model.valve_type', $model['valve_type'] ?? '') === $valveType->value)>{{ $valveType->value }}</option>
                                                 @endforeach
@@ -806,7 +806,7 @@
                                     <tr>
                                         <td class="datasheet-label">Fire-safe Test Standard</td>
                                         <td colspan="3">
-                                            <select id="fire-safe-test-standard" name="datasheet_fields[testing_compliance][fire_safe_test_standard]" aria-label="Fire-safe test standard" class="sheet-input">
+                                            <select id="fire-safe-test-standard" name="datasheet_fields[testing_compliance][fire_safe_test_standard]" aria-label="Fire-safe test standard" class="tom-select sheet-input">
                                                 <option value="">NIL / Not Required</option>
                                                 @foreach ($fireSafeTestStandards as $standard)
                                                     <option value="{{ $standard->value }}" @selected($fireSafeTestStandard === $standard->value)>{{ $standard->value }}</option>
@@ -873,7 +873,7 @@
                                     <tr>
                                         <td class="datasheet-label">Inspection &amp; Test Plan (ITP)</td>
                                         <td>
-                                            <select name="datasheet_fields[quality_planning][itp_required]" aria-label="Inspection and test plan requirement" class="sheet-input">
+                                            <select name="datasheet_fields[quality_planning][itp_required]" aria-label="Inspection and test plan requirement" class="tom-select sheet-input">
                                                 <option value="">Not specified</option>
                                                 <option value="Required" @selected(old('datasheet_fields.quality_planning.itp_required', $qualityPlanning['itp_required'] ?? '') === 'Required')>Required</option>
                                                 <option value="Not Required" @selected(old('datasheet_fields.quality_planning.itp_required', $qualityPlanning['itp_required'] ?? '') === 'Not Required')>Not Required</option>
@@ -883,7 +883,7 @@
                                     <tr>
                                         <td class="datasheet-label">Third-party Inspection (TPI)</td>
                                         <td>
-                                            <select name="datasheet_fields[quality_planning][third_party_inspection_required]" aria-label="Third-party inspection requirement" class="sheet-input">
+                                            <select name="datasheet_fields[quality_planning][third_party_inspection_required]" aria-label="Third-party inspection requirement" class="tom-select sheet-input">
                                                 <option value="">Not specified</option>
                                                 <option value="Required" @selected(old('datasheet_fields.quality_planning.third_party_inspection_required', $qualityPlanning['third_party_inspection_required'] ?? '') === 'Required')>Required</option>
                                                 <option value="Not Required" @selected(old('datasheet_fields.quality_planning.third_party_inspection_required', $qualityPlanning['third_party_inspection_required'] ?? '') === 'Not Required')>Not Required</option>

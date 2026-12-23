@@ -65,7 +65,7 @@
                     <div>
                         <label for="plan_id" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Plan</label>
                         <select id="plan_id" name="plan_id" required @disabled($plans->isEmpty())
-                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                            class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-white">
                             <option value="">Select a plan</option>
                             @foreach ($plans as $plan)
                                 <option value="{{ $plan->id }}" @selected((string) old('plan_id') === (string) $plan->id)>
@@ -109,7 +109,7 @@
                         @if ($subscription)
                             <div>
                                 <label for="status" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Access status</label>
-                                <select id="status" name="status" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                                <select id="status" name="status" class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
                                     <option value="">Keep current ({{ $subscription->status->label() }})</option>
                                     @foreach ($statuses as $status)
                                         <option value="{{ $status->value }}" @selected(old('status') === $status->value)>{{ $status->label() }}</option>

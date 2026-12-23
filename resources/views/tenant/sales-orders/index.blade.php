@@ -19,7 +19,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-3">
                 <label for="salesOrdersStatusFilter" class="sr-only">Filter by status</label>
-                <select id="salesOrdersStatusFilter" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+                <select id="salesOrdersStatusFilter" class="tom-select rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                     <option value="">All statuses</option>
                     <option value="open_confirmed">Open confirmed</option>
                     <option value="fulfilled">Fulfilled</option>

@@ -94,14 +94,14 @@
             </div>
             <div class="flex flex-col gap-2 sm:flex-row">
                 <label class="sr-only" for="tenantPlan">Filter by plan</label>
-                <select id="tenantPlan" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select id="tenantPlan" class="tom-select rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <option value="">All plans</option>
                     @foreach ($plans as $plan)
                         <option value="{{ $plan->id }}">{{ $plan->name }}{{ $plan->is_active ? '' : ' (inactive)' }}</option>
                     @endforeach
                 </select>
                 <label class="sr-only" for="tenantStatus">Filter by status</label>
-                <select id="tenantStatus" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select id="tenantStatus" class="tom-select rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <option value="">All statuses</option>
                     @foreach (\App\Enums\TenantSubscriptionStatus::cases() as $status)
                         <option value="{{ $status->value }}">{{ $status->label() }}</option>

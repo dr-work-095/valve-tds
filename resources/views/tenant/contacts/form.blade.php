@@ -19,12 +19,13 @@
     </div>
     <div>
         <label for="state_code" class="mb-1 block text-sm font-medium text-slate-700">State</label>
-        <select id="state_code" name="state_code" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <select id="state_code" name="state_code" class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <option value="">Select state</option>
             @foreach ($states as $state)
                 <option value="{{ $state->code }}" @selected((string) old('state_code', $customer->state_code ?? '') === (string) $state->code)>{{ $state->displayLabel() }}</option>
             @endforeach
         </select>
+        <p id="stateAutoDerivedHint" class="mt-1 hidden text-xs font-medium text-blue-700" role="status">Auto-filled from GSTIN. You can change it.</p>
         @error('state_code')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
     </div>
     <div>
@@ -51,7 +52,7 @@
     </div>
     <div>
         <label for="is_active" class="mb-1 block text-sm font-medium text-slate-700">Status</label>
-        <select id="is_active" name="is_active" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <select id="is_active" name="is_active" class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <option value="1" @selected((string) old('is_active', $customer->is_active ?? 1) === '1')>Active</option>
             <option value="0" @selected((string) old('is_active', $customer->is_active ?? 1) === '0')>Inactive</option>
         </select>
@@ -74,45 +75,86 @@
         document.addEventListener('DOMContentLoaded', () => {
             const gstinInput = document.getElementById('gstin');
             const stateSelect = document.getElementById('state_code');
+            const hint = document.getElementById('stateAutoDerivedHint');
             if (!gstinInput || !stateSelect) return;
 
-            // Track whether the currently selected state was auto-derived from GSTIN,
-            // so we do not override a manual selection and can reset if GSTIN is cleared.
             let stateAutoDerived = false;
+            let settingStateProgrammatically = false;
 
-            const resetAutoState = () => {
-                if (stateAutoDerived && stateSelect.value !== '') {
-                    stateSelect.value = '';
-                    stateAutoDerived = false;
+            const setState = (code) => {
+                settingStateProgrammatically = true;
+
+                if (stateSelect.tomselect) {
+                    if (code) {
+                        stateSelect.tomselect.setValue(code, true);
+                    } else {
+                        stateSelect.tomselect.clear(true);
+                    }
+                } else {
+                    stateSelect.value = code;
+                }
+
+                settingStateProgrammatically = false;
+            };
+
+            const showAutoDerivedHint = (visible) => {
+                if (hint) {
+                    hint.classList.toggle('hidden', !visible);
                 }
             };
 
-            gstinInput.addEventListener('input', () => {
+            const resetAutoState = () => {
+                if (stateAutoDerived && stateSelect.value !== '') {
+                    setState('');
+                    stateAutoDerived = false;
+                }
+                showAutoDerivedHint(false);
+            };
+
+            const deriveState = () => {
                 const value = gstinInput.value.trim().toUpperCase();
                 const isValidPattern = /^([0-9]{2})[A-Z0-9]{13}$/.test(value);
 
-                // Clear auto-derived state when GSTIN is removed or becomes invalid
                 if (!isValidPattern) {
                     if (stateAutoDerived) resetAutoState();
                     return;
                 }
 
-                // Never override an already-selected state (manual entry wins)
-                if (stateSelect.value !== '') return;
-
                 const match = value.match(/^([0-9]{2})[A-Z0-9]{13}$/);
                 if (match && stateSelect.querySelector(`option[value="${match[1]}"]`)) {
-                    stateSelect.value = match[1];
-                    stateAutoDerived = true;
+                    if (stateSelect.value === '' || stateAutoDerived) {
+                        setState(match[1]);
+                        stateAutoDerived = true;
+                        showAutoDerivedHint(true);
+                    }
                 }
+            };
+
+            gstinInput.addEventListener('input', () => {
+                gstinInput.value = gstinInput.value.trim().toUpperCase();
+                deriveState();
             });
 
-            // User manually picked a state: stop treating it as auto-derived
-            stateSelect.addEventListener('change', () => {
-                if (stateSelect.value !== '') {
+            const handleStateChange = () => {
+                if (!settingStateProgrammatically) {
                     stateAutoDerived = false;
+                    showAutoDerivedHint(false);
                 }
-            });
+            };
+
+            stateSelect.addEventListener('change', handleStateChange);
+
+            if (stateSelect.tomselect) {
+                stateSelect.tomselect.on('change', handleStateChange);
+            }
+
+            const gstinPrefix = gstinInput.value.trim().toUpperCase().match(/^([0-9]{2})[A-Z0-9]{13}$/)?.[1];
+            if (gstinPrefix && stateSelect.value === gstinPrefix) {
+                stateAutoDerived = true;
+                showAutoDerivedHint(true);
+            } else {
+                deriveState();
+            }
         });
     </script>
 @endpush

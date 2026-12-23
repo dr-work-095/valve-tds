@@ -73,14 +73,14 @@
             </div>
             <div>
                 <label for="filterDateBasis" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Filter dates by</label>
-            <select id="filterDateBasis" name="date_basis" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+            <select id="filterDateBasis" name="date_basis" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                 <option value="order_date" @selected($filters['date_basis'] === 'order_date')>Order date</option>
                 <option value="delivery_date" @selected($filters['date_basis'] === 'delivery_date')>Delivery date</option>
             </select>
         </div>
         <div>
             <label for="filterSoStatus" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Sales order status</label>
-            <select id="filterSoStatus" name="so_status" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+            <select id="filterSoStatus" name="so_status" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                 <option value="confirmed" @selected($filters['so_status'] === 'confirmed')>Approved (all open + sent)</option>
                 <option value="open_confirmed" @selected($filters['so_status'] === 'open_confirmed')>Open (approved, work going on)</option>
                 <option value="fulfilled" @selected($filters['so_status'] === 'fulfilled')>Sent / delivered</option>
@@ -92,7 +92,7 @@
         </div>
         <div>
             <label for="filterPoStatus" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Purchase order status</label>
-            <select id="filterPoStatus" name="po_status" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+            <select id="filterPoStatus" name="po_status" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                 <option value="approved" @selected($filters['po_status'] === 'approved')>Approved</option>
                 <option value="draft" @selected($filters['po_status'] === 'draft')>Draft</option>
                 <option value="all" @selected($filters['po_status'] === 'all')>All purchase order stages</option>
@@ -100,7 +100,7 @@
         </div>
         <div>
             <label for="filterCustomer" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Contact</label>
-            <select id="filterCustomer" name="customer_id" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+            <select id="filterCustomer" name="customer_id" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                 <option value="">All contacts</option>
                 @foreach ($filterOptions['customers'] as $contact)
                     <option value="{{ $contact->id }}" @selected($filters['customer_id'] === $contact->id)>{{ $contact->name }}</option>
@@ -109,7 +109,7 @@
         </div>
         <div>
             <label for="filterFulfilment" class="block text-xs font-medium text-slate-600 dark:text-slate-300">How sales item is made</label>
-            <select id="filterFulfilment" name="fulfilment_type" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+            <select id="filterFulfilment" name="fulfilment_type" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                 <option value="">All types</option>
                 @foreach (['manufacturing', 'trading', 'outsourcing', 'service'] as $type)
                     <option value="{{ $type }}" @selected($filters['fulfilment_type'] === $type)>{{ \Illuminate\Support\Str::headline($type) }}</option>
@@ -118,7 +118,7 @@
         </div>
         <div>
             <label for="filterSupply" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Purchase type</label>
-            <select id="filterSupply" name="supply_type" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+            <select id="filterSupply" name="supply_type" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                 <option value="">All types</option>
                 @foreach (['purchase', 'outsourcing', 'job_work', 'service'] as $type)
                     <option value="{{ $type }}" @selected($filters['supply_type'] === $type)>{{ \Illuminate\Support\Str::headline($type) }}</option>
@@ -127,7 +127,7 @@
         </div>
         <div>
             <label for="filterValveModel" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Valve model</label>
-            <select id="filterValveModel" name="valve_model_id" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+            <select id="filterValveModel" name="valve_model_id" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                 <option value="">All models</option>
                 @foreach ($filterOptions['valveModels'] as $model)
                     <option value="{{ $model->id }}" @selected($filters['valve_model_id'] === $model->id)>{{ $model->name }}</option>
@@ -136,7 +136,7 @@
         </div>
         <div>
             <label for="filterMaterial" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Material</label>
-            <select id="filterMaterial" name="material_id" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+            <select id="filterMaterial" name="material_id" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                 <option value="">All materials</option>
                 @foreach ($filterOptions['materials'] as $material)
                     <option value="{{ $material->id }}" @selected($filters['material_id'] === $material->id)>{{ $material->code }}</option>
@@ -155,7 +155,7 @@
         </div>
         <div>
             <label for="filterUser" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Created by</label>
-            <select id="filterUser" name="created_by_user_id" class="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+            <select id="filterUser" name="created_by_user_id" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
                 <option value="">All users</option>
                 @foreach ($filterOptions['users'] as $member)
                     <option value="{{ $member->id }}" @selected($filters['created_by_user_id'] === $member->id)>{{ $member->name }}</option>

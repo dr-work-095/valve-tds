@@ -30,7 +30,7 @@
                 </div>
                 <div>
                     <label for="plan_id" class="mb-1 block text-sm font-medium text-slate-700">Plan</label>
-                    <select id="plan_id" name="plan_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                    <select id="plan_id" name="plan_id" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                         <option value="">Select a plan</option>
                         @foreach ($plans as $plan)
                             <option value="{{ $plan->id }}" @selected((string) old('plan_id') === (string) $plan->id)>

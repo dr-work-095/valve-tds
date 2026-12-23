@@ -62,7 +62,7 @@
                     <div>
                         <label for="interval_unit" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Interval</label>
                         <select id="interval_unit" name="interval_unit" required
-                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                            class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
                             @foreach (['day' => 'Days', 'week' => 'Weeks', 'month' => 'Months', 'year' => 'Years'] as $unit => $label)
                                 <option value="{{ $unit }}" @selected(old('interval_unit', $plan?->interval_unit ?? 'month') === $unit)>{{ $label }}</option>
                             @endforeach

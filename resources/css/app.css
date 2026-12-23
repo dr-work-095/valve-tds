@@ -318,3 +318,277 @@ html.dark .app-datatable .paginate_button.current:hover {
         align-items: center;
     }
 }
+
+/* Tailwind-styled Tom Select theme */
+.ts-hidden-accessible {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    clip-path: inset(50%) !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+}
+
+.ts-wrapper {
+    position: relative;
+    width: auto;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+}
+
+.ts-wrapper.w-full {
+    width: 100%;
+}
+
+.ts-wrapper:not(.multi) {
+    max-width: 100%;
+}
+
+.ts-wrapper .ts-control {
+    display: flex;
+    min-height: 38px;
+    align-items: center;
+    border: 1px solid rgb(203 213 225);
+    border-radius: 5px;
+    background: white;
+    color: rgb(30 41 59);
+    outline: none;
+    box-shadow: none;
+    padding: 7px 34px 7px 12px;
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.ts-wrapper.single .ts-control {
+    height: 38px;
+    overflow: hidden;
+}
+
+.ts-wrapper.single .ts-control > input,
+.ts-wrapper.single.plugin-dropdown_input .items-placeholder {
+    min-width: 0;
+    width: 100%;
+    height: 36px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    color: rgb(30 41 59);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    outline: none;
+}
+
+.ts-wrapper.single .ts-control input::placeholder,
+.ts-wrapper .ts-control input::placeholder {
+    color: rgb(100 116 139);
+}
+
+.ts-wrapper.single:not(.disabled)::after {
+    content: '';
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    margin-top: -5px;
+    border-right: 1.5px solid rgb(100 116 139);
+    border-bottom: 1.5px solid rgb(100 116 139);
+    transform: rotate(45deg);
+    pointer-events: none;
+}
+
+.ts-wrapper.single:not(.disabled).dropdown-active::after {
+    margin-top: -2px;
+    transform: rotate(225deg);
+}
+
+.ts-wrapper.multi .ts-control {
+    min-height: 38px;
+    height: auto;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px 34px 3px 6px;
+}
+
+.ts-wrapper.multi .ts-control > div {
+    display: inline-flex;
+    min-height: 26px;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid rgb(191 219 254);
+    border-radius: 5px;
+    background: rgb(239 246 255);
+    padding: 3px 7px;
+    color: rgb(30 64 175);
+    line-height: 18px;
+}
+
+.ts-wrapper.multi .ts-control > input {
+    height: 26px;
+    min-width: 60px;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    color: rgb(30 41 59);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    outline: none;
+    padding: 2px;
+}
+
+.ts-wrapper.focus .ts-control,
+.ts-wrapper.dropdown-active .ts-control {
+    border-color: rgb(59 130 246);
+    box-shadow: 0 0 0 3px rgb(59 130 246 / 20%);
+}
+
+.ts-wrapper.disabled .ts-control {
+    border-color: rgb(226 232 240);
+    background: rgb(241 245 249);
+    color: rgb(148 163 184);
+    cursor: not-allowed;
+}
+
+.ts-wrapper .clear-button {
+    position: absolute;
+    right: 28px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: rgb(100 116 139);
+    font-size: 1.125rem;
+    font-weight: 400;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 2;
+}
+
+.ts-wrapper .clear-button:hover {
+    color: rgb(51 65 85);
+}
+
+.ts-dropdown {
+    position: absolute;
+    z-index: 9999;
+    min-width: 220px;
+    width: 100%;
+    border: 1px solid rgb(203 213 225);
+    border-radius: 5px;
+    background: white;
+    box-shadow: 0 12px 28px rgb(15 23 42 / 18%);
+    color: rgb(30 41 59);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    overflow: hidden;
+}
+
+.ts-dropdown .dropdown-input-wrap {
+    padding: 6px;
+}
+
+.ts-dropdown .dropdown-input {
+    width: 100%;
+    height: 36px;
+    border: 1px solid rgb(203 213 225);
+    border-radius: 5px;
+    background: white;
+    padding: 7px 10px;
+    color: rgb(30 41 59);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 20px;
+    outline: none;
+}
+
+.ts-dropdown .dropdown-input:focus {
+    border-color: rgb(59 130 246);
+    box-shadow: 0 0 0 3px rgb(59 130 246 / 20%);
+}
+
+.ts-dropdown .ts-dropdown-content {
+    max-height: 240px;
+    overflow-y: auto;
+    padding: 0;
+}
+
+.ts-dropdown .option {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 32px;
+    padding: 7px 12px;
+    color: rgb(51 65 85);
+    line-height: 18px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.ts-dropdown .option.active,
+.ts-dropdown .option:hover {
+    background: rgb(239 246 255);
+    color: rgb(30 64 175);
+}
+
+.ts-dropdown .option.selected {
+    background: rgb(248 250 252);
+    color: rgb(30 41 59);
+    font-weight: 600;
+}
+
+.ts-dropdown .option.disabled {
+    color: rgb(148 163 184);
+    cursor: not-allowed;
+}
+
+html.dark .ts-wrapper .ts-control {
+    border-color: rgb(71 85 105);
+    background: rgb(15 23 42);
+    color: rgb(241 245 249);
+}
+
+html.dark .ts-wrapper.single .ts-control > input,
+html.dark .ts-wrapper.multi .ts-control > input {
+    color: rgb(241 245 249);
+}
+
+html.dark .ts-wrapper .ts-control input::placeholder {
+    color: rgb(148 163 184);
+}
+
+html.dark .ts-wrapper.multi .ts-control > div {
+    border-color: rgb(30 64 175);
+    background: rgb(30 58 138 / 45%);
+    color: rgb(191 219 254);
+}
+
+html.dark .ts-dropdown,
+html.dark .ts-dropdown .dropdown-input {
+    border-color: rgb(71 85 105);
+    background: rgb(30 41 59);
+    color: rgb(241 245 249);
+}
+
+html.dark .ts-dropdown .option {
+    color: rgb(203 213 225);
+}
+
+html.dark .ts-dropdown .option.active,
+html.dark .ts-dropdown .option:hover {
+    background: rgb(30 64 175 / 45%);
+    color: rgb(191 219 254);
+}
+
+html.dark .ts-dropdown .option.selected {
+    background: rgb(51 65 85);
+    color: rgb(241 245 249);
+}

@@ -54,7 +54,7 @@
     </div>
     <div>
         <label for="is_active" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Status</label>
-        <select id="is_active" name="is_active" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+        <select id="is_active" name="is_active" class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
             <option value="1" @selected((string) old('is_active', $taxGroup->is_active ?? 1) === '1')>Active</option>
             <option value="0" @selected((string) old('is_active', $taxGroup->is_active ?? 1) === '0')>Inactive</option>
         </select>
@@ -119,7 +119,7 @@
         </div>
         <div class="sm:col-span-3">
             <label class="mb-1 block text-xs font-medium text-slate-500">Applies to</label>
-            <select name="components[__INDEX__][scope]" class="component-scope w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+            <select name="components[__INDEX__][scope]" class="tom-select component-scope w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
                 @foreach ($scopes as $scope)
                     <option value="{{ $scope->value }}">{{ $scope->label() }}</option>
                 @endforeach

@@ -57,7 +57,7 @@
             </div>
             <div>
                 <label for="bom_component_group" class="mb-1 block text-sm font-medium text-slate-700">Component group</label>
-                <select id="bom_component_group" name="component_group" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select id="bom_component_group" name="component_group" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <option value="">Select component group</option>
                     @foreach ($componentGroups as $group)<option value="{{ $group->value }}" @selected(old('component_group') === $group->value)>{{ $group->value }}</option>@endforeach
                 </select>
@@ -75,7 +75,7 @@
             </div>
             <div>
                 <label for="bom_standard_material_id" class="mb-1 block text-sm font-medium text-slate-700">Standard material</label>
-                <select id="bom_standard_material_id" name="standard_material_id" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select id="bom_standard_material_id" name="standard_material_id" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     <option value="">Select material</option>
                     @foreach ($materials as $material)<option value="{{ $material->id }}" @selected((string) old('standard_material_id') === (string) $material->id)>{{ $material->code }} - {{ $material->name }}</option>@endforeach
                 </select>
@@ -83,7 +83,7 @@
             </div>
             <div>
                 <label for="bom_optional_material_ids" class="mb-1 block text-sm font-medium text-slate-700">Optional material overrides</label>
-                <select id="bom_optional_material_ids" name="optional_material_ids[]" multiple size="5" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select id="bom_optional_material_ids" name="optional_material_ids[]" multiple size="5" class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
                     @foreach ($materials as $material)<option value="{{ $material->id }}" @selected(in_array((string) $material->id, array_map('strval', (array) old('optional_material_ids', []))))>{{ $material->code }} - {{ $material->name }}</option>@endforeach
                 </select>
             </div>

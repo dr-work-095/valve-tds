@@ -1,6 +1,88 @@
 import { createIcons, CircleHelp, Eye, FileText, Minus, Pencil, Plus, Trash2 } from 'lucide';
+import TomSelect from 'tom-select';
 
 createIcons({ icons: { CircleHelp, Eye, FileText, Minus, Pencil, Plus, Trash2 }, inTemplates: true });
+
+export function initializeTomSelectElements(root = document) {
+    const elements = root.matches?.('select.tom-select')
+        ? [root]
+        : Array.from(root.querySelectorAll('select.tom-select'));
+
+    elements.forEach((select) => {
+        if (select.tomselect) {
+            select.dataset.tomSelectInitialized = 'true';
+            return;
+        }
+
+        delete select.dataset.tomSelectInitialized;
+
+        const searchable = select.dataset.searchable === 'true';
+        const allowClear = select.dataset.allowClear === 'true';
+        const placeholder = select.dataset.placeholder || (allowClear ? 'Select an option' : null);
+
+        if ((placeholder || allowClear) && !select.multiple) {
+            const hasEmptyOption = Array.from(select.options).some((option) => option.value === '');
+
+            if (!hasEmptyOption) {
+                select.insertBefore(new Option('', ''), select.firstChild);
+            }
+        }
+
+        const plugins = [];
+
+        if (searchable) {
+            plugins.push('dropdown_input');
+        }
+
+        if (allowClear) {
+            plugins.push('clear_button');
+        }
+
+        new TomSelect(select, {
+            plugins,
+            create: false,
+            persist: false,
+            allowEmptyOption: Boolean(placeholder || allowClear),
+            hideSelected: false,
+            maxOptions: null,
+            placeholder,
+            controlInput: searchable ? '<input type="text" autocomplete="off" size="1" />' : null,
+            searchField: searchable ? ['text'] : [],
+            onInitialize() {
+                select.dataset.tomSelectInitialized = 'true';
+            },
+        });
+    });
+}
+
+window.initializeTomSelectElements = initializeTomSelectElements;
+
+function startTomSelect() {
+    initializeTomSelectElements();
+
+    if (window.tomSelectMutationObserver) {
+        return;
+    }
+
+    window.tomSelectMutationObserver = new MutationObserver((mutations) => {
+        const hasAddedNodes = mutations.some((mutation) => mutation.addedNodes.length > 0);
+
+        if (hasAddedNodes) {
+            initializeTomSelectElements();
+        }
+    });
+
+    window.tomSelectMutationObserver.observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+    });
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startTomSelect, { once: true });
+} else {
+    startTomSelect();
+}
 
 const sidebar = document.getElementById('sidebar');
 const mobileBackdrop = document.getElementById('mobileBackdrop');

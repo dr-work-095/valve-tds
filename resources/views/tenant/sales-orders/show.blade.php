@@ -93,7 +93,7 @@
                         @method('PATCH')
                         <div class="w-full sm:w-56">
                             <label for="salesOrderNextStatus" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Next status</label>
-                            <select id="salesOrderNextStatus" name="status" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
+                            <select id="salesOrderNextStatus" name="status" required class="tom-select mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
                                 @foreach ($allowedNextStatuses as $nextStatus)
                                     <option value="{{ $nextStatus->value }}" @selected(old('status') === $nextStatus->value)>{{ $nextStatus->label() }}</option>
                                 @endforeach
