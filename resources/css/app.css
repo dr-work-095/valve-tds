@@ -320,6 +320,21 @@ html.dark .app-datatable .paginate_button.current:hover {
 }
 
 /* Tailwind-styled Tom Select theme */
+.ts-no-search {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-width: 0 !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    clip-path: inset(50%) !important;
+    border: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
 .ts-hidden-accessible {
     position: absolute !important;
     width: 1px !important;
@@ -356,6 +371,8 @@ html.dark .app-datatable .paginate_button.current:hover {
 
 .ts-wrapper .ts-control {
     display: flex;
+    width: 100%;
+    box-sizing: border-box;
     min-height: 38px;
     align-items: center;
     border: 1px solid rgb(203 213 225);
@@ -371,6 +388,19 @@ html.dark .app-datatable .paginate_button.current:hover {
 .ts-wrapper.single .ts-control {
     height: 38px;
     overflow: hidden;
+}
+
+.ts-wrapper.single .ts-control > .item {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ts-wrapper.plugin-dropdown_input.has-items .items-placeholder,
+.ts-wrapper.plugin-dropdown_input.dropdown-active .items-placeholder {
+    display: none !important;
 }
 
 .ts-wrapper.single .ts-control > input,

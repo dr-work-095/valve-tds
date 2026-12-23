@@ -24,7 +24,7 @@
             </div>
             <div>
                 <label for="state_code" class="mb-1 block text-sm font-medium text-slate-700">State / Place of supply</label>
-                <select id="state_code" name="state_code" class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select id="state_code" name="state_code" class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" data-searchable="true">
                     <option value="">Select state</option>
                     @foreach ($states as $state)
                         <option value="{{ $state->code }}" @selected((string) old('state_code', $settings->state_code ?? '') === (string) $state->code)>{{ $state->displayLabel() }}</option>

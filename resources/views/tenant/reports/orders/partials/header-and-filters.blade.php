@@ -100,7 +100,7 @@
         </div>
         <div>
             <label for="filterCustomer" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Contact</label>
-            <select id="filterCustomer" name="customer_id" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+            <select id="filterCustomer" name="customer_id" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100" data-searchable="true">
                 <option value="">All contacts</option>
                 @foreach ($filterOptions['customers'] as $contact)
                     <option value="{{ $contact->id }}" @selected($filters['customer_id'] === $contact->id)>{{ $contact->name }}</option>
@@ -127,7 +127,7 @@
         </div>
         <div>
             <label for="filterValveModel" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Valve model</label>
-            <select id="filterValveModel" name="valve_model_id" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+            <select id="filterValveModel" name="valve_model_id" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100" data-searchable="true">
                 <option value="">All models</option>
                 @foreach ($filterOptions['valveModels'] as $model)
                     <option value="{{ $model->id }}" @selected($filters['valve_model_id'] === $model->id)>{{ $model->name }}</option>
@@ -136,7 +136,7 @@
         </div>
         <div>
             <label for="filterMaterial" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Material</label>
-            <select id="filterMaterial" name="material_id" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+            <select id="filterMaterial" name="material_id" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100" data-searchable="true">
                 <option value="">All materials</option>
                 @foreach ($filterOptions['materials'] as $material)
                     <option value="{{ $material->id }}" @selected($filters['material_id'] === $material->id)>{{ $material->code }}</option>
@@ -155,7 +155,7 @@
         </div>
         <div>
             <label for="filterUser" class="block text-xs font-medium text-slate-600 dark:text-slate-300">Created by</label>
-            <select id="filterUser" name="created_by_user_id" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+            <select id="filterUser" name="created_by_user_id" class="tom-select mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100" data-searchable="true">
                 <option value="">All users</option>
                 @foreach ($filterOptions['users'] as $member)
                     <option value="{{ $member->id }}" @selected($filters['created_by_user_id'] === $member->id)>{{ $member->name }}</option>

@@ -40,7 +40,7 @@
 
                     <div>
                         <label for="valve_model_id" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Valve model</label>
-                        <select id="valve_model_id" name="valve_model_id" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <select id="valve_model_id" name="valve_model_id" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true">
                             <option value="">Select a ready model</option>
                             @foreach ($models as $model)
                                 <option value="{{ $model['id'] }}" @selected((string) old('valve_model_id') === (string) $model['id'])>{{ $model['name'] }} — {{ $model['valve_category'] }} — {{ $model['valve_type'] }}</option>
@@ -51,7 +51,7 @@
 
                     <div>
                         <label for="dimension_id" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Dimension</label>
-                        <select id="dimension_id" name="dimension_id" required disabled class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:disabled:bg-slate-700">
+                        <select id="dimension_id" name="dimension_id" required disabled class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:disabled:bg-slate-700" data-searchable="true">
                             <option value="">Select a valve model first</option>
                         </select>
                         <p id="dimension-error" class="mt-1 hidden text-sm text-red-700" role="alert"></p>

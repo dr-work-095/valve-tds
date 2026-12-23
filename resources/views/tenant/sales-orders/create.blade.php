@@ -62,7 +62,7 @@
                 <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
                     <div class="sm:col-span-2 lg:col-span-2">
                         <label for="customer_id" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Customer</label>
-                        <select id="customer_id" name="customer_id" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <select id="customer_id" name="customer_id" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true">
                             <option value="">Select customer</option>
                             @foreach ($customers as $customer)
                                 <option value="{{ $customer->id }}"
@@ -173,7 +173,7 @@
                 <div class="space-y-2">
                     <div>
                         <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Valve / item selection</label>
-                        <select name="items[__INDEX__][valve_selection]" class="tom-select valve-selection w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <select name="items[__INDEX__][valve_selection]" class="tom-select valve-selection w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true">
                             <option value="">Select valve with dimension or enter a custom item below</option>
                             @foreach ($valveOptions as $option)
                                 <option value="{{ $option['value'] }}"
@@ -220,7 +220,7 @@
                     </div>
                     <div class="lg:col-span-2">
                         <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Tax slab</label>
-                        <select name="items[__INDEX__][tax_group_id]" class="tom-select tax-group-id w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <select name="items[__INDEX__][tax_group_id]" class="tom-select tax-group-id w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true">
                             <option value="">No Tax (0%)</option>
                             @foreach ($taxGroups as $group)
                                 <option value="{{ $group->id }}">{{ $group->name }} ({{ number_format((float) $group->total_rate, 2) }}%)</option>

@@ -94,7 +94,7 @@
             </div>
             <div class="flex flex-col gap-2 sm:flex-row">
                 <label class="sr-only" for="tenantPlan">Filter by plan</label>
-                <select id="tenantPlan" class="tom-select rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <select id="tenantPlan" class="tom-select rounded-lg border border-slate-300 px-3 py-2 text-sm" data-searchable="true">
                     <option value="">All plans</option>
                     @foreach ($plans as $plan)
                         <option value="{{ $plan->id }}">{{ $plan->name }}{{ $plan->is_active ? '' : ' (inactive)' }}</option>

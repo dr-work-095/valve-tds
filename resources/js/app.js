@@ -46,7 +46,9 @@ export function initializeTomSelectElements(root = document) {
             hideSelected: false,
             maxOptions: null,
             placeholder,
-            controlInput: searchable ? '<input type="text" autocomplete="off" size="1" />' : null,
+            controlInput: searchable
+                ? '<input type="text" autocomplete="off" size="1" />'
+                : '<input type="text" tabindex="-1" aria-hidden="true" autocomplete="off" class="ts-no-search" />',
             searchField: searchable ? ['text'] : [],
             onInitialize() {
                 select.dataset.tomSelectInitialized = 'true';
