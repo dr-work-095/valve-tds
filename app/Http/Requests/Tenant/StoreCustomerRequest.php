@@ -19,6 +19,13 @@ class StoreCustomerRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $stateCode = trim((string) $this->input('state_code', ''));
+        // If a GSTIN was submitted, the state code must match the one derived from it.
+        if (!empty($this->input('gstin', '')) && $stateCode !== '') {
+            $inferred = IndianGstHelper::inferStateCodeFromGstin($this->input('gstin', ''));
+            if ($inferred !== $stateCode) {
+                $this->errors()->add('state_code', 'The state code does not match the GSTIN-derived state.');
+            }
+        }
         $this->merge([
             'state_code' => $stateCode !== '' ? $stateCode : null,
         ]);

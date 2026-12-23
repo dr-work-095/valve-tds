@@ -75,11 +75,42 @@
             const gstinInput = document.getElementById('gstin');
             const stateSelect = document.getElementById('state_code');
             if (!gstinInput || !stateSelect) return;
+
+            // Track whether the currently selected state was auto-derived from GSTIN,
+            // so we do not override a manual selection and can reset if GSTIN is cleared.
+            let stateAutoDerived = false;
+
+            const resetAutoState = () => {
+                if (stateAutoDerived && stateSelect.value !== '') {
+                    stateSelect.value = '';
+                    stateAutoDerived = false;
+                }
+            };
+
             gstinInput.addEventListener('input', () => {
+                const value = gstinInput.value.trim().toUpperCase();
+                const isValidPattern = /^([0-9]{2})[A-Z0-9]{13}$/.test(value);
+
+                // Clear auto-derived state when GSTIN is removed or becomes invalid
+                if (!isValidPattern) {
+                    if (stateAutoDerived) resetAutoState();
+                    return;
+                }
+
+                // Never override an already-selected state (manual entry wins)
                 if (stateSelect.value !== '') return;
-                const match = gstinInput.value.trim().toUpperCase().match(/^([0-9]{2})[A-Z0-9]{13}$/);
+
+                const match = value.match(/^([0-9]{2})[A-Z0-9]{13}$/);
                 if (match && stateSelect.querySelector(`option[value="${match[1]}"]`)) {
                     stateSelect.value = match[1];
+                    stateAutoDerived = true;
+                }
+            });
+
+            // User manually picked a state: stop treating it as auto-derived
+            stateSelect.addEventListener('change', () => {
+                if (stateSelect.value !== '') {
+                    stateAutoDerived = false;
                 }
             });
         });
