@@ -172,6 +172,9 @@ class TenantOrderGstSnapshotTest extends TestCase
             ->assertSee('GST supply type')
             ->assertSee('HSN / SAC')
             ->assertSee('Tax slab')
+            ->assertSee('data-load-url="'.route('tenant.contacts.lookup').'"', false)
+            ->assertSee('data-open-modal="supplier-quick-create-modal"', false)
+            ->assertSee('Create supplier')
             ->assertSee('tomselect.setValue', false)
             ->assertSee('itemTaxGroupId', false);
 

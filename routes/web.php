@@ -149,6 +149,8 @@ Route::middleware(['auth:web', 'tenant.initialize'])->group(function () {
         ->name('tenant.contacts.sales-orders.data');
     Route::get('/contacts/{customer}/purchase-orders/data', PurchaseOrderDataTableController::class)
         ->name('tenant.contacts.purchase-orders.data');
+    Route::get('/contacts/lookup', [CustomerController::class, 'lookup'])
+        ->name('tenant.contacts.lookup');
     Route::get('/contacts/data', CustomerDataTableController::class)->name('tenant.contacts.data');
     Route::resource('contacts', CustomerController::class)
         ->parameters(['contacts' => 'customer'])

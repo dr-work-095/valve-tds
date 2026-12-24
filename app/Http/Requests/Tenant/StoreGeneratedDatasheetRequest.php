@@ -7,6 +7,7 @@ use App\Enums\DatasheetCompliance;
 use App\Enums\FireSafeTestStandard;
 use App\Enums\ValveCategory;
 use App\Enums\ValveType;
+use App\Models\Customer;
 use App\Models\ValveModel;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -38,6 +39,23 @@ class StoreGeneratedDatasheetRequest extends FormRequest
             if (is_array($selection)) {
                 $merge['valve_model_id'] = $selection['valve_model_id'];
                 $merge['dimension_id'] = $selection['dimension_id'];
+                if (isset($selection['customer_id'])) {
+                    $merge['customer_id'] = $selection['customer_id'];
+                }
+            }
+        }
+
+        $customerId = (int) ($merge['customer_id'] ?? $this->input('customer_id', 0));
+        if ($customerId > 0) {
+            $customer = Customer::query()
+                ->whereKey($customerId)
+                ->where('is_active', true)
+                ->whereNull('deleted_at')
+                ->first();
+
+            if ($customer) {
+                $merge['customer_id'] = $customer->getKey();
+                $merge['client_name'] = $customer->name;
             }
         }
 
@@ -90,7 +108,14 @@ class StoreGeneratedDatasheetRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'client_name' => ['required', 'string', 'max:255'],
+            'customer_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('tenant.customers', 'id')
+                    ->where('is_active', true)
+                    ->whereNull('deleted_at'),
+            ],
+            'client_name' => ['required_without:customer_id', 'nullable', 'string', 'max:255'],
             'project_reference' => ['nullable', 'string', 'max:255'],
             'document_number' => ['nullable', 'string', 'max:100'],
             'document_revision' => ['required', 'string', 'max:10', 'regex:/\ARev [0-9]{1,6}\z/'],

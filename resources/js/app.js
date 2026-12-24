@@ -38,22 +38,57 @@ export function initializeTomSelectElements(root = document) {
             plugins.push('clear_button');
         }
 
-        new TomSelect(select, {
+        const loadUrl = select.dataset.loadUrl;
+        const loadMinLength = Number.parseInt(select.dataset.loadMinLength || '0', 10);
+        const dropdownParent = select.dataset.dropdownParent;
+        const options = {
             plugins,
             create: false,
             persist: false,
             allowEmptyOption: Boolean(placeholder || allowClear),
             hideSelected: false,
             maxOptions: null,
+            preload: loadUrl ? 'focus' : false,
+            loadThrottle: 300,
+            ...(dropdownParent ? { dropdownParent } : {}),
             placeholder,
             controlInput: searchable
                 ? '<input type="text" autocomplete="off" size="1" />'
                 : '<input type="text" tabindex="-1" aria-hidden="true" autocomplete="off" class="ts-no-search" />',
             searchField: searchable ? ['text'] : [],
+            shouldLoad(query) {
+                return Boolean(loadUrl) && query.length >= loadMinLength;
+            },
             onInitialize() {
                 select.dataset.tomSelectInitialized = 'true';
             },
-        });
+        };
+
+        if (loadUrl) {
+            options.load = (query, callback) => {
+                if (query.length < loadMinLength) {
+                    callback();
+                    return;
+                }
+
+                const url = new URL(loadUrl, window.location.origin);
+                url.searchParams.set('q', query);
+                url.searchParams.set('limit', '20');
+
+                fetch(url.toString(), {
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin',
+                })
+                    .then((response) => {
+                        if (!response.ok) throw new Error('Contact lookup failed');
+                        return response.json();
+                    })
+                    .then((payload) => callback(payload.results || []))
+                    .catch(() => callback());
+            };
+        }
+
+        new TomSelect(select, options);
     });
 }
 

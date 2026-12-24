@@ -74,6 +74,60 @@ class TenantContactTest extends TestCase
         tenancy()->end();
     }
 
+    public function test_contact_lookup_supports_tom_select_search_and_excludes_inactive_contacts(): void
+    {
+        [$tenant, $user] = $this->createTenantUser();
+        $this->prepareTenantDatabase($tenant);
+
+        tenancy()->initialize($tenant);
+        Customer::create([
+            'name' => 'Flow Control Industries',
+            'code' => 'FCI-001',
+            'gstin' => '24AABCG1234A1Z9',
+            'state_code' => '24',
+            'state_name' => 'Gujarat',
+            'is_active' => true,
+        ]);
+        Customer::create([
+            'name' => 'Inactive Flow Partner',
+            'code' => 'IFP-001',
+            'is_active' => false,
+        ]);
+        tenancy()->end();
+
+        $this->actingAs($user, 'web')
+            ->getJson(route('tenant.contacts.lookup', ['q' => 'flow']))
+            ->assertOk()
+            ->assertJsonCount(1, 'results')
+            ->assertJsonPath('results.0.text', 'Flow Control Industries — FCI-001')
+            ->assertJsonPath('results.0.state_code', '24')
+            ->assertJsonPath('results.0.state_name', 'Gujarat');
+    }
+
+    public function test_contact_quick_create_returns_json_and_resolves_state(): void
+    {
+        [$tenant, $user] = $this->createTenantUser();
+        $this->prepareTenantDatabase($tenant);
+
+        $this->actingAs($user, 'web')
+            ->postJson(route('tenant.contacts.store'), [
+                'name' => 'New Gujarat Customer',
+                'gstin' => '24AABCG1234A1Z9',
+                'state_code' => '24',
+                'is_active' => true,
+            ])
+            ->assertCreated()
+            ->assertJsonPath('contact.name', 'New Gujarat Customer')
+            ->assertJsonPath('contact.state_code', '24')
+            ->assertJsonPath('contact.state_name', 'Gujarat');
+
+        tenancy()->initialize($tenant);
+        $contact = Customer::where('name', 'New Gujarat Customer')->firstOrFail();
+        $this->assertSame('24', $contact->state_code);
+        $this->assertSame('Gujarat', $contact->state_name);
+        tenancy()->end();
+    }
+
     public function test_contact_names_and_codes_must_be_unique(): void
     {
         [$tenant, $user] = $this->createTenantUser();

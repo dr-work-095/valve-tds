@@ -12,8 +12,10 @@ use App\Http\Requests\Tenant\PrepareGeneratedDatasheetRequest;
 use App\Http\Requests\Tenant\PreviewGeneratedDatasheetRequest;
 use App\Http\Requests\Tenant\StoreGeneratedDatasheetRequest;
 use App\Jobs\GenerateDatasheetPdfJob;
+use App\Models\Customer;
 use App\Models\GeneratedDatasheet;
 use App\Models\Material;
+use App\Models\State;
 use App\Models\ValveDimension;
 use App\Models\ValveModel;
 use App\Support\DatasheetSnapshotBuilder;
@@ -59,6 +61,11 @@ class DatasheetController extends Controller
         return view('tenant.datasheets.create', [
             'user' => Auth::guard('web')->user(),
             'tenant' => tenancy()->tenant,
+            'customers' => Customer::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'code', 'gstin', 'state_code', 'state_name', 'billing_address', 'shipping_address']),
+            'states' => State::activeOrdered()->get(),
             'models' => (new ValveModelReadiness)->selectableQuery()
                 ->orderBy('name')
                 ->get()
@@ -116,6 +123,26 @@ class DatasheetController extends Controller
         }
 
         $editorSelection = $selection;
+        if (! empty($editorSelection['customer_id'])) {
+            $customer = Customer::query()
+                ->whereKey((int) $editorSelection['customer_id'])
+                ->where('is_active', true)
+                ->whereNull('deleted_at')
+                ->first();
+
+            if ($customer) {
+                $editorSelection['client'] = [
+                    'id' => $customer->getKey(),
+                    'name' => $customer->name,
+                    'code' => $customer->code,
+                    'gstin' => $customer->gstin,
+                    'state_code' => $customer->state_code,
+                    'state_name' => $customer->state_name,
+                    'billing_address' => $customer->billing_address,
+                    'shipping_address' => $customer->shipping_address,
+                ];
+            }
+        }
 
         $bomMaterials = [];
         $bomTemplates = $model->bomTemplates()
@@ -324,6 +351,7 @@ class DatasheetController extends Controller
             $datasheet = GeneratedDatasheet::create([
                 'created_by_user_id' => (int) Auth::guard('web')->id(),
                 'valve_model_id' => (int) $validated['valve_model_id'],
+                'customer_id' => isset($validated['customer_id']) ? (int) $validated['customer_id'] : null,
                 'document_number' => $base,
                 'revision' => $validated['document_revision'],
                 'client_name' => $validated['client_name'],
@@ -390,6 +418,7 @@ class DatasheetController extends Controller
                 ...$locked->only([
                     'created_by_user_id',
                     'valve_model_id',
+                    'customer_id',
                     'document_number',
                     'parent_datasheet_id',
                     'client_name',
@@ -481,6 +510,27 @@ class DatasheetController extends Controller
         $company = (array) (DB::connection('tenant')->table('company_settings')->where('id', 1)->first() ?? []);
         $input = $validated;
         $input['client_name'] = $validated['client_name'] ?? null;
+
+        if (! empty($validated['customer_id'])) {
+            $customer = Customer::query()
+                ->whereKey((int) $validated['customer_id'])
+                ->where('is_active', true)
+                ->whereNull('deleted_at')
+                ->first();
+
+            if ($customer) {
+                $input['client'] = [
+                    'id' => $customer->getKey(),
+                    'name' => $customer->name,
+                    'code' => $customer->code,
+                    'gstin' => $customer->gstin,
+                    'state_code' => $customer->state_code,
+                    'state_name' => $customer->state_name,
+                    'billing_address' => $customer->billing_address,
+                    'shipping_address' => $customer->shipping_address,
+                ];
+            }
+        }
 
         return $snapshotBuilder->build(
             $model,

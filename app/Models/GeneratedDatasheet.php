@@ -12,6 +12,7 @@ class GeneratedDatasheet extends Model
     protected $fillable = [
         'created_by_user_id',
         'valve_model_id',
+        'customer_id',
         'document_number',
         'revision',
         'parent_datasheet_id',
@@ -32,5 +33,10 @@ class GeneratedDatasheet extends Model
     public function valveModel(): BelongsTo
     {
         return $this->belongsTo(ValveModel::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
     }
 }

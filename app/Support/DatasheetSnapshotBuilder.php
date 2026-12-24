@@ -107,6 +107,7 @@ class DatasheetSnapshotBuilder
             ],
             'bom' => $bom,
             'client_name' => $input['client_name'],
+            'client' => $input['client'] ?? null,
             'project_reference' => $input['project_reference'] ?? null,
             'notes' => $input['notes'] ?? null,
             'datasheet_fields' => $input['datasheet_fields'] ?? [],

@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests\Tenant;
 
+use App\Models\Customer;
 use App\Models\ValveDimension;
 use App\Support\ValveModelReadiness;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class PrepareGeneratedDatasheetRequest extends FormRequest
@@ -14,10 +16,38 @@ class PrepareGeneratedDatasheetRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $customerId = $this->integer('customer_id');
+        if ($customerId < 1) {
+            return;
+        }
+
+        $customer = Customer::query()
+            ->whereKey($customerId)
+            ->where('is_active', true)
+            ->whereNull('deleted_at')
+            ->first();
+
+        if ($customer) {
+            $this->merge([
+                'customer_id' => $customer->getKey(),
+                'client_name' => $customer->name,
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         return [
-            'client_name' => ['required', 'string', 'max:255'],
+            'customer_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('tenant.customers', 'id')
+                    ->where('is_active', true)
+                    ->whereNull('deleted_at'),
+            ],
+            'client_name' => ['required_without:customer_id', 'nullable', 'string', 'max:255'],
             'project_reference' => ['nullable', 'string', 'max:255'],
             'document_number' => ['nullable', 'string', 'max:100'],
             'valve_model_id' => ['required', 'integer', 'exists:tenant.valve_models,id'],

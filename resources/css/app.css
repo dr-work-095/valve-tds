@@ -521,6 +521,10 @@ html.dark .app-datatable .paginate_button.current:hover {
     overflow: hidden;
 }
 
+body > .ts-dropdown {
+    z-index: 10000;
+}
+
 .ts-dropdown .dropdown-input-wrap {
     padding: 6px;
 }

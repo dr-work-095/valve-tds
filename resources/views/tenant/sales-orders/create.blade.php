@@ -62,15 +62,22 @@
                 <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
                     <div class="sm:col-span-2 lg:col-span-2">
                         <label for="customer_id" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Customer</label>
-                        <select id="customer_id" name="customer_id" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true">
-                            <option value="">Select customer</option>
-                            @foreach ($customers as $customer)
-                                <option value="{{ $customer->id }}"
-                                    data-state-code="{{ $customer->state_code ?? '' }}"
-                                    data-state-name="{{ $customer->state_name ?? '' }}"
-                                    @selected((string) old('customer_id', $salesOrder->customer_id ?? '') === (string) $customer->id)>{{ $customer->name }}@if ($customer->code) — {{ $customer->code }}@endif</option>
-                            @endforeach
-                        </select>
+                        <div class="flex items-center gap-2">
+                            <select id="customer_id" name="customer_id" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true" data-load-url="{{ route('tenant.contacts.lookup') }}" data-load-min-length="0">
+                                <option value="">Select customer</option>
+                                @php
+                                    $selectedCustomerId = (string) old('customer_id', $salesOrder->customer_id ?? '');
+                                    $selectedCustomer = $customers->first(fn ($customer) => (string) $customer->id === $selectedCustomerId);
+                                @endphp
+                                @if ($selectedCustomer)
+                                    <option value="{{ $selectedCustomer->id }}"
+                                        data-state-code="{{ $selectedCustomer->state_code ?? '' }}"
+                                        data-state-name="{{ $selectedCustomer->state_name ?? '' }}"
+                                        selected>{{ $selectedCustomer->name }}@if ($selectedCustomer->code) — {{ $selectedCustomer->code }}@endif</option>
+                                @endif
+                            </select>
+                            <button type="button" data-open-modal="customer-quick-create-modal" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-200 text-lg font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300" aria-label="Create customer" title="Create customer">+</button>
+                        </div>
                     </div>
                     <div>
                         <label for="customer_po_number" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Customer PO / reference</label>
@@ -143,6 +150,12 @@
                 </button>
             </div>
         </form>
+        @include('tenant.contacts.quick-create-modal', [
+            'modalId' => 'customer-quick-create-modal',
+            'targetSelectId' => 'customer_id',
+            'title' => 'Create customer',
+            'states' => $states,
+        ])
     </div>
 
     <template id="lineItemTemplate">
@@ -251,9 +264,11 @@
                 const round2 = (val) => Math.round((val + Number.EPSILON) * 100) / 100;
 
                 function deriveTaxContext() {
-                    const opt = customerSelect?.selectedOptions[0];
-                    const partyStateCode = opt?.dataset.stateCode || '';
-                    const partyStateName = opt?.dataset.stateName || '';
+                    const selectedValue = customerSelect?.tomselect?.getValue() || customerSelect?.value || '';
+                    const tomSelectOption = selectedValue ? customerSelect?.tomselect?.options[selectedValue] : null;
+                    const nativeOption = customerSelect?.selectedOptions[0];
+                    const partyStateCode = tomSelectOption?.state_code || nativeOption?.dataset.stateCode || '';
+                    const partyStateName = tomSelectOption?.state_name || nativeOption?.dataset.stateName || '';
                     let supplyType = 'intra_state';
 
                     if (partyStateCode === '96') {

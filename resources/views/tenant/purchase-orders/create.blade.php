@@ -51,15 +51,22 @@
                 <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
                     <div class="sm:col-span-2 lg:col-span-2">
                         <label for="supplier_id" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Supplier</label>
-                        <select id="supplier_id" name="supplier_id" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true">
-                            <option value="">Select supplier / outsourcer</option>
-                            @foreach ($suppliers as $supplier)
-                                <option value="{{ $supplier['id'] }}"
-                                    data-state-code="{{ $supplier['state_code'] ?? '' }}"
-                                    data-state-name="{{ $supplier['state_name'] ?? '' }}"
-                                    @selected((string) old('supplier_id', $purchaseOrder->supplier_id ?? '') === (string) $supplier['id'])>{{ $supplier['name'] }}@if ($supplier['code']) — {{ $supplier['code'] }}@endif</option>
-                            @endforeach
-                        </select>
+                        <div class="flex items-center gap-2">
+                            <select id="supplier_id" name="supplier_id" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true" data-load-url="{{ route('tenant.contacts.lookup') }}" data-load-min-length="0">
+                                <option value="">Select supplier / outsourcer</option>
+                                @php
+                                    $selectedSupplierId = (string) old('supplier_id', $purchaseOrder->supplier_id ?? '');
+                                    $selectedSupplier = collect($suppliers)->first(fn ($supplier) => (string) $supplier['id'] === $selectedSupplierId);
+                                @endphp
+                                @if ($selectedSupplier)
+                                    <option value="{{ $selectedSupplier['id'] }}"
+                                        data-state-code="{{ $selectedSupplier['state_code'] ?? '' }}"
+                                        data-state-name="{{ $selectedSupplier['state_name'] ?? '' }}"
+                                        selected>{{ $selectedSupplier['name'] }}@if ($selectedSupplier['code']) — {{ $selectedSupplier['code'] }}@endif</option>
+                                @endif
+                            </select>
+                            <button type="button" data-open-modal="supplier-quick-create-modal" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-200 text-lg font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300" aria-label="Create supplier" title="Create supplier">+</button>
+                        </div>
                     </div>
                     <div>
                         <label for="order_date" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Order date</label>
@@ -121,6 +128,12 @@
                 <button type="submit" name="action" value="approve" class="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">Save and approve</button>
             </div>
         </form>
+        @include('tenant.contacts.quick-create-modal', [
+            'modalId' => 'supplier-quick-create-modal',
+            'targetSelectId' => 'supplier_id',
+            'title' => 'Create supplier',
+            'states' => $states,
+        ])
     </div>
 
     <template id="lineItemTemplate">
@@ -327,9 +340,11 @@
                 }
 
                 supplierSelect?.addEventListener('change', () => {
-                    const opt = supplierSelect.selectedOptions[0];
-                    const partyStateCode = opt?.dataset.stateCode || '';
-                    const partyStateName = opt?.dataset.stateName || '';
+                    const selectedValue = supplierSelect?.tomselect?.getValue() || supplierSelect?.value || '';
+                    const tomSelectOption = selectedValue ? supplierSelect?.tomselect?.options[selectedValue] : null;
+                    const nativeOption = supplierSelect?.selectedOptions[0];
+                    const partyStateCode = tomSelectOption?.state_code || nativeOption?.dataset.stateCode || '';
+                    const partyStateName = tomSelectOption?.state_name || nativeOption?.dataset.stateName || '';
                     if (placeOfSupplyInput && partyStateCode) {
                         placeOfSupplyInput.value = partyStateName ? `${partyStateCode} - ${partyStateName}` : partyStateCode;
                     }

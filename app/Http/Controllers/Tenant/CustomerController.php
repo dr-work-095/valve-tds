@@ -9,7 +9,9 @@ use App\Models\Customer;
 use App\Models\State;
 use App\Support\IndianGstHelper;
 use App\Support\UserActivityService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -46,7 +48,7 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function store(StoreCustomerRequest $request): RedirectResponse
+    public function store(StoreCustomerRequest $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validated();
         $customer = Customer::create([
@@ -59,7 +61,63 @@ class CustomerController extends Controller
             "Contact {$customer->name} created.",
         );
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'contact' => [
+                    'id' => $customer->getKey(),
+                    'name' => $customer->name,
+                    'code' => $customer->code,
+                    'gstin' => $customer->gstin,
+                    'state_code' => $customer->state_code,
+                    'state_name' => $customer->state_name,
+                    'billing_address' => $customer->billing_address,
+                    'shipping_address' => $customer->shipping_address,
+                ],
+            ], 201);
+        }
+
         return redirect()->route('tenant.contacts.index')->with('status', 'Contact created.');
+    }
+
+    public function lookup(Request $request): JsonResponse
+    {
+        $search = trim((string) $request->query('q', ''));
+        $limit = min(max((int) $request->query('limit', 20), 1), 50);
+
+        $customers = Customer::query()
+            ->where('is_active', true)
+            ->where(function ($query) use ($search): void {
+                if ($search === '') {
+                    return;
+                }
+
+                $query->where('name', 'like', "%{$search}%")
+                    ->orWhere('code', 'like', "%{$search}%")
+                    ->orWhere('gstin', 'like', "%{$search}%");
+            })
+            ->orderBy('name')
+            ->limit($limit)
+            ->get(['id', 'name', 'code', 'gstin', 'state_code', 'state_name']);
+
+        $results = $customers->map(function (Customer $customer): array {
+            $label = $customer->name;
+            if ($customer->code) {
+                $label .= ' — '.$customer->code;
+            }
+
+            return [
+                'value' => (string) $customer->getKey(),
+                'text' => $label,
+                'name' => $customer->name,
+                'state_code' => $customer->state_code,
+                'state_name' => $customer->state_name,
+                'gstin' => $customer->gstin,
+                'billing_address' => $customer->billing_address,
+                'shipping_address' => $customer->shipping_address,
+            ];
+        })->values();
+
+        return response()->json(['results' => $results]);
     }
 
     public function show(int $customer): View

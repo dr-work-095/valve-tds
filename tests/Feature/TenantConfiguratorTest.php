@@ -4,6 +4,7 @@ use App\Enums\DatasheetAccessory;
 use App\Enums\DatasheetCompliance;
 use App\Enums\FireSafeTestStandard;
 use App\Jobs\GenerateDatasheetPdfJob;
+use App\Models\Customer;
 use App\Models\GeneratedDatasheet;
 use App\Models\Material;
 use App\Models\Tenant;
@@ -719,6 +720,10 @@ class TenantConfiguratorTest extends TestCase
             ->assertOk()
             ->assertSee('Step 1 of 2')
             ->assertSee('name="client_name"', false)
+            ->assertSee('name="customer_id"', false)
+            ->assertSee('data-load-url="'.route('tenant.contacts.lookup').'"', false)
+            ->assertSee('data-open-modal="datasheet-client-quick-create-modal"', false)
+            ->assertSee('Add new contact')
             ->assertSee('name="project_reference"', false)
             ->assertSee('name="document_number"', false)
             ->assertSee('valve_model_id', false)
@@ -1435,6 +1440,51 @@ class TenantConfiguratorTest extends TestCase
                 && $job->tenantId === $tenant->id
                 && $job->datasheetId === $datasheet->id,
         )->count());
+        tenancy()->end();
+    }
+
+    public function test_datasheet_setup_selects_contact_and_persists_client_link(): void
+    {
+        Queue::fake();
+        [$tenant, $sales] = $this->createTenantUser('sales');
+        $this->prepareTenantDatabase($tenant);
+        [$model, $dimension, $bom] = $this->createReadyModel($tenant);
+
+        tenancy()->initialize($tenant);
+        $customer = Customer::create([
+            'name' => 'Gujarat Process Valves',
+            'code' => 'GPV-001',
+            'gstin' => '24AABCG1234A1Z9',
+            'state_code' => '24',
+            'state_name' => 'Gujarat',
+            'billing_address' => 'Vadodara, Gujarat',
+            'is_active' => true,
+        ]);
+        tenancy()->end();
+
+        $this->actingAs($sales, 'web')
+            ->get(route('tenant.datasheets.create'))
+            ->assertOk()
+            ->assertSee('data-load-url="'.route('tenant.contacts.lookup').'"', false)
+            ->assertSee('Add new contact');
+
+        $this->actingAs($sales, 'web')->post(route('tenant.datasheets.store'), [
+            'customer_id' => $customer->id,
+            'project_reference' => 'GPV-204',
+            'valve_model_id' => $model->id,
+            'dimension_id' => $dimension->id,
+            'bom_materials' => [[
+                'bom_template_id' => $bom->id,
+                'material_id' => $bom->standard_material_id,
+            ]],
+        ])->assertRedirect(route('tenant.datasheets.index'));
+
+        tenancy()->initialize($tenant);
+        $datasheet = GeneratedDatasheet::firstOrFail();
+        $this->assertSame($customer->id, $datasheet->customer_id);
+        $this->assertSame('Gujarat Process Valves', $datasheet->client_name);
+        $this->assertSame('24AABCG1234A1Z9', $datasheet->selected_specs['client']['gstin']);
+        $this->assertSame('Vadodara, Gujarat', $datasheet->selected_specs['client']['billing_address']);
         tenancy()->end();
     }
 

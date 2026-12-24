@@ -21,9 +21,50 @@
                 @csrf
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div class="sm:col-span-2">
-                        <label for="client_name" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Client name</label>
-                        <input id="client_name" name="client_name" required maxlength="255" value="{{ old('client_name') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <label for="customer_id" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Client name</label>
+                        @php
+                            $selectedCustomerId = (string) old('customer_id');
+                            $selectedClientName = (string) old('client_name');
+                            $selectedCustomer = $customers->first(fn ($customer) => (string) $customer->id === $selectedCustomerId);
+                        @endphp
+                        <div class="flex items-center gap-2">
+                            <select id="customer_id" name="customer_id" class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true" data-load-url="{{ route('tenant.contacts.lookup') }}" data-load-min-length="0">
+                                <option value="">Select client</option>
+                                @if ($selectedCustomer)
+                                    <option value="{{ $selectedCustomer->id }}"
+                                        data-name="{{ $selectedCustomer->name }}"
+                                        data-gstin="{{ $selectedCustomer->gstin ?? '' }}"
+                                        data-state-code="{{ $selectedCustomer->state_code ?? '' }}"
+                                        data-state-name="{{ $selectedCustomer->state_name ?? '' }}"
+                                        data-billing-address="{{ $selectedCustomer->billing_address ?? '' }}"
+                                        data-shipping-address="{{ $selectedCustomer->shipping_address ?? '' }}"
+                                        selected>{{ $selectedCustomer->name }}@if ($selectedCustomer->code) — {{ $selectedCustomer->code }}@endif</option>
+                                @elseif ($selectedClientName !== '')
+                                    <option value="" selected>{{ $selectedClientName }}</option>
+                                @endif
+                            </select>
+                            <button type="button" data-open-modal="datasheet-client-quick-create-modal" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-200 text-lg font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300" aria-label="Add new contact" title="Add new contact">+</button>
+                        </div>
+                        <input id="client_name" name="client_name" type="hidden" value="{{ $selectedClientName }}">
                         @error('client_name')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+                        @error('customer_id')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+
+                        <div id="selected-client-details" class="mt-2 hidden rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300">
+                            <dl class="grid gap-2 sm:grid-cols-2">
+                                <div>
+                                    <dt class="font-medium text-slate-500 dark:text-slate-400">GSTIN</dt>
+                                    <dd id="selected-client-gstin" class="mt-0.5 font-medium">—</dd>
+                                </div>
+                                <div>
+                                    <dt class="font-medium text-slate-500 dark:text-slate-400">State</dt>
+                                    <dd id="selected-client-state" class="mt-0.5 font-medium">—</dd>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <dt class="font-medium text-slate-500 dark:text-slate-400">Address</dt>
+                                    <dd id="selected-client-address" class="mt-0.5 whitespace-pre-line font-medium">—</dd>
+                                </div>
+                            </dl>
+                        </div>
                     </div>
 
                     <div>
@@ -67,6 +108,12 @@
                 </div>
             </form>
         </div>
+        @include('tenant.contacts.quick-create-modal', [
+            'modalId' => 'datasheet-client-quick-create-modal',
+            'targetSelectId' => 'customer_id',
+            'title' => 'Create client',
+            'states' => $states,
+        ])
     </div>
 
     @push('scripts')
@@ -75,11 +122,57 @@
             const dimensionSelect = document.getElementById('dimension_id');
             const dimensionError = document.getElementById('dimension-error');
             const nextButton = document.getElementById('next-step');
+            const customerSelect = document.getElementById('customer_id');
+            const clientNameInput = document.getElementById('client_name');
+            const selectedClientDetails = document.getElementById('selected-client-details');
+            const selectedClientGstin = document.getElementById('selected-client-gstin');
+            const selectedClientState = document.getElementById('selected-client-state');
+            const selectedClientAddress = document.getElementById('selected-client-address');
             const lookupUrl = @json(route('tenant.datasheets.lookups.model', '__MODEL__'));
             const oldDimensionId = @json((string) old('dimension_id', ''));
 
             function updateNextButton() {
-                nextButton.disabled = dimensionSelect.disabled || !dimensionSelect.value;
+                const hasClient = clientNameInput.value.trim() !== '';
+                nextButton.disabled = dimensionSelect.disabled || !dimensionSelect.value || !hasClient;
+            }
+
+            function updateSelectedClient() {
+                const selectedValue = customerSelect?.tomselect?.getValue() || customerSelect?.value || '';
+                const tomSelectOption = selectedValue ? customerSelect?.tomselect?.options[selectedValue] : null;
+                const nativeOption = customerSelect?.selectedOptions[0];
+                const name = tomSelectOption?.name || nativeOption?.dataset.name || '';
+                const gstin = tomSelectOption?.gstin || nativeOption?.dataset.gstin || '';
+                const stateCode = tomSelectOption?.state_code || nativeOption?.dataset.stateCode || '';
+                const stateName = tomSelectOption?.state_name || nativeOption?.dataset.stateName || '';
+                const billingAddress = tomSelectOption?.billing_address || nativeOption?.dataset.billingAddress || '';
+                const shippingAddress = tomSelectOption?.shipping_address || nativeOption?.dataset.shippingAddress || '';
+                const address = billingAddress || shippingAddress || '';
+
+                if (selectedValue) {
+                    clientNameInput.value = name;
+                    selectedClientGstin.textContent = gstin || '—';
+                    selectedClientState.textContent = stateName
+                        ? (stateCode ? `${stateCode} - ${stateName}` : stateName)
+                        : (stateCode || '—');
+                    selectedClientAddress.textContent = address || '—';
+                    selectedClientDetails.classList.remove('hidden');
+                } else {
+                    clientNameInput.value = '';
+                    selectedClientDetails.classList.add('hidden');
+                    selectedClientGstin.textContent = '—';
+                    selectedClientState.textContent = '—';
+                    selectedClientAddress.textContent = '—';
+                }
+
+                updateNextButton();
+            }
+
+            customerSelect?.addEventListener('change', updateSelectedClient);
+            if (customerSelect?.tomselect) {
+                customerSelect.tomselect.on('change', updateSelectedClient);
+            }
+            if (customerSelect?.value) {
+                updateSelectedClient();
             }
 
             async function loadDimensions() {
