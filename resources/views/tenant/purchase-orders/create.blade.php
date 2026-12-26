@@ -31,28 +31,28 @@
     ])->values()->all();
 @endphp
 <x-layouts.dashboard :page-title="$editing ? 'Edit purchase order' : 'New purchase order'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="p-3 sm:p-4">
-        <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <h1 class="text-xl font-semibold text-slate-900 dark:text-white">{{ $editing ? 'Edit purchase order' : 'New purchase order' }}</h1>
-            <div class="rounded-md bg-slate-100 px-2.5 py-1.5 text-xs text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-                PO number: <span class="font-semibold text-slate-900 dark:text-white">{{ $editing ? $purchaseOrder->order_number : 'Auto-generated' }}</span>
+    <div class="page-container page-container--compact">
+        <div class="page-header page-header--stack">
+            <h1 class="page-title page-title--sm">{{ $editing ? 'Edit purchase order' : 'New purchase order' }}</h1>
+            <div class="meta-pill">
+                PO number: <strong>{{ $editing ? $purchaseOrder->order_number : 'Auto-generated' }}</strong>
             </div>
         </div>
 
         @if ($errors->any())
-            <div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-                <ul class="list-disc pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            <div class="alert alert-error" role="alert">
+                <ul class="alert-list">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
             </div>
         @endif
         <form id="purchaseOrderForm" method="POST" action="{{ $editing ? route('tenant.purchase-orders.update', $purchaseOrder) : route('tenant.purchase-orders.store') }}">
             @csrf
             @if ($editing) @method('PUT') @endif
             <section>
-                <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
-                    <div class="sm:col-span-2 lg:col-span-2">
-                        <label for="supplier_id" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Supplier</label>
-                        <div class="flex items-center gap-2">
-                            <select id="supplier_id" name="supplier_id" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true" data-load-url="{{ route('tenant.contacts.lookup') }}" data-load-min-length="0">
+                <div class="form-grid form-grid--tight form-grid--6">
+                    <div class="sm-col-span-2 lg-col-span-2">
+                        <label for="supplier_id" class="form-label">Supplier</label>
+                        <div class="input-row">
+                            <select id="supplier_id" name="supplier_id" required class="tom-select form-control" data-searchable="true" data-load-url="{{ route('tenant.contacts.lookup') }}" data-load-min-length="0">
                                 <option value="">Select supplier / outsourcer</option>
                                 @php
                                     $selectedSupplierId = (string) old('supplier_id', $purchaseOrder->supplier_id ?? '');
@@ -65,28 +65,28 @@
                                         selected>{{ $selectedSupplier['name'] }}@if ($selectedSupplier['code']) — {{ $selectedSupplier['code'] }}@endif</option>
                                 @endif
                             </select>
-                            <button type="button" data-open-modal="supplier-quick-create-modal" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-200 text-lg font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300" aria-label="Create supplier" title="Create supplier">+</button>
+                            <button type="button" data-open-modal="supplier-quick-create-modal" class="btn-square-add" aria-label="Create supplier" title="Create supplier">+</button>
                         </div>
                     </div>
                     <div>
-                        <label for="order_date" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Order date</label>
-                        <input id="order_date" name="order_date" type="date" value="{{ old('order_date', $purchaseOrder?->order_date?->toDateString() ?? now()->toDateString()) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <label for="order_date" class="form-label">Order date</label>
+                        <input id="order_date" name="order_date" type="date" value="{{ old('order_date', $purchaseOrder?->order_date?->toDateString() ?? now()->toDateString()) }}" required class="form-control">
                     </div>
                     <div>
-                        <label for="expected_delivery_date" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Expected delivery</label>
-                        <input id="expected_delivery_date" name="expected_delivery_date" type="date" value="{{ old('expected_delivery_date', $purchaseOrder?->expected_delivery_date?->toDateString()) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <label for="expected_delivery_date" class="form-label">Expected delivery</label>
+                        <input id="expected_delivery_date" name="expected_delivery_date" type="date" value="{{ old('expected_delivery_date', $purchaseOrder?->expected_delivery_date?->toDateString()) }}" class="form-control">
                     </div>
                     <div>
-                        <label for="tax_supply_type" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">GST supply type</label>
-                        <select id="tax_supply_type" name="tax_supply_type" class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <label for="tax_supply_type" class="form-label">GST supply type</label>
+                        <select id="tax_supply_type" name="tax_supply_type" class="tom-select form-control">
                             <option value="intra_state" @selected(old('tax_supply_type', $purchaseOrder->tax_supply_type ?? 'intra_state') === 'intra_state')>Intra-state (CGST + SGST)</option>
                             <option value="inter_state" @selected(old('tax_supply_type', $purchaseOrder->tax_supply_type ?? 'intra_state') === 'inter_state')>Inter-state (IGST)</option>
                             <option value="export" @selected(old('tax_supply_type', $purchaseOrder->tax_supply_type ?? 'intra_state') === 'export')>Export / Zero-rated</option>
                         </select>
                     </div>
                     <div>
-                        <label for="place_of_supply" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Place of supply</label>
-                        <input id="place_of_supply" name="place_of_supply" list="indianStatesList" maxlength="100" value="{{ old('place_of_supply', $purchaseOrder->place_of_supply ?? '') }}" placeholder="e.g. 24 - Gujarat" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <label for="place_of_supply" class="form-label">Place of supply</label>
+                        <input id="place_of_supply" name="place_of_supply" list="indianStatesList" maxlength="100" value="{{ old('place_of_supply', $purchaseOrder->place_of_supply ?? '') }}" placeholder="e.g. 24 - Gujarat" class="form-control">
                         <datalist id="indianStatesList">
                             @foreach ($states as $state)
                                 <option value="{{ $state->code }} - {{ $state->name }}">
@@ -97,35 +97,35 @@
             </section>
 
             <section class="py-3">
-                <h2 class="mb-2 text-sm font-semibold text-slate-900 dark:text-white">Purchase items</h2>
-                <div id="lineItems" class="space-y-2"></div>
+                <h2 class="section-heading--sm mb-2">Purchase items</h2>
+                <div id="lineItems" class="line-items-stack"></div>
                 <div class="mt-2">
-                    <button id="addLineButton" type="button" class="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300">
-                        <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                    <button id="addLineButton" type="button" class="btn btn-outline-primary">
+                        <i data-lucide="plus" style="width:1rem;height:1rem" aria-hidden="true"></i>
                         Add more
                     </button>
                 </div>
             </section>
 
-            <section class="grid gap-3 border-t border-slate-200 py-3 lg:grid-cols-[1fr_300px] dark:border-slate-700">
+            <section class="split-summary split-summary--compact">
                 <div>
-                    <label for="notes" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Order notes / requirements</label>
-                    <textarea id="notes" name="notes" rows="2" maxlength="4000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" placeholder="Technical, inspection, packing, or commercial instructions">{{ old('notes', $purchaseOrder->notes ?? '') }}</textarea>
+                    <label for="notes" class="form-label">Order notes / requirements</label>
+                    <textarea id="notes" name="notes" rows="2" maxlength="4000" class="form-control" placeholder="Technical, inspection, packing, or commercial instructions">{{ old('notes', $purchaseOrder->notes ?? '') }}</textarea>
                 </div>
-                <dl class="space-y-1.5 rounded-lg bg-slate-50 p-2.5 text-xs dark:bg-slate-900/60">
-                    <div class="flex justify-between"><dt class="text-slate-500">Subtotal</dt><dd id="subtotal" class="font-medium">0.00</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Discount</dt><dd id="discountTotal" class="font-medium">0.00</dd></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Taxable value</dt><dd id="taxableTotal" class="font-medium">0.00</dd></div>
-                    <div id="taxSummaryBreakdown" class="space-y-1"></div>
-                    <div class="flex justify-between"><dt class="text-slate-500">Total tax</dt><dd id="taxTotal" class="font-medium">0.00</dd></div>
-                    <div class="flex justify-between border-t border-slate-200 pt-2 font-semibold dark:border-slate-700"><dt>Order total</dt><dd id="orderTotal">0.00</dd></div>
+                <dl class="summary-box summary-box--compact">
+                    <div class="summary-row"><dt>Subtotal</dt><dd id="subtotal" class="font-medium tabular-nums">0.00</dd></div>
+                    <div class="summary-row"><dt>Discount</dt><dd id="discountTotal" class="font-medium tabular-nums">0.00</dd></div>
+                    <div class="summary-row"><dt>Taxable value</dt><dd id="taxableTotal" class="font-medium tabular-nums">0.00</dd></div>
+                    <div id="taxSummaryBreakdown" class="line-items-stack"></div>
+                    <div class="summary-row"><dt>Total tax</dt><dd id="taxTotal" class="font-medium tabular-nums">0.00</dd></div>
+                    <div class="summary-row summary-row--total"><dt>Order total</dt><dd id="orderTotal" class="tabular-nums">0.00</dd></div>
                 </dl>
             </section>
 
-            <div class="flex items-center justify-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-700">
-                <a href="{{ route('dashboard') }}" class="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300">Cancel</a>
-                <button type="submit" name="action" value="draft" class="rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-600">Save as draft</button>
-                <button type="submit" name="action" value="approve" class="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">Save and approve</button>
+            <div class="form-actions">
+                <a href="{{ route('dashboard') }}" class="btn btn-ghost btn-lg">Cancel</a>
+                <button type="submit" name="action" value="draft" class="btn btn-warning btn-lg">Save as draft</button>
+                <button type="submit" name="action" value="approve" class="btn btn-success btn-lg">Save and approve</button>
             </div>
         </form>
         @include('tenant.contacts.quick-create-modal', [
@@ -137,18 +137,18 @@
     </div>
 
     <template id="lineItemTemplate">
-        <article class="line-item border-l-2 border-blue-200 p-2.5 dark:border-blue-800">
-            <div class="mb-2 flex items-center justify-between">
-                <h3 class="line-title text-xs font-semibold text-slate-700 dark:text-slate-200">Line 1</h3>
-                <button type="button" class="remove-line inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30" aria-label="Remove purchase item">
-                    <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
+        <article class="line-item">
+            <div class="line-item-header">
+                <h3 class="line-title">Line 1</h3>
+                <button type="button" class="remove-line btn-icon btn-icon--sm btn-icon--red" aria-label="Remove purchase item">
+                    <i data-lucide="trash-2" aria-hidden="true"></i>
                 </button>
             </div>
-            <div class="grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-                <div class="space-y-2">
+            <div class="line-item-layout">
+                <div class="line-item-col">
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500">Item</label>
-                        <select name="items[__INDEX__][item_selection]" class="tom-select item-selection w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true">
+                        <label class="form-label form-label--sm">Item</label>
+                        <select name="items[__INDEX__][item_selection]" class="tom-select item-selection form-control form-control--compact" data-searchable="true">
                             <option value="">Select item from master or enter a custom description</option>
                             @foreach ($itemOptions as $option)
                                 <option value="{{ $option['value'] }}"
@@ -159,54 +159,54 @@
                         </select>
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500">Item / service description</label>
-                        <textarea name="items[__INDEX__][description]" required maxlength="500" rows="2" class="description w-full resize-none rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" placeholder="Material, component, processing, or service"></textarea>
+                        <label class="form-label form-label--sm">Item / service description</label>
+                        <textarea name="items[__INDEX__][description]" required maxlength="500" rows="2" class="description form-control form-control--compact form-control--resize-none" placeholder="Material, component, processing, or service"></textarea>
                     </div>
                 </div>
-                <div class="grid content-start gap-2 sm:grid-cols-2 lg:grid-cols-6">
+                <div class="form-grid form-grid--tight form-grid--6" style="align-content:start">
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500">Qty</label>
-                        <input name="items[__INDEX__][quantity]" type="number" min="0.001" step="0.001" value="1" required class="quantity w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm">
+                        <label class="form-label form-label--sm">Qty</label>
+                        <input name="items[__INDEX__][quantity]" type="number" min="0.001" step="0.001" value="1" required class="quantity form-control form-control--compact">
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500">Unit</label>
-                        <select name="items[__INDEX__][unit]" class="tom-select unit w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900">
+                        <label class="form-label form-label--sm">Unit</label>
+                        <select name="items[__INDEX__][unit]" class="tom-select unit form-control form-control--compact">
                             <option value="Nos">Nos</option><option value="Set">Set</option><option value="Kg">Kg</option><option value="Lot">Lot</option><option value="Hrs">Hrs</option>
                         </select>
                     </div>
-                    <div class="lg:col-span-2">
-                        <label class="mb-1 block text-xs font-medium text-slate-500">Unit rate</label>
-                        <input name="items[__INDEX__][unit_price]" type="number" min="0" step="0.01" required class="unit-price w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" placeholder="0.00">
+                    <div class="lg-col-span-2">
+                        <label class="form-label form-label--sm">Unit rate</label>
+                        <input name="items[__INDEX__][unit_price]" type="number" min="0" step="0.01" required class="unit-price form-control form-control--compact" placeholder="0.00">
                     </div>
-                    <div class="lg:col-span-2">
-                        <label class="mb-1 block text-xs font-medium text-slate-500">Line amount</label>
-                        <input class="line-total w-full rounded-md border-0 bg-slate-100 px-2 py-1.5 text-right text-sm font-semibold" value="0.00" readonly>
-                    </div>
-                    <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500">Disc. %</label>
-                        <input name="items[__INDEX__][discount_percentage]" type="number" min="0" max="100" step="0.01" value="0" class="discount-percentage w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm">
+                    <div class="lg-col-span-2">
+                        <label class="form-label form-label--sm">Line amount</label>
+                        <input class="line-total form-control form-control--compact form-control--readonly tabular-nums" value="0.00" readonly>
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500">HSN / SAC</label>
-                        <input name="items[__INDEX__][hsn_code]" type="text" maxlength="20" placeholder="8481" class="hsn-code w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm uppercase">
+                        <label class="form-label form-label--sm">Disc. %</label>
+                        <input name="items[__INDEX__][discount_percentage]" type="number" min="0" max="100" step="0.01" value="0" class="discount-percentage form-control form-control--compact">
                     </div>
-                    <div class="lg:col-span-2">
-                        <label class="mb-1 block text-xs font-medium text-slate-500">Tax slab</label>
-                        <select name="items[__INDEX__][tax_group_id]" class="tom-select tax-group-id w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900" data-searchable="true">
+                    <div>
+                        <label class="form-label form-label--sm">HSN / SAC</label>
+                        <input name="items[__INDEX__][hsn_code]" type="text" maxlength="20" placeholder="8481" class="hsn-code form-control form-control--compact form-control--upper">
+                    </div>
+                    <div class="lg-col-span-2">
+                        <label class="form-label form-label--sm">Tax slab</label>
+                        <select name="items[__INDEX__][tax_group_id]" class="tom-select tax-group-id form-control form-control--compact" data-searchable="true">
                             <option value="">No Tax (0%)</option>
                             @foreach ($taxGroups as $group)
                                 <option value="{{ $group->id }}">{{ $group->name }} ({{ number_format((float) $group->total_rate, 2) }}%)</option>
                             @endforeach
                         </select>
-                        <p class="line-tax-breakdown mt-1 text-[11px] text-slate-500"></p>
+                        <p class="line-tax-breakdown form-hint"></p>
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500">Required date</label>
-                        <input name="items[__INDEX__][delivery_date]" type="date" class="delivery-date w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm">
+                        <label class="form-label form-label--sm">Required date</label>
+                        <input name="items[__INDEX__][delivery_date]" type="date" class="delivery-date form-control form-control--compact">
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500">Supply type</label>
-                        <select name="items[__INDEX__][supply_type]" class="tom-select w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900">
+                        <label class="form-label form-label--sm">Supply type</label>
+                        <select name="items[__INDEX__][supply_type]" class="tom-select form-control form-control--compact">
                             <option value="purchase">Purchase</option><option value="outsourcing">Outsourcing</option><option value="job_work">Job work</option><option value="service">Service</option>
                         </select>
                     </div>
@@ -283,7 +283,7 @@
                         taxSummaryEl.replaceChildren();
                         for (const entry of summaryBuckets.values()) {
                             const row = document.createElement('div');
-                            row.className = 'flex justify-between text-slate-600 dark:text-slate-300';
+                            row.className = 'summary-row summary-row--sub';
                             const dt = document.createElement('dt');
                             dt.textContent = `${entry.name} (${entry.rate}%)`;
                             const dd = document.createElement('dd');

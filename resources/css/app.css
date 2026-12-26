@@ -1,46 +1,26 @@
-@import 'tailwindcss';
+@import './tokens.css';
+@import './layout.css';
+@import './components.css';
+@import './marketing.css';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source '../views/**/*.blade.php';
-
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
 }
 
-@layer base {
-    html,
-    body {
-        max-width: 100%;
-        overflow-x: clip;
-    }
-
-    button {
-        cursor: pointer;
-    }
+html,
+body {
+    max-width: 100%;
+    overflow-x: clip;
 }
 
-@layer components {
-    .nav-create-link {
-        @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-blue-600 transition;
+body {
+    margin: 0;
+}
 
-        @variant hover {
-            @apply bg-blue-50 text-blue-700;
-        }
-
-        @variant focus-visible {
-            @apply outline outline-2 outline-offset-2 outline-blue-600;
-        }
-
-        @variant dark {
-            @apply text-blue-400;
-        }
-
-        @variant dark:hover {
-            @apply bg-slate-700 text-blue-300;
-        }
-    }
+button {
+    cursor: pointer;
 }
 
 .sidebar {
@@ -232,9 +212,9 @@
 .app-datatable .dt-paging-button.current:hover,
 .app-datatable .paginate_button.current,
 .app-datatable .paginate_button.current:hover {
-    border-color: rgb(37 99 235) !important;
-    background: rgb(37 99 235) !important;
-    color: white !important;
+    border-color: var(--primary) !important;
+    background: var(--primary) !important;
+    color: var(--primary-fg) !important;
 }
 
 .app-datatable .dt-paging-button.disabled,
@@ -255,9 +235,9 @@
 
 .app-datatable div.dt-container .dt-paging .dt-paging-button.current,
 .app-datatable div.dt-container .dt-paging .dt-paging-button.current:hover {
-    border-color: rgb(37 99 235) !important;
-    background: rgb(37 99 235) !important;
-    color: white !important;
+    border-color: var(--primary) !important;
+    background: var(--primary) !important;
+    color: var(--primary-fg) !important;
 }
 
 html.dark .app-datatable table.dataTable thead th {
@@ -307,9 +287,9 @@ html.dark .app-datatable .dt-paging-button.current,
 html.dark .app-datatable .dt-paging-button.current:hover,
 html.dark .app-datatable .paginate_button.current,
 html.dark .app-datatable .paginate_button.current:hover {
-    border-color: rgb(37 99 235) !important;
-    background: rgb(37 99 235) !important;
-    color: white !important;
+    border-color: var(--border-strong) !important;
+    background: var(--primary) !important;
+    color: var(--primary-fg) !important;
 }
 
 @media (max-width: 639px) {
@@ -478,8 +458,8 @@ html.dark .app-datatable .paginate_button.current:hover {
 
 .ts-wrapper.focus .ts-control,
 .ts-wrapper.dropdown-active .ts-control {
-    border-color: rgb(59 130 246);
-    box-shadow: 0 0 0 3px rgb(59 130 246 / 20%);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgb(17 17 17 / 12%);
 }
 
 .ts-wrapper.disabled .ts-control {
@@ -544,8 +524,8 @@ body > .ts-dropdown {
 }
 
 .ts-dropdown .dropdown-input:focus {
-    border-color: rgb(59 130 246);
-    box-shadow: 0 0 0 3px rgb(59 130 246 / 20%);
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgb(17 17 17 / 12%);
 }
 
 .ts-dropdown .ts-dropdown-content {

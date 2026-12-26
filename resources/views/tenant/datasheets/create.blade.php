@@ -1,15 +1,15 @@
 <x-layouts.dashboard :page-title="'New datasheet'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="p-4 sm:p-6 lg:p-8">
-        <div class="mx-auto max-w-3xl">
-            <div class="mb-6">
-                <p class="text-sm font-medium text-blue-700 dark:text-blue-300">Step 1 of 2</p>
-                <h1 class="mt-1 text-2xl font-semibold text-slate-900 dark:text-white">New datasheet</h1>
-                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Enter project details and choose the valve configuration.</p>
+    <div class="page-container">
+        <div class="page-container--narrow">
+            <div class="mb-4">
+                <p class="page-eyebrow">Step 1 of 2</p>
+                <h1 class="page-title mt-1">New datasheet</h1>
+                <p class="page-subtitle">Enter project details and choose the valve configuration.</p>
             </div>
 
             @if ($errors->any())
-                <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-                    <ul class="list-disc pl-5">
+                <div class="alert alert-error mb-4" role="alert">
+                    <ul class="report-error-list">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
@@ -19,16 +19,16 @@
 
             <form method="POST" action="{{ route('tenant.datasheets.prepare') }}">
                 @csrf
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div class="sm:col-span-2">
-                        <label for="customer_id" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Client name</label>
+                <div class="form-grid form-grid--2">
+                    <div class="sm-col-span-2">
+                        <label for="customer_id" class="form-label">Client name</label>
                         @php
                             $selectedCustomerId = (string) old('customer_id');
                             $selectedClientName = (string) old('client_name');
                             $selectedCustomer = $customers->first(fn ($customer) => (string) $customer->id === $selectedCustomerId);
                         @endphp
-                        <div class="flex items-center gap-2">
-                            <select id="customer_id" name="customer_id" class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true" data-load-url="{{ route('tenant.contacts.lookup') }}" data-load-min-length="0">
+                        <div class="input-row">
+                            <select id="customer_id" name="customer_id" class="tom-select form-control" data-searchable="true" data-load-url="{{ route('tenant.contacts.lookup') }}" data-load-min-length="0">
                                 <option value="">Select client</option>
                                 @if ($selectedCustomer)
                                     <option value="{{ $selectedCustomer->id }}"
@@ -43,65 +43,65 @@
                                     <option value="" selected>{{ $selectedClientName }}</option>
                                 @endif
                             </select>
-                            <button type="button" data-open-modal="datasheet-client-quick-create-modal" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-200 text-lg font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300" aria-label="Add new contact" title="Add new contact">+</button>
+                            <button type="button" data-open-modal="datasheet-client-quick-create-modal" class="btn-square-add" aria-label="Add new contact" title="Add new contact">+</button>
                         </div>
                         <input id="client_name" name="client_name" type="hidden" value="{{ $selectedClientName }}">
-                        @error('client_name')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
-                        @error('customer_id')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+                        @error('client_name')<p class="form-error mt-1">{{ $message }}</p>@enderror
+                        @error('customer_id')<p class="form-error mt-1">{{ $message }}</p>@enderror
 
-                        <div id="selected-client-details" class="mt-2 hidden rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300">
-                            <dl class="grid gap-2 sm:grid-cols-2">
+                        <div id="selected-client-details" class="form-card hidden">
+                            <dl class="meta-grid meta-grid--2 text-xs">
                                 <div>
-                                    <dt class="font-medium text-slate-500 dark:text-slate-400">GSTIN</dt>
-                                    <dd id="selected-client-gstin" class="mt-0.5 font-medium">—</dd>
+                                    <dt class="text-muted font-medium">GSTIN</dt>
+                                    <dd id="selected-client-gstin" class="font-medium mt-1">—</dd>
                                 </div>
                                 <div>
-                                    <dt class="font-medium text-slate-500 dark:text-slate-400">State</dt>
-                                    <dd id="selected-client-state" class="mt-0.5 font-medium">—</dd>
+                                    <dt class="text-muted font-medium">State</dt>
+                                    <dd id="selected-client-state" class="font-medium mt-1">—</dd>
                                 </div>
-                                <div class="sm:col-span-2">
-                                    <dt class="font-medium text-slate-500 dark:text-slate-400">Address</dt>
-                                    <dd id="selected-client-address" class="mt-0.5 whitespace-pre-line font-medium">—</dd>
+                                <div class="sm-col-span-2">
+                                    <dt class="text-muted font-medium">Address</dt>
+                                    <dd id="selected-client-address" class="whitespace-pre-line font-medium mt-1">—</dd>
                                 </div>
                             </dl>
                         </div>
                     </div>
 
                     <div>
-                        <label for="project_reference" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Project reference</label>
-                        <input id="project_reference" name="project_reference" maxlength="255" value="{{ old('project_reference') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
-                        @error('project_reference')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+                        <label for="project_reference" class="form-label">Project reference</label>
+                        <input id="project_reference" name="project_reference" maxlength="255" value="{{ old('project_reference') }}" class="form-control">
+                        @error('project_reference')<p class="form-error mt-1">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
-                        <label for="document_number" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Document number</label>
-                        <input id="document_number" name="document_number" maxlength="100" value="{{ old('document_number') }}" placeholder="Auto-generated if blank" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
-                        @error('document_number')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+                        <label for="document_number" class="form-label">Document number</label>
+                        <input id="document_number" name="document_number" maxlength="100" value="{{ old('document_number') }}" placeholder="Auto-generated if blank" class="form-control">
+                        @error('document_number')<p class="form-error mt-1">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
-                        <label for="valve_model_id" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Valve model</label>
-                        <select id="valve_model_id" name="valve_model_id" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true">
+                        <label for="valve_model_id" class="form-label">Valve model</label>
+                        <select id="valve_model_id" name="valve_model_id" required class="tom-select form-control" data-searchable="true">
                             <option value="">Select a ready model</option>
                             @foreach ($models as $model)
                                 <option value="{{ $model['id'] }}" @selected((string) old('valve_model_id') === (string) $model['id'])>{{ $model['name'] }} — {{ $model['valve_category'] }} — {{ $model['valve_type'] }}</option>
                             @endforeach
                         </select>
-                        @error('valve_model_id')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+                        @error('valve_model_id')<p class="form-error mt-1">{{ $message }}</p>@enderror
                     </div>
 
                     <div>
-                        <label for="dimension_id" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Dimension</label>
-                        <select id="dimension_id" name="dimension_id" required disabled class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-100 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:disabled:bg-slate-700" data-searchable="true">
+                        <label for="dimension_id" class="form-label">Dimension</label>
+                        <select id="dimension_id" name="dimension_id" required disabled class="tom-select form-control" data-searchable="true">
                             <option value="">Select a valve model first</option>
                         </select>
-                        <p id="dimension-error" class="mt-1 hidden text-sm text-red-700" role="alert"></p>
-                        @error('dimension_id')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+                        <p id="dimension-error" class="form-error hidden mt-1" role="alert"></p>
+                        @error('dimension_id')<p class="form-error mt-1">{{ $message }}</p>@enderror
                     </div>
                 </div>
 
-                <div class="mt-6 flex justify-end">
-                    <button id="next-step" type="submit" disabled class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+                <div class="form-actions mt-6">
+                    <button id="next-step" type="submit" disabled class="btn btn-primary btn-primary--solid">
                         Next
                         <span aria-hidden="true">→</span>
                     </button>

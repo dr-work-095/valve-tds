@@ -5,30 +5,28 @@
     'states' => collect(),
 ])
 
-<dialog id="{{ $modalId }}"
-    style="position: fixed !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; margin: 0 !important;"
-    class="max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-visible rounded-xl border border-slate-200 p-0 shadow-xl backdrop:bg-slate-900/40">
-    <form id="{{ $modalId }}-form" method="POST" action="{{ route('tenant.contacts.store') }}" class="p-5">
+<dialog id="{{ $modalId }}" class="app-dialog">
+    <form id="{{ $modalId }}-form" method="POST" action="{{ route('tenant.contacts.store') }}" class="app-dialog-body">
         @csrf
         <input type="hidden" name="is_active" value="1">
 
-        <div class="mb-4 flex items-center justify-between gap-3">
-            <h2 class="text-lg font-semibold text-slate-900">{{ $title }}</h2>
-            <button type="button" data-close-modal="{{ $modalId }}" class="text-xl leading-none text-slate-500 hover:text-slate-800" aria-label="Close">&times;</button>
+        <div class="app-dialog-header">
+            <h2 class="app-dialog-title">{{ $title }}</h2>
+            <button type="button" data-close-modal="{{ $modalId }}" class="app-dialog-close" aria-label="Close">&times;</button>
         </div>
 
-        <div class="grid gap-3 sm:grid-cols-2">
-            <div class="sm:col-span-2">
-                <label for="{{ $modalId }}-name" class="mb-1 block text-sm font-medium text-slate-700">Contact / company name</label>
-                <input id="{{ $modalId }}-name" name="name" required maxlength="255" autofocus class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <div class="form-grid form-grid--2">
+            <div class="sm-col-span-2">
+                <label for="{{ $modalId }}-name" class="form-label">Contact / company name</label>
+                <input id="{{ $modalId }}-name" name="name" required maxlength="255" autofocus class="form-control">
             </div>
             <div>
-                <label for="{{ $modalId }}-gstin" class="mb-1 block text-sm font-medium text-slate-700">GSTIN</label>
-                <input id="{{ $modalId }}-gstin" name="gstin" maxlength="50" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase">
+                <label for="{{ $modalId }}-gstin" class="form-label">GSTIN</label>
+                <input id="{{ $modalId }}-gstin" name="gstin" maxlength="50" class="form-control form-control--upper">
             </div>
             <div>
-                <label for="{{ $modalId }}-state" class="mb-1 block text-sm font-medium text-slate-700">State</label>
-                <select id="{{ $modalId }}-state" name="state_code" class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" data-searchable="true">
+                <label for="{{ $modalId }}-state" class="form-label">State</label>
+                <select id="{{ $modalId }}-state" name="state_code" class="tom-select form-control" data-searchable="true">
                     <option value="">Select state</option>
                     @foreach ($states as $state)
                         <option value="{{ $state->code }}">{{ $state->displayLabel() }}</option>
@@ -37,11 +35,11 @@
             </div>
         </div>
 
-        <p class="{{ $modalId }}-error mt-3 hidden text-sm text-red-700" role="alert"></p>
+        <p class="{{ $modalId }}-error form-error mt-3 hidden" role="alert"></p>
 
-        <div class="mt-5 flex items-center justify-end gap-2">
-            <button type="button" data-close-modal="{{ $modalId }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Cancel</button>
-            <button type="submit" class="{{ $modalId }}-submit rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Create and select</button>
+        <div class="app-dialog-actions">
+            <button type="button" data-close-modal="{{ $modalId }}" class="btn btn-secondary">Cancel</button>
+            <button type="submit" class="{{ $modalId }}-submit btn btn-primary btn-primary--solid">Create and select</button>
         </div>
     </form>
 </dialog>

@@ -1,13 +1,13 @@
 <x-layouts.dashboard :page-title="'Tenant billing'" :admin-mode="true" :tenant="null" :user="auth('admin')->user()">
-    <div class="p-4">
+    <div class="page-container">
         @include('admin.tenants.partials.navigation', ['activeSection' => 'billing'])
 
         @if (session('status'))
-            <div role="status" class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">{{ session('status') }}</div>
+            <div role="status" class="alert alert-success mb-4">{{ session('status') }}</div>
         @endif
         @if ($errors->any())
-            <div role="alert" class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
-                <ul class="list-inside list-disc">
+            <div role="alert" class="alert alert-error mb-4">
+                <ul class="report-error-list">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
@@ -15,35 +15,35 @@
             </div>
         @endif
 
-        <div class="mb-6">
-            <h1 class="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">Billing and plan configuration</h1>
-            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ $tenant->company_name }} · <span class="font-mono">{{ $tenant->tenant_uid }}</span></p>
+        <div class="mb-4">
+            <h1 class="page-title">Billing and plan configuration</h1>
+            <p class="page-subtitle">{{ $tenant->company_name }} · <span class="font-mono">{{ $tenant->tenant_uid }}</span></p>
         </div>
 
-        <div class="max-w-5xl">
-            <section class="border-b border-slate-200 pb-6 dark:border-slate-700">
-                <h2 class="text-base font-semibold text-slate-900 dark:text-white">Current subscription</h2>
+        <div class="section-stack" style="max-width: 64rem;">
+            <section>
+                <h2 class="section-heading">Current subscription</h2>
                 @if ($subscription)
-                    <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+                    <dl class="meta-grid meta-grid--2 mt-4 text-sm">
                         <div>
-                            <dt class="text-slate-500 dark:text-slate-400">Plan</dt>
-                            <dd class="font-semibold text-slate-900 dark:text-white">{{ $subscription->plan_name }}</dd>
+                            <dt class="text-muted">Plan</dt>
+                            <dd class="font-semibold text-primary-strong">{{ $subscription->plan_name }}</dd>
                         </div>
                         <div>
-                            <dt class="text-slate-500 dark:text-slate-400">Status</dt>
-                            <dd class="font-semibold text-slate-900 dark:text-white">{{ $subscription->status->label() }}</dd>
+                            <dt class="text-muted">Status</dt>
+                            <dd class="font-semibold text-primary-strong">{{ $subscription->status->label() }}</dd>
                         </div>
                         <div>
-                            <dt class="text-slate-500 dark:text-slate-400">Saved price</dt>
-                            <dd class="font-semibold text-slate-900 dark:text-white">{{ $subscription->price === null ? 'Not recorded' : $subscription->currency.' '.number_format((float) $subscription->price, 2) }}</dd>
+                            <dt class="text-muted">Saved price</dt>
+                            <dd class="font-semibold text-primary-strong">{{ $subscription->price === null ? 'Not recorded' : $subscription->currency.' '.number_format((float) $subscription->price, 2) }}</dd>
                         </div>
                         <div>
-                            <dt class="text-slate-500 dark:text-slate-400">Billing interval</dt>
-                            <dd class="font-semibold text-slate-900 dark:text-white">{{ $subscription->intervalLabel() ?? 'Not recorded' }}</dd>
+                            <dt class="text-muted">Billing interval</dt>
+                            <dd class="font-semibold text-primary-strong">{{ $subscription->intervalLabel() ?? 'Not recorded' }}</dd>
                         </div>
-                        <div class="sm:col-span-2">
-                            <dt class="text-slate-500 dark:text-slate-400">Current period</dt>
-                            <dd class="font-semibold text-slate-900 dark:text-white">
+                        <div class="sm-col-span-2">
+                            <dt class="text-muted">Current period</dt>
+                            <dd class="font-semibold text-primary-strong">
                                 {{ $subscription->period_starts_at->format('M j, Y') }}
                                 @if ($subscription->period_ends_at)
                                     - {{ $subscription->period_ends_at->format('M j, Y') }}
@@ -54,19 +54,17 @@
                         </div>
                     </dl>
                 @else
-                    <p class="mt-4 border-l-2 border-amber-500 pl-3 text-sm text-amber-800 dark:text-amber-200">No subscription record exists. Assign an active catalog plan to activate tenant access.</p>
+                    <p class="alert alert-warning mt-4">No subscription record exists. Assign an active catalog plan to activate tenant access.</p>
                 @endif
             </section>
 
-            <section class="border-b border-slate-200 py-6 dark:border-slate-700">
-                <h2 class="text-base font-semibold text-slate-900 dark:text-white">Assign or change plan</h2>
-                <form method="POST" action="{{ route('admin.tenants.billing.plan', $tenant) }}" class="mt-4 max-w-2xl space-y-4">
+            <section>
+                <h2 class="section-heading">Assign or change plan</h2>
+                <form method="POST" action="{{ route('admin.tenants.billing.plan', $tenant) }}" class="mt-4" style="max-width: 42rem; display: flex; flex-direction: column; gap: 1rem;">
                     @csrf
                     <div>
-                        <label for="plan_id" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Plan</label>
-                        <select id="plan_id" name="plan_id" required @disabled($plans->isEmpty())
-                            class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
-                            data-searchable="true">
+                        <label for="plan_id" class="form-label">Plan</label>
+                        <select id="plan_id" name="plan_id" required @disabled($plans->isEmpty()) class="tom-select form-control" data-searchable="true">
                             <option value="">Select a plan</option>
                             @foreach ($plans as $plan)
                                 <option value="{{ $plan->id }}" @selected((string) old('plan_id') === (string) $plan->id)>
@@ -74,130 +72,130 @@
                                 </option>
                             @endforeach
                         </select>
-                        @error('plan_id') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                        @error('plan_id') <p class="form-error mt-1">{{ $message }}</p> @enderror
                         @if ($plans->isEmpty())
-                            <p class="mt-1 text-sm text-amber-800 dark:text-amber-200">No active catalog plans are available.</p>
+                            <p class="text-sm text-warning mt-1">No active catalog plans are available.</p>
                         @endif
                     </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">A plan change starts immediately and does not prorate the previous period. Saved price and limits are snapshots; catalog edits do not change this subscription.</p>
-                    <button type="submit" @disabled($plans->isEmpty())
-                        class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
-                        {{ $subscription ? 'Change plan' : 'Assign plan' }}
-                    </button>
+                    <p class="text-xs text-muted">A plan change starts immediately and does not prorate the previous period. Saved price and limits are snapshots; catalog edits do not change this subscription.</p>
+                    <div>
+                        <button type="submit" @disabled($plans->isEmpty()) class="btn btn-primary btn-primary--solid">
+                            {{ $subscription ? 'Change plan' : 'Assign plan' }}
+                        </button>
+                    </div>
                 </form>
 
                 @if ($subscription)
-                    <form method="POST" action="{{ route('admin.tenants.billing.renew', $tenant) }}" class="mt-5 border-t border-slate-100 pt-4 dark:border-slate-700">
+                    <form method="POST" action="{{ route('admin.tenants.billing.renew', $tenant) }}" class="mt-5" style="border-top: 1px solid var(--border-subtle); padding-top: 1rem;">
                         @csrf
                         @if ($subscription->interval_unit && $subscription->interval_count)
-                            <p class="mb-3 text-xs text-slate-500 dark:text-slate-400">Early renewal preserves unused time. Renewal after expiry starts a new period today.</p>
-                            <button type="submit" class="rounded-lg border border-blue-200 px-4 py-2.5 text-sm font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300 dark:hover:bg-blue-950">Renew subscription</button>
+                            <p class="text-xs text-muted mb-3">Early renewal preserves unused time. Renewal after expiry starts a new period today.</p>
+                            <button type="submit" class="btn btn-outline-primary">Renew subscription</button>
                         @else
-                            <p class="text-xs text-slate-500 dark:text-slate-400">This legacy subscription has no recorded interval. Assign a catalog plan before renewing it.</p>
+                            <p class="text-xs text-muted">This legacy subscription has no recorded interval. Assign a catalog plan before renewing it.</p>
                         @endif
                     </form>
                 @endif
             </section>
-        </div>
 
-        @if ($isAdmin)
-            <section class="max-w-5xl border-b border-slate-200 py-6 dark:border-slate-700">
-                <h2 class="text-base font-semibold text-slate-900 dark:text-white">Admin billing controls</h2>
-                <form method="POST" action="{{ route('admin.tenants.billing.update', $tenant) }}" class="mt-4">
-                    @csrf
-                    @method('PUT')
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        @if ($subscription)
-                            <div>
-                                <label for="status" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Access status</label>
-                                <select id="status" name="status" class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
-                                    <option value="">Keep current ({{ $subscription->status->label() }})</option>
-                                    @foreach ($statuses as $status)
-                                        <option value="{{ $status->value }}" @selected(old('status') === $status->value)>{{ $status->label() }}</option>
-                                    @endforeach
-                                </select>
-                                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">An expired subscription must be renewed before access can be restored.</p>
-                                @error('status') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+            @if ($isAdmin)
+                <section>
+                    <h2 class="section-heading">Admin billing controls</h2>
+                    <form method="POST" action="{{ route('admin.tenants.billing.update', $tenant) }}" class="mt-4">
+                        @csrf
+                        @method('PUT')
+                        <div class="form-grid form-grid--2">
+                            @if ($subscription)
+                                <div>
+                                    <label for="status" class="form-label">Access status</label>
+                                    <select id="status" name="status" class="tom-select form-control">
+                                        <option value="">Keep current ({{ $subscription->status->label() }})</option>
+                                        @foreach ($statuses as $status)
+                                            <option value="{{ $status->value }}" @selected(old('status') === $status->value)>{{ $status->label() }}</option>
+                                        @endforeach
+                                    </select>
+                                    <p class="form-hint">An expired subscription must be renewed before access can be restored.</p>
+                                    @error('status') <p class="form-error mt-1">{{ $message }}</p> @enderror
+                                </div>
+                            @endif
+                            <div class="sm-col-span-2">
+                                <h3 class="report-subheading" style="margin: 0;">Tenant-specific limit overrides</h3>
+                                <p class="text-xs text-muted mt-1">Blank values inherit the saved plan limits. Enter a value to override a limit for this tenant.</p>
                             </div>
-                        @endif
-                        <div class="sm:col-span-2">
-                            <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Tenant-specific limit overrides</h3>
-                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Blank values inherit the saved plan limits. Enter a value to override a limit for this tenant.</p>
-                        </div>
-                        @foreach ([
-                            'active_users_limit' => ['Active user limit', 'active_users'],
-                            'active_valve_models_limit' => ['Active valve model limit', 'active_valve_models'],
-                            'monthly_pdfs_limit' => ['Monthly datasheet limit', 'monthly_pdfs'],
-                        ] as $field => [$label, $resource])
-                            <div>
-                                <label for="{{ $field }}" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">{{ $label }}</label>
-                                <input id="{{ $field }}" name="{{ $field }}" type="number" min="0"
-                                    value="{{ old($field, app(\App\Support\TenantPlanLimits::class)->override($tenant, $resource)) }}"
-                                    placeholder="Use plan limit" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
-                                @error($field) <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+                            @foreach ([
+                                'active_users_limit' => ['Active user limit', 'active_users'],
+                                'active_valve_models_limit' => ['Active valve model limit', 'active_valve_models'],
+                                'monthly_pdfs_limit' => ['Monthly datasheet limit', 'monthly_pdfs'],
+                            ] as $field => [$label, $resource])
+                                <div>
+                                    <label for="{{ $field }}" class="form-label">{{ $label }}</label>
+                                    <input id="{{ $field }}" name="{{ $field }}" type="number" min="0"
+                                        value="{{ old($field, app(\App\Support\TenantPlanLimits::class)->override($tenant, $resource)) }}"
+                                        placeholder="Use plan limit" class="form-control">
+                                    @error($field) <p class="form-error mt-1">{{ $message }}</p> @enderror
+                                </div>
+                            @endforeach
+                            <div class="sm-col-span-2">
+                                <label for="payment_note" class="form-label">Append payment or account note</label>
+                                <textarea id="payment_note" name="payment_note" rows="3" maxlength="2000" class="form-control">{{ old('payment_note') }}</textarea>
+                                @error('payment_note') <p class="form-error mt-1">{{ $message }}</p> @enderror
                             </div>
-                        @endforeach
-                        <div class="sm:col-span-2">
-                            <label for="payment_note" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Append payment or account note</label>
-                            <textarea id="payment_note" name="payment_note" rows="3" maxlength="2000"
-                                class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">{{ old('payment_note') }}</textarea>
-                            @error('payment_note') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
                         </div>
+                        <button type="submit" class="btn btn-primary btn-primary--solid mt-5">Save billing settings</button>
+                    </form>
+
+                    <div class="mt-6" style="border-top: 1px solid var(--border-subtle); padding-top: 1.25rem;">
+                        <h3 class="report-subheading">Payment and account notes</h3>
+                        <pre class="whitespace-pre-line text-sm text-muted" style="font-family: inherit; margin: 0;">{{ $tenant->admin_notes ?: 'No notes recorded.' }}</pre>
                     </div>
-                    <button type="submit" class="mt-5 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Save billing settings</button>
-                </form>
+                </section>
+            @endif
 
-                <div class="mt-6 border-t border-slate-100 pt-5 dark:border-slate-700">
-                    <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">Payment and account notes</h3>
-                    <pre class="mt-3 whitespace-pre-wrap break-words font-sans text-sm text-slate-600 dark:text-slate-300">{{ $tenant->admin_notes ?: 'No notes recorded.' }}</pre>
+            <section>
+                <h2 class="section-heading">Plan and renewal history</h2>
+                <p class="text-sm text-muted mt-1">Legacy entries retain only data available at migration time; missing prices, intervals, and actors are not inferred.</p>
+                <div class="table-scroll mt-4">
+                    <table class="data-table data-table--report">
+                        <thead>
+                            <tr>
+                                <th scope="col">Plan</th>
+                                <th scope="col">Price</th>
+                                <th scope="col">Interval</th>
+                                <th scope="col">Service period</th>
+                                <th scope="col">Effective from</th>
+                                <th scope="col">Effective to</th>
+                                <th scope="col">Action</th>
+                                <th scope="col">Action by</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($planHistories as $history)
+                                <tr>
+                                    <td>{{ $history->plan_name ?? $history->plan }}</td>
+                                    <td>{{ $history->price === null ? 'Not recorded' : $history->currency.' '.number_format((float) $history->price, 2) }}</td>
+                                    <td>{{ $history->interval_count && $history->interval_unit ? $history->interval_count.' '.$history->interval_unit.($history->interval_count === 1 ? '' : 's') : 'Not recorded' }}</td>
+                                    <td>
+                                        {{ $history->period_starts_at?->format('M j, Y') ?? 'Not recorded' }}
+                                        @if ($history->period_ends_at)
+                                            - {{ $history->period_ends_at->format('M j, Y') }}
+                                        @else
+                                            - No end date recorded
+                                        @endif
+                                    </td>
+                                    <td>{{ $history->effective_from->format('M j, Y H:i') }}</td>
+                                    <td>{{ $history->effective_to?->format('M j, Y H:i') ?? 'Open' }}</td>
+                                    <td style="text-transform: capitalize;">{{ str_replace('_', ' ', $history->action->value) }}</td>
+                                    <td>{{ $history->action_by_name }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="8" class="report-cell-empty">No plan history is available yet.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
             </section>
-        @endif
-
-        <section class="mt-6 max-w-5xl">
-            <h2 class="text-base font-semibold text-slate-900 dark:text-white">Plan and renewal history</h2>
-            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Legacy entries retain only data available at migration time; missing prices, intervals, and actors are not inferred.</p>
-            <div class="mt-4 overflow-x-auto">
-                <table class="w-full text-left text-sm">
-                    <thead class="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                        <tr>
-                            <th scope="col" class="px-3 py-2">Plan</th>
-                            <th scope="col" class="px-3 py-2">Price</th>
-                            <th scope="col" class="px-3 py-2">Interval</th>
-                            <th scope="col" class="px-3 py-2">Service period</th>
-                            <th scope="col" class="px-3 py-2">Effective from</th>
-                            <th scope="col" class="px-3 py-2">Effective to</th>
-                            <th scope="col" class="px-3 py-2">Action</th>
-                            <th scope="col" class="px-3 py-2">Action by</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
-                        @forelse ($planHistories as $history)
-                            <tr>
-                                <td class="px-3 py-3">{{ $history->plan_name ?? $history->plan }}</td>
-                                <td class="px-3 py-3">{{ $history->price === null ? 'Not recorded' : $history->currency.' '.number_format((float) $history->price, 2) }}</td>
-                                <td class="px-3 py-3">{{ $history->interval_count && $history->interval_unit ? $history->interval_count.' '.$history->interval_unit.($history->interval_count === 1 ? '' : 's') : 'Not recorded' }}</td>
-                                <td class="px-3 py-3">
-                                    {{ $history->period_starts_at?->format('M j, Y') ?? 'Not recorded' }}
-                                    @if ($history->period_ends_at)
-                                        - {{ $history->period_ends_at->format('M j, Y') }}
-                                    @else
-                                        - No end date recorded
-                                    @endif
-                                </td>
-                                <td class="px-3 py-3">{{ $history->effective_from->format('M j, Y H:i') }}</td>
-                                <td class="px-3 py-3">{{ $history->effective_to?->format('M j, Y H:i') ?? 'Open' }}</td>
-                                <td class="px-3 py-3 capitalize">{{ str_replace('_', ' ', $history->action->value) }}</td>
-                                <td class="px-3 py-3">{{ $history->action_by_name }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="8" class="px-3 py-8 text-center text-slate-500 dark:text-slate-400">No plan history is available yet.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </section>
+        </div>
     </div>
 </x-layouts.dashboard>

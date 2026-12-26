@@ -1,49 +1,42 @@
 <x-layouts.marketing :page-title="$feature['title'].' · ValveDesk'" :description="$feature['description']">
-    <div class="py-12 sm:py-16 lg:py-20">
-        <nav class="mb-8 text-sm text-slate-500" aria-label="Breadcrumb">
-            <a href="{{ route('home') }}" class="transition hover:text-blue-700">Home</a>
-            <span class="mx-2 text-slate-300">/</span>
+    <div class="mkt-page mkt-theme-blue">
+        <nav class="mkt-breadcrumb" aria-label="Breadcrumb">
+            <a href="{{ route('home') }}">Home</a>
+            <span class="mkt-breadcrumb-sep">/</span>
             @if ($feature['is_report'] ?? false)
-                <a href="{{ route('features.show', ['feature' => 'reports']) }}" class="transition hover:text-blue-700">Reports</a>
-                <span class="mx-2 text-slate-300">/</span>
+                <a href="{{ route('features.show', ['feature' => 'reports']) }}">Reports</a>
+                <span class="mkt-breadcrumb-sep">/</span>
             @else
-                <a href="{{ route('home') }}#features" class="transition hover:text-blue-700">Features</a>
-                <span class="mx-2 text-slate-300">/</span>
+                <a href="{{ route('home') }}#features">Features</a>
+                <span class="mkt-breadcrumb-sep">/</span>
             @endif
-            <span class="font-medium text-slate-700">{{ $feature['title'] }}</span>
+            <span class="mkt-breadcrumb-current">{{ $feature['title'] }}</span>
         </nav>
 
-        <section class="grid gap-10 border-b border-slate-200 pb-12 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-16 lg:pb-16" aria-labelledby="feature-title">
-            <div class="max-w-3xl">
-                <p class="text-sm font-bold uppercase tracking-[0.16em] text-blue-600">{{ $feature['eyebrow'] }}</p>
-                <h1 id="feature-title" class="mt-4 text-balance text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">
-                    {{ $feature['title'] }}
-                </h1>
-                <p class="mt-5 max-w-2xl text-lg leading-8 text-slate-600">{{ $feature['description'] }}</p>
+        <section class="mkt-split mkt-split--hero mkt-section" style="padding-top: 0; border-bottom: 1px solid #e2e8f0;" aria-labelledby="feature-title">
+            <div>
+                <p class="mkt-eyebrow">{{ $feature['eyebrow'] }}</p>
+                <h1 id="feature-title" class="mkt-h1 mkt-h1--sm">{{ $feature['title'] }}</h1>
+                <p class="mkt-lead">{{ $feature['description'] }}</p>
             </div>
-            <a href="{{ route('login') }}" class="inline-flex h-12 w-fit items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 focus:outline-none focus:ring-3 focus:ring-blue-200">
+            <a href="{{ route('login') }}" class="mkt-btn-primary">
                 Sign in to your workspace
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M5 12h14m-5-5 5 5-5 5"/>
-                </svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
             </a>
         </section>
 
         @if (! empty($feature['report_pages']))
-            <section class="py-10 sm:py-12" aria-labelledby="report-pages-title">
-                <div class="mb-6">
-                    <h2 id="report-pages-title" class="text-xl font-semibold tracking-tight text-slate-950">Explore the report areas</h2>
-                    <p class="mt-2 text-sm leading-6 text-slate-600">Each area focuses on a different part of order activity.</p>
+            <section class="mkt-section" aria-labelledby="report-pages-title">
+                <div style="margin-bottom: 1.5rem;">
+                    <h2 id="report-pages-title" class="mkt-h2" style="font-size: 1.5rem;">Explore the report areas</h2>
+                    <p class="mkt-p" style="margin-top: 0.5rem;">Each area focuses on a different part of order activity.</p>
                 </div>
-                <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <div class="mkt-grid-3">
                     @foreach ($feature['report_pages'] as $reportPage)
-                        <a href="{{ route('features.reports.show', ['report' => $reportPage['slug']]) }}" class="group rounded-xl border border-slate-200 bg-white p-5 transition hover:border-blue-200 hover:bg-blue-50/50 focus:outline-none focus:ring-3 focus:ring-blue-100">
-                            <h3 class="font-semibold text-slate-900 group-hover:text-blue-700">{{ $reportPage['title'] }}</h3>
-                            <p class="mt-2 text-sm leading-6 text-slate-600">{{ $reportPage['description'] }}</p>
-                            <span class="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-blue-700">
-                                View report area
-                                <span aria-hidden="true">→</span>
-                            </span>
+                        <a href="{{ route('features.reports.show', ['report' => $reportPage['slug']]) }}" class="mkt-card mkt-card--link">
+                            <h3 class="mkt-card-title" style="margin: 0;">{{ $reportPage['title'] }}</h3>
+                            <p class="mkt-card-text">{{ $reportPage['description'] }}</p>
+                            <span class="mkt-step-num" style="display: inline-flex; margin-top: 1rem;">View report area &rarr;</span>
                         </a>
                     @endforeach
                 </div>
@@ -51,31 +44,29 @@
         @endif
 
         @if (! empty($feature['included_sections']))
-            <section class="border-t border-slate-200 py-10 sm:py-12" aria-labelledby="included-sections-title">
-                <div class="mb-6 max-w-2xl">
-                    <p class="text-sm font-bold uppercase tracking-[0.16em] text-blue-600">Datasheet structure</p>
-                    <h2 id="included-sections-title" class="mt-2 text-xl font-semibold tracking-tight text-slate-950">The complete engineering and planning sections</h2>
+            <section class="mkt-section mkt-section--top-border" aria-labelledby="included-sections-title">
+                <div style="margin-bottom: 1.5rem;">
+                    <p class="mkt-eyebrow">Datasheet structure</p>
+                    <h2 id="included-sections-title" class="mkt-h2" style="font-size: 1.5rem;">The complete engineering and planning sections</h2>
                 </div>
-                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="mkt-grid-4">
                     @foreach ($feature['included_sections'] as $section)
-                        <article class="rounded-xl border border-slate-200 bg-white p-5">
-                            <h3 class="text-sm font-semibold text-slate-900">{{ $section['title'] }}</h3>
-                            <p class="mt-2 text-sm leading-6 text-slate-600">{{ $section['description'] }}</p>
+                        <article class="mkt-card">
+                            <h3 class="mkt-card-title" style="margin: 0; font-size: 0.9375rem;">{{ $section['title'] }}</h3>
+                            <p class="mkt-card-text">{{ $section['description'] }}</p>
                         </article>
                     @endforeach
                 </div>
             </section>
         @endif
 
-        <div class="grid gap-10 py-10 sm:py-12 lg:grid-cols-2 lg:gap-16">
+        <div class="mkt-split mkt-split--even mkt-section">
             <section aria-labelledby="feature-highlights-title">
-                <h2 id="feature-highlights-title" class="text-xl font-semibold tracking-tight text-slate-950">What it helps you do</h2>
-                <ul class="mt-5 space-y-4">
+                <h2 id="feature-highlights-title" class="mkt-h2" style="font-size: 1.5rem;">What it helps you do</h2>
+                <ul class="mkt-list-plain">
                     @foreach ($feature['highlights'] as $highlight)
-                        <li class="flex items-start gap-3 text-sm leading-6 text-slate-600">
-                            <svg class="mt-1 h-4 w-4 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <path d="m5 12 4 4L19 6"/>
-                            </svg>
+                        <li class="mkt-list-item">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
                             <span>{{ $highlight }}</span>
                         </li>
                     @endforeach
@@ -83,12 +74,12 @@
             </section>
 
             <section aria-labelledby="feature-workflow-title">
-                <h2 id="feature-workflow-title" class="text-xl font-semibold tracking-tight text-slate-950">A clear workflow</h2>
-                <ol class="mt-5 space-y-4">
+                <h2 id="feature-workflow-title" class="mkt-h2" style="font-size: 1.5rem;">A clear workflow</h2>
+                <ol class="mkt-list-plain">
                     @foreach ($feature['steps'] as $index => $step)
-                        <li class="flex items-start gap-3 text-sm leading-6 text-slate-600">
-                            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-blue-100 bg-blue-50 text-xs font-semibold text-blue-700">{{ $index + 1 }}</span>
-                            <span class="pt-0.5">{{ $step }}</span>
+                        <li class="mkt-list-item">
+                            <span class="mkt-step-circle">{{ $index + 1 }}</span>
+                            <span>{{ $step }}</span>
                         </li>
                     @endforeach
                 </ol>
@@ -96,20 +87,18 @@
         </div>
 
         @if (! empty($feature['capabilities']))
-            <section class="border-t border-slate-200 py-10 sm:py-12" aria-labelledby="feature-capabilities-title">
-                <div class="mb-6 max-w-2xl">
-                    <p class="text-sm font-bold uppercase tracking-[0.16em] text-blue-600">
-                        {{ ($feature['is_report'] ?? false) ? 'Report scope' : 'Feature coverage' }}
-                    </p>
-                    <h2 id="feature-capabilities-title" class="mt-2 text-xl font-semibold tracking-tight text-slate-950">
+            <section class="mkt-section mkt-section--top-border" aria-labelledby="feature-capabilities-title">
+                <div style="margin-bottom: 1.5rem;">
+                    <p class="mkt-eyebrow">{{ ($feature['is_report'] ?? false) ? 'Report scope' : 'Feature coverage' }}</p>
+                    <h2 id="feature-capabilities-title" class="mkt-h2" style="font-size: 1.5rem;">
                         {{ ($feature['is_report'] ?? false) ? 'Included reports and measures' : 'Complete feature capabilities' }}
                     </h2>
                 </div>
-                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="mkt-grid-3">
                     @foreach ($feature['capabilities'] as $capability)
-                        <article class="rounded-xl border border-slate-200 bg-white p-5 transition hover:border-blue-200 hover:bg-blue-50/30">
-                            <h3 class="text-sm font-semibold text-slate-900">{{ $capability['title'] }}</h3>
-                            <p class="mt-2 text-sm leading-6 text-slate-600">{{ $capability['description'] }}</p>
+                        <article class="mkt-card">
+                            <h3 class="mkt-card-title" style="margin: 0; font-size: 0.9375rem;">{{ $capability['title'] }}</h3>
+                            <p class="mkt-card-text">{{ $capability['description'] }}</p>
                         </article>
                     @endforeach
                 </div>
@@ -117,21 +106,15 @@
         @endif
 
         @if (! empty($feature['guardrails']))
-            <section class="mb-10 rounded-2xl border border-slate-200 bg-slate-950 px-6 py-7 text-white sm:px-8" aria-labelledby="feature-controls-title">
-                <div class="grid gap-6 lg:grid-cols-[0.55fr_1.45fr] lg:items-start">
+            <section class="mkt-dark-band" style="margin-bottom: 2.5rem;" aria-labelledby="feature-controls-title">
+                <div class="mkt-split">
                     <div>
-                        <p class="text-sm font-bold uppercase tracking-[0.16em] text-blue-300">Controls and boundaries</p>
-                        <h2 id="feature-controls-title" class="mt-2 text-xl font-semibold">What to know before using it</h2>
+                        <p class="mkt-eyebrow" style="color: #93c5fd;">Controls and boundaries</p>
+                        <h2 id="feature-controls-title" class="mkt-h2" style="font-size: 1.5rem;">What to know before using it</h2>
                     </div>
-                    <ul class="grid gap-3 sm:grid-cols-2">
+                    <ul class="mkt-grid-2 mkt-step-list">
                         @foreach ($feature['guardrails'] as $guardrail)
-                            <li class="flex items-start gap-3 text-sm leading-6 text-slate-300">
-                                <svg class="mt-1 h-4 w-4 shrink-0 text-blue-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                    <circle cx="12" cy="12" r="9"/>
-                                    <path d="M12 11v5m0-8v.01"/>
-                                </svg>
-                                <span>{{ $guardrail }}</span>
-                            </li>
+                            <li class="mkt-dark-item">{{ $guardrail }}</li>
                         @endforeach
                     </ul>
                 </div>
@@ -162,27 +145,25 @@
         @endphp
 
         @if (! empty($relatedLinks))
-            <section class="mb-10" aria-labelledby="related-feature-title">
-                <h2 id="related-feature-title" class="text-xl font-semibold tracking-tight text-slate-950">Explore connected features</h2>
-                <div class="mt-5 grid gap-3 sm:grid-cols-2">
+            <section style="margin-bottom: 2.5rem;" aria-labelledby="related-feature-title">
+                <h2 id="related-feature-title" class="mkt-h2" style="font-size: 1.5rem;">Explore connected features</h2>
+                <div class="mkt-grid-2" style="margin-top: 1.25rem;">
                     @foreach ($relatedLinks as $relatedLink)
-                        <a href="{{ $relatedLink['url'] }}" class="group rounded-xl border border-slate-200 bg-white p-5 transition hover:border-blue-200 hover:bg-blue-50/30 focus:outline-none focus:ring-3 focus:ring-blue-100">
-                            <h3 class="font-semibold text-slate-900 group-hover:text-blue-700">{{ $relatedLink['title'] }}</h3>
-                            <p class="mt-2 text-sm leading-6 text-slate-600">{{ $relatedLink['description'] }}</p>
+                        <a href="{{ $relatedLink['url'] }}" class="mkt-card mkt-card--link">
+                            <h3 class="mkt-card-title" style="margin: 0;">{{ $relatedLink['title'] }}</h3>
+                            <p class="mkt-card-text">{{ $relatedLink['description'] }}</p>
                         </a>
                     @endforeach
                 </div>
             </section>
         @endif
 
-        <section class="flex flex-col gap-5 rounded-2xl border border-blue-100 bg-blue-50 px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8" aria-label="Sign in to ValveDesk">
+        <section class="mkt-cta-soft" aria-label="Sign in to ValveDesk">
             <div>
-                <h2 class="text-xl font-semibold tracking-tight text-slate-950">Ready to use {{ $feature['title'] }}?</h2>
-                <p class="mt-2 text-sm leading-6 text-slate-600">Sign in to open your company's secure ValveDesk workspace.</p>
+                <h2 class="mkt-h2" style="font-size: 1.375rem; margin: 0;">Ready to use {{ $feature['title'] }}?</h2>
+                <p class="mkt-p" style="margin-top: 0.5rem;">Sign in to open your company's secure ValveDesk workspace.</p>
             </div>
-            <a href="{{ route('login') }}" class="inline-flex h-11 w-fit shrink-0 items-center justify-center rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-3 focus:ring-blue-200">
-                Sign in
-            </a>
+            <a href="{{ route('login') }}" class="mkt-btn-primary">Sign in</a>
         </section>
     </div>
 </x-layouts.marketing>

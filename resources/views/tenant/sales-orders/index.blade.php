@@ -1,25 +1,25 @@
 <x-layouts.dashboard :page-title="'Sales orders'" :admin-mode="false" :tenant="$tenant" :user="$user">
     @if (session('status'))
-        <div class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('status') }}</div>
+        <div class="alert alert-success">{{ session('status') }}</div>
     @endif
     @if ($errors->any())
-        <div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
-            <ul class="list-disc pl-5">
+        <div class="alert alert-error" role="alert">
+            <ul class="alert-list">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
         </div>
     @endif
-    <section class="app-datatable overflow-hidden dark:bg-slate-800">
-        <div class="flex items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-slate-700/60">
+    <section class="app-datatable panel">
+        <div class="panel-header">
             <div>
-                <h2 class="text-base font-medium text-slate-900 dark:text-white">Sales orders</h2>
-                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Track customer orders and line items.</p>
+                <h2 class="panel-title">Sales orders</h2>
+                <p class="panel-subtitle">Track customer orders and line items.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="panel-toolbar">
                 <label for="salesOrdersStatusFilter" class="sr-only">Filter by status</label>
-                <select id="salesOrdersStatusFilter" class="tom-select rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700 outline-none focus:border-blue-500 focus:bg-white dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
+                <select id="salesOrdersStatusFilter" class="tom-select form-control form-control--search">
                     <option value="">All statuses</option>
                     <option value="open_confirmed">Open confirmed</option>
                     <option value="fulfilled">Fulfilled</option>
@@ -27,24 +27,24 @@
                         <option value="{{ $statusOption->value }}">{{ $statusOption->label() }}</option>
                     @endforeach
                 </select>
-                <input id="salesOrdersSearch" type="search" placeholder="Search sales orders" aria-label="Search sales orders" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:bg-white sm:w-64 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100">
-                <a href="{{ route('tenant.sales-orders.create') }}" class="inline-flex shrink-0 items-center rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-blue-500/20 hover:bg-blue-700">
-                    <i data-lucide="plus" class="mr-2 h-4 w-4" aria-hidden="true"></i>
+                <input id="salesOrdersSearch" type="search" placeholder="Search sales orders" aria-label="Search sales orders" class="form-control form-control--search">
+                <a href="{{ route('tenant.sales-orders.create') }}" class="btn btn-primary btn-pill">
+                    <i data-lucide="plus" aria-hidden="true"></i>
                     New sales order
                 </a>
             </div>
         </div>
-        <div class="overflow-x-auto">
-            <table id="salesOrdersTable" class="w-full text-left text-sm">
+        <div class="table-scroll">
+            <table id="salesOrdersTable" class="data-table">
                 <thead>
                     <tr>
-                        <th class="px-6">SO number</th>
-                        <th class="px-6">Customer</th>
-                        <th class="px-6">PO / reference</th>
-                        <th class="px-6">Order date</th>
-                        <th class="px-6">Total</th>
-                        <th class="px-6">Status</th>
-                        <th class="px-6">Actions</th>
+                        <th>SO number</th>
+                        <th>Customer</th>
+                        <th>PO / reference</th>
+                        <th>Order date</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody></tbody>
@@ -67,7 +67,7 @@
                         pencil: '<path d="m18.5 3.5 2 2L8 18l-4 1 1-4Z"/><path d="m13.5 6.5 4 4"/>',
                         'shopping-cart': '<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M3 4h2l2.4 10.5a2 2 0 0 0 2 1.5h7.8a2 2 0 0 0 2-1.6L21 7H6"/>',
                     };
-                    return `<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
+                    return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name]}</svg>`;
                 };
                 const table = $('#salesOrdersTable').DataTable({
                     serverSide: true,
@@ -94,20 +94,20 @@
                         const status = row.querySelectorAll('td')[5];
                         status.innerHTML = '';
                         const badge = document.createElement('span');
-                        badge.className = 'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ' + (data.status_badge_classes || 'bg-slate-100 text-slate-600');
+                        badge.className = data.status_badge_classes || 'badge badge-slate';
                         badge.textContent = data.status;
                         status.appendChild(badge);
 
                         const actions = row.querySelectorAll('td')[6];
                         actions.innerHTML = '';
                         const links = [
-                            ['View sales order', data.view_url, 'eye', 'text-blue-600 hover:bg-blue-50'],
-                            ['View PDF', data.pdf_url, 'file-text', 'text-red-600 hover:bg-red-50'],
+                            ['View sales order', data.view_url, 'eye', 'btn-icon--blue'],
+                            ['View PDF', data.pdf_url, 'file-text', 'btn-icon--red'],
                         ];
-                        if (data.is_editable) links.push(['Edit sales order', data.edit_url, 'pencil', 'text-amber-600 hover:bg-amber-50']);
+                        if (data.is_editable) links.push(['Edit sales order', data.edit_url, 'pencil', 'btn-icon--amber']);
                         links.forEach(([label, href, iconName, color]) => {
                             const link = document.createElement('a');
-                            link.className = `inline-flex h-8 w-8 items-center justify-center rounded-lg ${color}`;
+                            link.className = `btn-icon ${color}`;
                             link.href = href;
                             link.title = label;
                             link.setAttribute('aria-label', label);
@@ -125,7 +125,7 @@
                             conversion.className = 'inline-flex';
                             conversion.innerHTML = `
                                 <input type="hidden" name="_token" value="${@json(csrf_token())}">
-                                <button type="submit" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-emerald-600 hover:bg-emerald-50" title="Create purchase order" aria-label="Create purchase order">
+                                <button type="submit" class="btn-icon btn-icon--green" title="Create purchase order" aria-label="Create purchase order">
                                     ${iconMarkup('shopping-cart')}
                                 </button>`;
                             actions.appendChild(conversion);

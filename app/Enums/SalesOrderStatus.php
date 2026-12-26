@@ -36,17 +36,17 @@ enum SalesOrderStatus: string
     public function badgeClasses(): string
     {
         return match ($this) {
-            self::Draft => 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
-            self::Approved => 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300',
-            self::InProduction => 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
-            self::OnHold => 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
-            self::ProductionCompleted => 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300',
-            self::UnderInspection => 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300',
-            self::ReadyForDispatch => 'bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300',
-            self::PartiallyDispatched => 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
-            self::Dispatched => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
-            self::Delivered => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200',
-            self::Cancelled => 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300',
+            self::Draft => 'badge badge-slate',
+            self::Approved => 'badge badge-blue',
+            self::InProduction => 'badge badge-indigo',
+            self::OnHold => 'badge badge-amber',
+            self::ProductionCompleted => 'badge badge-cyan',
+            self::UnderInspection => 'badge badge-purple',
+            self::ReadyForDispatch => 'badge badge-teal',
+            self::PartiallyDispatched => 'badge badge-sky',
+            self::Dispatched => 'badge badge-emerald',
+            self::Delivered => 'badge badge-emerald-strong',
+            self::Cancelled => 'badge badge-red',
         };
     }
 

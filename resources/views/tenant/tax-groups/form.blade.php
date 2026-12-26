@@ -24,8 +24,8 @@
 
 @csrf
 @if ($errors->any())
-    <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
-        <ul class="list-disc pl-5">
+    <div class="alert alert-error mb-4" role="alert">
+        <ul class="report-error-list">
             @foreach ($errors->all() as $error)
                 <li>{{ $error }}</li>
             @endforeach
@@ -33,55 +33,51 @@
     </div>
 @endif
 
-<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    <div class="sm:col-span-2">
-        <label for="name" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Tax group name</label>
-        <input id="name" name="name" value="{{ old('name', $taxGroup->name ?? '') }}" required maxlength="100" placeholder="e.g. GST 18%" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
-        @error('name') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+<div class="form-grid form-grid--4">
+    <div class="sm-col-span-2">
+        <label for="name" class="form-label">Tax group name</label>
+        <input id="name" name="name" value="{{ old('name', $taxGroup->name ?? '') }}" required maxlength="100" placeholder="e.g. GST 18%" class="form-control">
+        @error('name') <p class="form-error mt-1">{{ $message }}</p> @enderror
     </div>
     <div>
-        <label for="code" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Code <span class="font-normal text-slate-400">(optional)</span></label>
-        <input id="code" name="code" value="{{ old('code', $taxGroup->code ?? '') }}" maxlength="50" placeholder="e.g. GST_18" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
-        @error('code') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
+        <label for="code" class="form-label">Code <span class="text-muted">(optional)</span></label>
+        <input id="code" name="code" value="{{ old('code', $taxGroup->code ?? '') }}" maxlength="50" placeholder="e.g. GST_18" class="form-control">
+        @error('code') <p class="form-error mt-1">{{ $message }}</p> @enderror
     </div>
     <div>
-        <label for="sort_order" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Sort order</label>
-        <input id="sort_order" name="sort_order" type="number" min="0" max="65535" value="{{ old('sort_order', $taxGroup->sort_order ?? 0) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+        <label for="sort_order" class="form-label">Sort order</label>
+        <input id="sort_order" name="sort_order" type="number" min="0" max="65535" value="{{ old('sort_order', $taxGroup->sort_order ?? 0) }}" class="form-control">
     </div>
-    <div class="sm:col-span-2">
-        <label for="description" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Description <span class="font-normal text-slate-400">(optional)</span></label>
-        <input id="description" name="description" value="{{ old('description', $taxGroup->description ?? '') }}" maxlength="255" placeholder="e.g. Standard 18% GST slab" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+    <div class="sm-col-span-2">
+        <label for="description" class="form-label">Description <span class="text-muted">(optional)</span></label>
+        <input id="description" name="description" value="{{ old('description', $taxGroup->description ?? '') }}" maxlength="255" placeholder="e.g. Standard 18% GST slab" class="form-control">
     </div>
     <div>
-        <label for="is_active" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Status</label>
-        <select id="is_active" name="is_active" class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+        <label for="is_active" class="form-label">Status</label>
+        <select id="is_active" name="is_active" class="tom-select form-control">
             <option value="1" @selected((string) old('is_active', $taxGroup->is_active ?? 1) === '1')>Active</option>
             <option value="0" @selected((string) old('is_active', $taxGroup->is_active ?? 1) === '0')>Inactive</option>
         </select>
     </div>
-    <div class="flex items-end pb-2">
-        <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
-            <input type="checkbox" name="is_default" value="1" @checked((bool) old('is_default', $taxGroup->is_default ?? false)) class="h-4 w-4 rounded border-slate-300">
+    <div class="form-checkbox-wrap">
+        <label class="form-checkbox-label">
+            <input type="checkbox" name="is_default" value="1" @checked((bool) old('is_default', $taxGroup->is_default ?? false))>
             <span>Set as default tax group</span>
         </label>
     </div>
 </div>
 
-<section class="mt-6 border-t border-slate-200 pt-5 dark:border-slate-700">
-    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+<section class="section-band mt-6">
+    <div class="report-head-row">
         <div>
-            <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Tax components</h2>
-            <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <h2 class="section-heading">Tax components</h2>
+            <p class="text-xs text-muted mt-1">
                 Add components for Intra-state (e.g. CGST 9% + SGST 9%) and Inter-state (e.g. IGST 18%), or "All supplies" for levies like Cess.
             </p>
         </div>
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-            <span class="rounded-md bg-slate-100 px-2.5 py-1 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                Intra-state: <strong id="intraRateTotal">0.00%</strong>
-            </span>
-            <span class="rounded-md bg-slate-100 px-2.5 py-1 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                Inter-state: <strong id="interRateTotal">0.00%</strong>
-            </span>
+        <div class="inline-row text-xs">
+            <span class="meta-pill">Intra-state: <strong id="intraRateTotal">0.00%</strong></span>
+            <span class="meta-pill">Inter-state: <strong id="interRateTotal">0.00%</strong></span>
         </div>
     </div>
 
@@ -93,45 +89,45 @@
         <option value="Cess">
     </datalist>
 
-    <div id="taxComponentsList" class="space-y-2"></div>
+    <div id="taxComponentsList" class="line-items-stack"></div>
 
     <div class="mt-3">
-        <button id="addComponentButton" type="button" class="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300">
-            <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+        <button id="addComponentButton" type="button" class="btn btn-outline-primary btn-sm">
+            <i data-lucide="plus" class="btn-icon" aria-hidden="true"></i>
             Add component
         </button>
     </div>
 </section>
 
 <template id="taxComponentTemplate">
-    <div class="component-row grid gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-12 dark:border-slate-700">
-        <div class="sm:col-span-3">
-            <label class="mb-1 block text-xs font-medium text-slate-500">Component name</label>
-            <input name="components[__INDEX__][name]" list="taxComponentSuggestions" required maxlength="50" placeholder="e.g. CGST" class="component-name w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+    <div class="component-row form-card tax-component-grid">
+        <div>
+            <label class="form-label form-label--sm">Component name</label>
+            <input name="components[__INDEX__][name]" list="taxComponentSuggestions" required maxlength="50" placeholder="e.g. CGST" class="component-name form-control">
         </div>
-        <div class="sm:col-span-2">
-            <label class="mb-1 block text-xs font-medium text-slate-500">Code</label>
-            <input name="components[__INDEX__][code]" maxlength="30" placeholder="CGST" class="component-code w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm uppercase dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+        <div>
+            <label class="form-label form-label--sm">Code</label>
+            <input name="components[__INDEX__][code]" maxlength="30" placeholder="CGST" class="component-code form-control form-control--upper">
         </div>
-        <div class="sm:col-span-2">
-            <label class="mb-1 block text-xs font-medium text-slate-500">Rate %</label>
-            <input name="components[__INDEX__][rate]" type="number" min="0" max="100" step="0.01" required class="component-rate w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+        <div>
+            <label class="form-label form-label--sm">Rate %</label>
+            <input name="components[__INDEX__][rate]" type="number" min="0" max="100" step="0.01" required class="component-rate form-control">
         </div>
-        <div class="sm:col-span-3">
-            <label class="mb-1 block text-xs font-medium text-slate-500">Applies to</label>
-            <select name="components[__INDEX__][scope]" class="tom-select component-scope w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+        <div>
+            <label class="form-label form-label--sm">Applies to</label>
+            <select name="components[__INDEX__][scope]" class="tom-select component-scope form-control">
                 @foreach ($scopes as $scope)
                     <option value="{{ $scope->value }}">{{ $scope->label() }}</option>
                 @endforeach
             </select>
         </div>
-        <div class="sm:col-span-1">
-            <label class="mb-1 block text-xs font-medium text-slate-500">Order</label>
-            <input name="components[__INDEX__][sort_order]" type="number" min="0" max="65535" value="1" class="component-order w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+        <div>
+            <label class="form-label form-label--sm">Order</label>
+            <input name="components[__INDEX__][sort_order]" type="number" min="0" max="65535" value="1" class="component-order form-control">
         </div>
-        <div class="flex items-end justify-end sm:col-span-1">
-            <button type="button" class="remove-component inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30" aria-label="Remove component">
-                <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
+        <div class="tax-component-remove">
+            <button type="button" class="remove-component btn-icon btn-icon--red" aria-label="Remove component">
+                <i data-lucide="trash-2" aria-hidden="true"></i>
             </button>
         </div>
     </div>

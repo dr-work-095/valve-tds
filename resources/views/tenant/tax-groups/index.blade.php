@@ -1,45 +1,43 @@
 <x-layouts.dashboard :page-title="'Tax configuration'" :admin-mode="false" :tenant="$tenant" :user="$user">
     @if (session('status'))
-        <div role="status" class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+        <div role="status" class="alert alert-success mb-4">
             {{ session('status') }}
         </div>
     @endif
 
-    <section class="app-datatable overflow-hidden dark:bg-slate-800">
-        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-5 py-4 dark:border-slate-700/60">
+    <section class="app-datatable panel">
+        <div class="panel-header">
             <div>
-                <h2 class="text-base font-medium text-slate-900 dark:text-white">Tax configuration</h2>
-                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Configure dynamic GST and custom tax slabs with intra-state and inter-state components.</p>
+                <h2 class="panel-title">Tax configuration</h2>
+                <p class="panel-subtitle">Configure dynamic GST and custom tax slabs with intra-state and inter-state components.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="panel-toolbar">
                 @if (! $hasTaxGroups)
                     <form method="POST" action="{{ route('tenant.tax-groups.seed-defaults') }}">
                         @csrf
-                        <button type="submit" class="inline-flex shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                        <button type="submit" class="btn btn-outline-neutral btn-pill">
                             Seed Indian GST defaults
                         </button>
                     </form>
                 @endif
                 <label for="taxGroupsSearch" class="sr-only">Search tax groups</label>
-                <input id="taxGroupsSearch" type="search" placeholder="Search tax groups"
-                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-blue-500 focus:bg-white sm:w-64 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100 dark:placeholder:text-slate-500">
-                <a href="{{ route('tenant.tax-groups.create') }}"
-                    class="inline-flex shrink-0 items-center justify-center rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-blue-500/20 transition-all hover:bg-blue-700">
-                    <i data-lucide="plus" class="mr-2 h-4 w-4" aria-hidden="true"></i>
+                <input id="taxGroupsSearch" type="search" placeholder="Search tax groups" class="form-control form-control--search">
+                <a href="{{ route('tenant.tax-groups.create') }}" class="btn btn-primary btn-pill">
+                    <i data-lucide="plus" aria-hidden="true"></i>
                     Add tax group
                 </a>
             </div>
         </div>
-        <div class="overflow-x-auto">
-            <table id="taxGroupsTable" class="w-full text-left text-sm">
+        <div class="table-scroll">
+            <table id="taxGroupsTable" class="data-table">
                 <thead>
                     <tr>
-                        <th class="px-6">Name</th>
-                        <th class="px-6">Code</th>
-                        <th class="px-6">Rate</th>
-                        <th class="px-6">Components</th>
-                        <th class="px-6">Status</th>
-                        <th class="px-6">Actions</th>
+                        <th>Name</th>
+                        <th>Code</th>
+                        <th>Rate</th>
+                        <th>Components</th>
+                        <th>Status</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody></tbody>
@@ -77,14 +75,14 @@
                         const nameCell = cells[0];
                         nameCell.innerHTML = '';
                         const nameWrap = document.createElement('div');
-                        nameWrap.className = 'flex items-center gap-2';
+                        nameWrap.className = 'inline-row';
                         const nameSpan = document.createElement('span');
-                        nameSpan.className = 'font-medium text-slate-900 dark:text-white';
+                        nameSpan.className = 'table-name-link';
                         nameSpan.textContent = data.name;
                         nameWrap.appendChild(nameSpan);
                         if (data.is_default) {
                             const defaultBadge = document.createElement('span');
-                            defaultBadge.className = 'inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700';
+                            defaultBadge.className = 'badge badge-blue';
                             defaultBadge.textContent = 'Default';
                             nameWrap.appendChild(defaultBadge);
                         }
@@ -93,7 +91,7 @@
                         const compCell = cells[3];
                         compCell.innerHTML = '';
                         const compList = document.createElement('div');
-                        compList.className = 'space-y-0.5 text-xs text-slate-600 dark:text-slate-300';
+                        compList.className = 'text-xs text-muted';
                         const intraLine = document.createElement('div');
                         intraLine.textContent = `Intra: ${data.intra_summary}`;
                         const interLine = document.createElement('div');
@@ -105,19 +103,17 @@
                         const statusCell = cells[4];
                         statusCell.innerHTML = '';
                         const badge = document.createElement('span');
-                        badge.className = data.is_active
-                            ? 'inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700'
-                            : 'inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600';
+                        badge.className = data.is_active ? 'badge badge-emerald' : 'badge badge-slate';
                         badge.textContent = data.is_active ? 'Active' : 'Inactive';
                         statusCell.appendChild(badge);
 
                         const actionCell = cells[5];
                         actionCell.innerHTML = '';
                         const actionWrap = document.createElement('div');
-                        actionWrap.className = 'flex items-center gap-2';
+                        actionWrap.className = 'inline-row';
 
                         const editLink = document.createElement('a');
-                        editLink.className = 'inline-flex items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-50 hover:text-blue-800';
+                        editLink.className = 'table-action-link';
                         editLink.href = data.edit_url;
                         editLink.textContent = 'Edit';
                         actionWrap.appendChild(editLink);
@@ -139,7 +135,7 @@
 
                         const deleteBtn = document.createElement('button');
                         deleteBtn.type = 'submit';
-                        deleteBtn.className = 'inline-flex items-center rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-50';
+                        deleteBtn.className = 'table-action-link table-action-link--danger';
                         deleteBtn.textContent = 'Delete';
 
                         deleteForm.appendChild(tokenInput);

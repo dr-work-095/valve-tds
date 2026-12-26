@@ -334,7 +334,20 @@
                 width: 100%;
             }
             #datasheet-editor[data-mode="edit"] .document-details-section { margin-bottom: 16px; }
-            .datasheet-page-container { max-width: 1200px; }
+            .datasheet-page-container { max-width: 1200px; padding: 0.75rem; }
+            @media (min-width: 640px) { .datasheet-page-container { padding: 1.25rem; } }
+            .ds-editor-stack { display: grid; gap: 1.25rem; }
+            .ds-editor-checkbox-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem 0.75rem; }
+            @media (min-width: 640px) { .ds-editor-checkbox-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+            .ds-editor-checkbox-label { display: inline-flex; align-items: center; gap: 0.25rem; }
+            .ds-editor-page-text { font-size: 13px; line-height: 1.25; color: var(--text-body); }
+            .ds-editor-brand-title { font-size: 1rem; font-weight: 700; letter-spacing: 0.025em; }
+            .ds-editor-brand-sub { margin-top: 0.25rem; font-size: 13px; color: var(--text-muted); }
+            .ds-preview-box { margin-bottom: 1.25rem; overflow: hidden; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-muted); }
+            .ds-preview-frame { width: 100%; height: 80vh; min-height: 600px; border: 0; background: #fff; }
+            .ds-alert-info { margin-bottom: 1.25rem; border: 1px solid var(--primary-border); border-radius: var(--radius-md); background: var(--primary-soft); padding: 0.75rem 1rem; font-size: 0.875rem; color: var(--primary-text); }
+            .text-center { text-align: center; }
+            .repeatable-remove-button svg { width: 1rem; height: 1rem; }
             @media (max-width: 767px) {
                 .datasheet-page-container { padding: 10px; }
                 .datasheet-page { min-width: 760px; }
@@ -345,12 +358,12 @@
         </style>
     @endpush
 
-    <div class="p-4 sm:p-6 lg:p-8">
-        <div class="mx-auto max-w-6xl">
+    <div class="page-container">
+        <div>
             @if ($errors->any())
-                <div class="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
-                    <p class="mb-1 font-semibold">Please correct the highlighted datasheet values.</p>
-                    <ul class="list-disc pl-5">
+                <div class="alert alert-error mb-4" role="alert">
+                    <p class="font-semibold mb-1">Please correct the highlighted datasheet values.</p>
+                    <ul class="report-error-list">
                         @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
@@ -359,7 +372,7 @@
             @endif
 
             @if ($preloadSource)
-                <div class="mb-5 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100">
+                <div class="ds-alert-info">
                     <p class="font-semibold">Engineering values preloaded from {{ $preloadSource['document_number'] }} ({{ $preloadSource['revision'] }}).</p>
                     <p class="mt-1">Client, project, document, and revision sign-off details are left blank for this datasheet.</p>
                 </div>
@@ -371,18 +384,18 @@
                 <input type="hidden" name="valve_model_id" value="{{ $selection['valve_model_id'] }}">
                 <input type="hidden" name="dimension_id" value="{{ $selection['dimension_id'] }}">
 
-                <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="report-head-row">
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">Step 2 of 2</p>
-                        <h1 class="text-lg font-semibold text-slate-900 dark:text-white">Review and edit datasheet</h1>
+                        <p class="page-eyebrow">Step 2 of 2</p>
+                        <h1 class="report-heading" style="margin: 0; font-size: 1.125rem;">Review and edit datasheet</h1>
                     </div>
-                    <div class="flex items-center gap-2" role="group" aria-label="Editor mode">
+                    <div class="inline-row" role="group" aria-label="Editor mode">
                         <button id="editor-mode-edit" type="button" class="editor-mode-button" aria-pressed="true">Edit</button>
                         <button id="editor-mode-preview" type="button" class="editor-mode-button" aria-pressed="false" data-preview-url="{{ route('tenant.datasheets.preview', $draft) }}">Preview</button>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button form="back-to-datasheet-setup" type="submit" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700">Back</button>
-                        <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Create datasheet</button>
+                    <div class="inline-row">
+                        <button form="back-to-datasheet-setup" type="submit" class="btn btn-outline-neutral btn-sm">Back</button>
+                        <button type="submit" class="btn btn-primary btn-primary--solid btn-sm">Create datasheet</button>
                     </div>
                 </div>
                 <p id="editor-mode-status" class="sr-only" aria-live="polite">Edit mode. Datasheet fields are editable.</p>
@@ -397,43 +410,43 @@
                             $clientState = $editorClient['state_code'];
                         }
                     @endphp
-                    <section class="mb-5 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-900/60" aria-label="Selected client details">
-                        <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Selected client</h2>
-                        <dl class="grid gap-3 sm:grid-cols-3">
+                    <section class="form-card mb-4" style="margin-top: 0; background: var(--bg-muted);" aria-label="Selected client details">
+                        <h2 class="kpi-label mb-2">Selected client</h2>
+                        <dl class="meta-grid meta-grid--3">
                             <div>
-                                <dt class="text-xs text-slate-500 dark:text-slate-400">GSTIN</dt>
-                                <dd class="mt-1 font-medium text-slate-900 dark:text-white">{{ filled($editorClient['gstin']) ? $editorClient['gstin'] : '—' }}</dd>
+                                <dt class="text-xs text-muted">GSTIN</dt>
+                                <dd class="mt-1 font-medium text-primary-strong">{{ filled($editorClient['gstin']) ? $editorClient['gstin'] : '—' }}</dd>
                             </div>
                             <div>
-                                <dt class="text-xs text-slate-500 dark:text-slate-400">State</dt>
-                                <dd class="mt-1 font-medium text-slate-900 dark:text-white">{{ filled($clientState) ? $clientState : '—' }}</dd>
+                                <dt class="text-xs text-muted">State</dt>
+                                <dd class="mt-1 font-medium text-primary-strong">{{ filled($clientState) ? $clientState : '—' }}</dd>
                             </div>
                             <div>
-                                <dt class="text-xs text-slate-500 dark:text-slate-400">Address</dt>
-                                <dd class="mt-1 whitespace-pre-line font-medium text-slate-900 dark:text-white">{{ filled($clientAddress) ? $clientAddress : '—' }}</dd>
+                                <dt class="text-xs text-muted">Address</dt>
+                                <dd class="mt-1 whitespace-pre-line font-medium text-primary-strong">{{ filled($clientAddress) ? $clientAddress : '—' }}</dd>
                             </div>
                         </dl>
                     </section>
                 @endif
 
-                <section id="datasheet-preview-section" class="mb-5 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800" aria-label="PDF layout preview" hidden>
-                    <p id="datasheet-preview-status" class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300" role="status" aria-live="polite"></p>
-                    <p id="datasheet-preview-error" class="mx-4 mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-200" role="alert" hidden></p>
-                    <iframe id="datasheet-preview-frame" class="h-[80vh] min-h-[600px] w-full border-0 bg-white" title="Industrial valve datasheet preview" sandbox hidden></iframe>
+                <section id="datasheet-preview-section" class="ds-preview-box" aria-label="PDF layout preview" hidden>
+                    <p id="datasheet-preview-status" class="text-sm text-muted" style="padding: 0.75rem 1rem;" role="status" aria-live="polite"></p>
+                    <p id="datasheet-preview-error" class="alert alert-error" style="margin: 0 1rem 1rem;" role="alert" hidden></p>
+                    <iframe id="datasheet-preview-frame" class="ds-preview-frame" title="Industrial valve datasheet preview" sandbox hidden></iframe>
                 </section>
 
-                <div id="datasheet-editor-body" class="grid gap-5">
-                    <div id="datasheet-sections" class="grid gap-5">
-                    <section class="datasheet-page-container p-3 sm:p-5">
+                <div id="datasheet-editor-body" class="ds-editor-stack">
+                    <div id="datasheet-sections" class="ds-editor-stack">
+                    <section class="datasheet-page-container">
                         <div class="datasheet-scroll">
-                            <div class="datasheet-page text-[13px] leading-tight text-slate-800 dark:text-slate-100">
+                            <div class="datasheet-page ds-editor-page-text">
                                 <table class="datasheet-table document-header-table">
                                     <tr>
-                                        <td class="document-brand-cell w-[55%]">
-                                            <div class="text-base font-bold tracking-wide">INDUSTRIAL VALVE ENGINEERING<br>DATASHEET</div>
-                                            <div class="mt-1 text-[13px] text-slate-600">{{ $company['company_name'] ?? 'Standard Specification Form (Isolation, Automated On/Off & Control Valves)' }}</div>
+                                        <td class="document-brand-cell" style="width: 55%;">
+                                            <div class="ds-editor-brand-title">INDUSTRIAL VALVE ENGINEERING<br>DATASHEET</div>
+                                            <div class="ds-editor-brand-sub">{{ $company['company_name'] ?? 'Standard Specification Form (Isolation, Automated On/Off & Control Valves)' }}</div>
                                         </td>
-                                        <td class="document-details-cell w-[45%]">
+                                        <td class="document-details-cell" style="width: 45%;">
                                             <table class="datasheet-table editor-section document-details-section">
                                                 <colgroup><col style="width:20%"><col style="width:30%"><col style="width:20%"><col style="width:30%"></colgroup>
                                                 <tr class="datasheet-title"><th colspan="4">DOCUMENT DETAILS</th></tr>
@@ -553,7 +566,7 @@
                                             <td>
                                                 <div class="repeatable-input-with-remove">
                                                     {{ $fieldInput('additional_process_conditions.'.$index.'.parameter', $row['parameter'] ?? '') }}
-                                                    <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_process_conditions" aria-label="Remove custom process condition"><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                                    <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_process_conditions" aria-label="Remove custom process condition"><i data-lucide="minus" aria-hidden="true"></i></button>
                                                 </div>
                                             </td>
                                             <td>{{ $fieldInput('additional_process_conditions.'.$index.'.units', $row['units'] ?? '') }}</td>
@@ -572,7 +585,7 @@
                                         <td>
                                             <div class="repeatable-input-with-remove">
                                                 <input type="text" name="datasheet_fields[additional_process_conditions][__INDEX__][parameter]" aria-label="Custom process parameter" placeholder="Parameter" maxlength="100" class="sheet-input">
-                                                <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_process_conditions" aria-label="Remove custom process condition"><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                                <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_process_conditions" aria-label="Remove custom process condition"><i data-lucide="minus" aria-hidden="true"></i></button>
                                             </div>
                                         </td>
                                         <td><input type="text" name="datasheet_fields[additional_process_conditions][__INDEX__][units]" aria-label="Custom process condition units" placeholder="Units" maxlength="50" class="sheet-input"></td>
@@ -604,7 +617,7 @@
                                                 <div class="repeatable-fields repeatable-mechanical-fields">
                                                     {{ $fieldInput('additional_mechanical_specs.'.$index.'.specification', $row['specification'] ?? '') }}
                                                     {{ $fieldInput('additional_mechanical_specs.'.$index.'.value', $mechanicalValue) }}
-                                                    <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_mechanical_specs" aria-label="Remove mechanical specification"><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                                    <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_mechanical_specs" aria-label="Remove mechanical specification"><i data-lucide="minus" aria-hidden="true"></i></button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -620,7 +633,7 @@
                                             <div class="repeatable-fields repeatable-mechanical-fields">
                                                 <input type="text" name="datasheet_fields[additional_mechanical_specs][__INDEX__][specification]" aria-label="Mechanical specification" placeholder="Specification" maxlength="100" class="sheet-input">
                                                 <input type="text" name="datasheet_fields[additional_mechanical_specs][__INDEX__][value]" aria-label="Mechanical specification value" placeholder="Value" maxlength="350" class="sheet-input">
-                                                <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_mechanical_specs" aria-label="Remove mechanical specification"><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                                <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_mechanical_specs" aria-label="Remove mechanical specification"><i data-lucide="minus" aria-hidden="true"></i></button>
                                             </div>
                                         </td>
                                     </tr>
@@ -647,7 +660,7 @@
                                             <td>
                                                 <div class="inline-fields">
                                                     {{ $snapshotInput('bom.'.$index.'.material_details', $materialDetails, 'text', 'sheet-inline sheet-flex') }}
-                                                    <button type="button" class="repeatable-remove-button" data-bom-remove aria-label="Remove catalog BOM item" title="Keep at least one catalog BOM item in the datasheet" @disabled(count($bom) <= 1)><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                                    <button type="button" class="repeatable-remove-button" data-bom-remove aria-label="Remove catalog BOM item" title="Keep at least one catalog BOM item in the datasheet" @disabled(count($bom) <= 1)><i data-lucide="minus" aria-hidden="true"></i></button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -664,14 +677,14 @@
                                             <td>
                                                 <div class="inline-fields">
                                                     {{ $fieldInput('additional_bom_items.'.$index.'.material_details', $materialDetails, 'text', 'sheet-inline sheet-flex') }}
-                                                    <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_bom_items" aria-label="Remove BOM item"><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                                    <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_bom_items" aria-label="Remove BOM item"><i data-lucide="minus" aria-hidden="true"></i></button>
                                                 </div>
                                             </td>
                                         </tr>
                                     @endforeach
                                     <tr data-bom-removal-status hidden>
                                         <td colspan="3">
-                                            <div class="flex items-center justify-between gap-3">
+                                            <div class="inline-row" style="justify-content: space-between;">
                                                 <span role="status" aria-live="polite">A catalog BOM item was removed from this draft.</span>
                                                 <button type="button" data-bom-undo class="repeatable-add-button">Undo removal</button>
                                             </div>
@@ -689,7 +702,7 @@
                                         <td>
                                             <div class="inline-fields">
                                                 <input type="text" name="datasheet_fields[additional_bom_items][__INDEX__][material_details]" aria-label="Additional BOM material details" placeholder="Material details" maxlength="500" class="sheet-input sheet-inline sheet-flex">
-                                                <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_bom_items" aria-label="Remove BOM item"><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                                <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_bom_items" aria-label="Remove BOM item"><i data-lucide="minus" aria-hidden="true"></i></button>
                                             </div>
                                         </td>
                                     </tr>
@@ -698,9 +711,9 @@
                         </div>
                     </section>
 
-                    <section class="datasheet-page-container p-3 sm:p-5">
+                    <section class="datasheet-page-container">
                         <div class="datasheet-scroll">
-                            <div class="datasheet-page text-[13px] leading-tight text-slate-800 dark:text-slate-100">
+                            <div class="datasheet-page ds-editor-page-text">
                                 <table id="control-performance-section" class="datasheet-table editor-section control-performance-section {{ $category === 'Control / Modulating' ? '' : 'hidden' }}">
                                     <colgroup><col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%"></colgroup>
                                     <tbody data-repeatable-container="additional_control_cases">
@@ -763,7 +776,7 @@
                                                     {{ $fieldInput('additional_control_cases.'.$index.'.valve_travel', $row['valve_travel'] ?? '') }}
                                                     {{ $fieldInput('additional_control_cases.'.$index.'.required_capacity', $row['required_capacity'] ?? '') }}
                                                     {{ $fieldInput('additional_control_cases.'.$index.'.predicted_noise', $row['predicted_noise'] ?? '') }}
-                                                    <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_control_cases" aria-label="Remove control sizing case"><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                                    <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_control_cases" aria-label="Remove control sizing case"><i data-lucide="minus" aria-hidden="true"></i></button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -781,7 +794,7 @@
                                                 <input type="text" name="datasheet_fields[additional_control_cases][__INDEX__][valve_travel]" aria-label="Sizing case valve travel" placeholder="Valve travel" maxlength="50" class="sheet-input">
                                                 <input type="text" name="datasheet_fields[additional_control_cases][__INDEX__][required_capacity]" aria-label="Sizing case required capacity" placeholder="Required capacity" maxlength="100" class="sheet-input">
                                                 <input type="text" name="datasheet_fields[additional_control_cases][__INDEX__][predicted_noise]" aria-label="Sizing case predicted noise" placeholder="Predicted noise" maxlength="100" class="sheet-input">
-                                                <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_control_cases" aria-label="Remove control sizing case"><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                                <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_control_cases" aria-label="Remove control sizing case"><i data-lucide="minus" aria-hidden="true"></i></button>
                                             </div>
                                         </td>
                                     </tr>
@@ -795,20 +808,20 @@
                                     <tr>
                                         <td class="datasheet-label">Mounted Accessories</td>
                                         <td colspan="3">
-                                            <div class="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3">
+                                            <div class="ds-editor-checkbox-grid ds-editor-checkbox-grid--3">
                                                 @foreach ($accessories as $accessory)
-                                                    <label class="inline-flex items-center gap-1">
+                                                    <label class="ds-editor-checkbox-label">
                                                         <input type="checkbox" name="datasheet_fields[actuation][mounted_accessories][]" value="{{ $accessory->value }}" @checked(in_array($accessory->value, $selectedAccessories, true))>
                                                         {{ $accessory->value }}
                                                     </label>
                                                 @endforeach
                                             </div>
-                                                <div class="mt-3 grid gap-2" data-repeatable-container="additional_accessories">
+                                                <div class="mt-3" style="display: grid; gap: 0.5rem;" data-repeatable-container="additional_accessories">
                                                     @foreach ($repeatableRows['additional_accessories'] as $index => $row)
                                                         <div class="repeatable-fields repeatable-accessory-fields" data-repeatable-row="additional_accessories" data-row-index="{{ $index }}">
                                                             {{ $fieldInput('additional_accessories.'.$index.'.accessory', $row['accessory'] ?? '') }}
                                                             {{ $fieldInput('additional_accessories.'.$index.'.details', $row['details'] ?? '') }}
-                                                            <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_accessories" aria-label="Remove accessory"><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                                            <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_accessories" aria-label="Remove accessory"><i data-lucide="minus" aria-hidden="true"></i></button>
                                                         </div>
                                                     @endforeach
                                                     <div data-repeatable-add-row>
@@ -822,7 +835,7 @@
                                     <div class="repeatable-fields repeatable-accessory-fields" data-repeatable-row="additional_accessories" data-row-index="__INDEX__">
                                         <input type="text" name="datasheet_fields[additional_accessories][__INDEX__][accessory]" aria-label="Additional accessory" placeholder="Accessory" maxlength="100" class="sheet-input">
                                         <input type="text" name="datasheet_fields[additional_accessories][__INDEX__][details]" aria-label="Additional accessory details" placeholder="Details" maxlength="255" class="sheet-input">
-                                        <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_accessories" aria-label="Remove accessory"><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                        <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_accessories" aria-label="Remove accessory"><i data-lucide="minus" aria-hidden="true"></i></button>
                                     </div>
                                 </template>
 
@@ -853,15 +866,15 @@
                                     <tr>
                                         <td class="datasheet-label">Special Compliance</td>
                                         <td colspan="3">
-                                            <div class="grid grid-cols-2 gap-x-3 gap-y-1">
+                                            <div class="ds-editor-checkbox-grid">
                                                 @foreach ($complianceOptions as $requirement)
-                                                    <label class="inline-flex items-center gap-1">
+                                                    <label class="ds-editor-checkbox-label">
                                                         <input type="checkbox" name="datasheet_fields[testing_compliance][special_compliance][]" value="{{ $requirement->value }}" @checked(in_array($requirement->value, $compliance, true))>
                                                         {{ $requirement->value }}
                                                     </label>
                                                 @endforeach
                                             </div>
-                                            <label class="mt-2 block">Other compliance</label>
+                                            <label class="mt-2" style="display: block;">Other compliance</label>
                                             {{ $fieldInput('testing_compliance.other_compliance', $testing['other_compliance'] ?? '') }}
                                         </td>
                                     </tr>
@@ -872,7 +885,7 @@
                                                     {{ $fieldInput('additional_compliance.'.$index.'.item', $row['item'] ?? '') }}
                                                     {{ $fieldInput('additional_compliance.'.$index.'.standard', $row['standard'] ?? '') }}
                                                     {{ $fieldInput('additional_compliance.'.$index.'.status_notes', $row['status_notes'] ?? '') }}
-                                                    <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_compliance" aria-label="Remove testing or compliance item"><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                                    <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_compliance" aria-label="Remove testing or compliance item"><i data-lucide="minus" aria-hidden="true"></i></button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -890,7 +903,7 @@
                                                 <input type="text" name="datasheet_fields[additional_compliance][__INDEX__][item]" aria-label="Testing or compliance item" placeholder="Test / compliance item" maxlength="100" class="sheet-input">
                                                 <input type="text" name="datasheet_fields[additional_compliance][__INDEX__][standard]" aria-label="Testing or compliance standard" placeholder="Standard" maxlength="100" class="sheet-input">
                                                 <input type="text" name="datasheet_fields[additional_compliance][__INDEX__][status_notes]" aria-label="Testing or compliance status or notes" placeholder="Status / notes" maxlength="255" class="sheet-input">
-                                                <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_compliance" aria-label="Remove testing or compliance item"><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                                <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_compliance" aria-label="Remove testing or compliance item"><i data-lucide="minus" aria-hidden="true"></i></button>
                                             </div>
                                         </td>
                                     </tr>
@@ -931,7 +944,7 @@
                                                 <div class="repeatable-fields repeatable-quality-planning-fields">
                                                     {{ $fieldInput('additional_quality_planning.'.$index.'.item', $row['item'] ?? '') }}
                                                     {{ $fieldInput('additional_quality_planning.'.$index.'.requirement_notes', $row['requirement_notes'] ?? '') }}
-                                                    <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_quality_planning" aria-label="Remove quality planning item"><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                                    <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_quality_planning" aria-label="Remove quality planning item"><i data-lucide="minus" aria-hidden="true"></i></button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -947,7 +960,7 @@
                                             <div class="repeatable-fields repeatable-quality-planning-fields">
                                                 <input type="text" name="datasheet_fields[additional_quality_planning][__INDEX__][item]" aria-label="Quality planning item" placeholder="Planning item" maxlength="100" class="sheet-input">
                                                 <input type="text" name="datasheet_fields[additional_quality_planning][__INDEX__][requirement_notes]" aria-label="Quality planning requirement or notes" placeholder="Requirement / notes" maxlength="255" class="sheet-input">
-                                                <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_quality_planning" aria-label="Remove quality planning item"><i data-lucide="minus" class="h-4 w-4" aria-hidden="true"></i></button>
+                                                <button type="button" class="repeatable-remove-button" data-repeatable-remove="additional_quality_planning" aria-label="Remove quality planning item"><i data-lucide="minus" aria-hidden="true"></i></button>
                                             </div>
                                         </td>
                                     </tr>
@@ -970,8 +983,8 @@
                     </section>
                     </div>
 
-                    <div class="flex justify-end">
-                        <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Create datasheet</button>
+                    <div class="inline-row" style="justify-content: flex-end;">
+                        <button type="submit" class="btn btn-primary btn-primary--solid">Create datasheet</button>
                     </div>
                 </div>
             </form>

@@ -33,19 +33,19 @@
     ])->values()->all();
 @endphp
 <x-layouts.dashboard :page-title="$editing ? 'Edit sales order' : 'New sales order'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="p-3 sm:p-4">
-        <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div class="page-container page-container--compact">
+        <div class="page-header page-header--stack">
             <div>
-                <h1 class="text-xl font-semibold text-slate-900 dark:text-white">{{ $editing ? 'Edit sales order' : 'New sales order' }}</h1>
+                <h1 class="page-title page-title--sm">{{ $editing ? 'Edit sales order' : 'New sales order' }}</h1>
             </div>
-            <div class="rounded-md bg-slate-100 px-2.5 py-1.5 text-xs text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-                SO number: <span class="font-semibold text-slate-900 dark:text-white">{{ $editing ? $salesOrder->order_number : 'Auto-generated' }}</span>
+            <div class="meta-pill">
+                SO number: <strong>{{ $editing ? $salesOrder->order_number : 'Auto-generated' }}</strong>
             </div>
         </div>
 
         @if ($errors->any())
-            <div class="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
-                <ul class="list-disc pl-5">
+            <div class="alert alert-error" role="alert">
+                <ul class="alert-list">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
@@ -58,12 +58,12 @@
             @if ($editing)
                 @method('PUT')
             @endif
-            <section class="dark:border-slate-700">
-                <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
-                    <div class="sm:col-span-2 lg:col-span-2">
-                        <label for="customer_id" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Customer</label>
-                        <div class="flex items-center gap-2">
-                            <select id="customer_id" name="customer_id" required class="tom-select w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true" data-load-url="{{ route('tenant.contacts.lookup') }}" data-load-min-length="0">
+            <section>
+                <div class="form-grid form-grid--tight form-grid--6">
+                    <div class="sm-col-span-2 lg-col-span-2">
+                        <label for="customer_id" class="form-label">Customer</label>
+                        <div class="input-row">
+                            <select id="customer_id" name="customer_id" required class="tom-select form-control" data-searchable="true" data-load-url="{{ route('tenant.contacts.lookup') }}" data-load-min-length="0">
                                 <option value="">Select customer</option>
                                 @php
                                     $selectedCustomerId = (string) old('customer_id', $salesOrder->customer_id ?? '');
@@ -76,76 +76,76 @@
                                         selected>{{ $selectedCustomer->name }}@if ($selectedCustomer->code) — {{ $selectedCustomer->code }}@endif</option>
                                 @endif
                             </select>
-                            <button type="button" data-open-modal="customer-quick-create-modal" class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-200 text-lg font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-300" aria-label="Create customer" title="Create customer">+</button>
+                            <button type="button" data-open-modal="customer-quick-create-modal" class="btn-square-add" aria-label="Create customer" title="Create customer">+</button>
                         </div>
                     </div>
                     <div>
-                        <label for="customer_po_number" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Customer PO / reference</label>
-                        <input id="customer_po_number" name="customer_po_number" maxlength="100" value="{{ old('customer_po_number', $salesOrder->customer_po_number ?? '') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <label for="customer_po_number" class="form-label">Customer PO / reference</label>
+                        <input id="customer_po_number" name="customer_po_number" maxlength="100" value="{{ old('customer_po_number', $salesOrder->customer_po_number ?? '') }}" class="form-control">
                     </div>
                     <div>
-                        <label for="project_reference" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Project reference</label>
-                        <input id="project_reference" name="project_reference" maxlength="150" value="{{ old('project_reference', $salesOrder->project_reference ?? '') }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <label for="project_reference" class="form-label">Project reference</label>
+                        <input id="project_reference" name="project_reference" maxlength="150" value="{{ old('project_reference', $salesOrder->project_reference ?? '') }}" class="form-control">
                     </div>
                     <div>
-                        <label for="order_date" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Order date</label>
-                        <input id="order_date" name="order_date" type="date" value="{{ old('order_date', $salesOrder?->order_date?->toDateString() ?? now()->toDateString()) }}" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <label for="order_date" class="form-label">Order date</label>
+                        <input id="order_date" name="order_date" type="date" value="{{ old('order_date', $salesOrder?->order_date?->toDateString() ?? now()->toDateString()) }}" required class="form-control">
                     </div>
                     <div>
-                        <label for="requested_delivery_date" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Requested delivery date</label>
-                        <input id="requested_delivery_date" name="requested_delivery_date" type="date" value="{{ old('requested_delivery_date', $salesOrder?->requested_delivery_date?->toDateString()) }}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <label for="requested_delivery_date" class="form-label">Requested delivery date</label>
+                        <input id="requested_delivery_date" name="requested_delivery_date" type="date" value="{{ old('requested_delivery_date', $salesOrder?->requested_delivery_date?->toDateString()) }}" class="form-control">
                     </div>
                     <input id="tax_supply_type" type="hidden" value="{{ $editing ? $salesOrder->tax_supply_type : 'intra_state' }}">
                 </div>
             </section>
 
             <section class="py-3">
-                <h2 class="mb-2 text-sm font-semibold text-slate-900 dark:text-white">Order lines</h2>
-                <div id="lineItems" class="space-y-2"></div>
+                <h2 class="section-heading--sm mb-2">Order lines</h2>
+                <div id="lineItems" class="line-items-stack"></div>
                 <div class="mt-2">
-                    <button id="addLineButton" type="button" class="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:bg-slate-900 dark:text-blue-300 dark:hover:bg-blue-950">
-                        <i data-lucide="plus" class="h-4 w-4" aria-hidden="true"></i>
+                    <button id="addLineButton" type="button" class="btn btn-outline-primary">
+                        <i data-lucide="plus" style="width:1rem;height:1rem" aria-hidden="true"></i>
                         Add more
                     </button>
                 </div>
             </section>
 
-            <section class="grid gap-3 border-t border-slate-200 py-3 lg:grid-cols-[1fr_300px] dark:border-slate-700">
+            <section class="split-summary split-summary--compact">
                 <div>
-                    <label for="notes" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Order notes</label>
-                    <textarea id="notes" name="notes" rows="2" maxlength="4000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" placeholder="Terms, dispatch instructions, or requirements">{{ old('notes', $salesOrder->notes ?? '') }}</textarea>
+                    <label for="notes" class="form-label">Order notes</label>
+                    <textarea id="notes" name="notes" rows="2" maxlength="4000" class="form-control" placeholder="Terms, dispatch instructions, or requirements">{{ old('notes', $salesOrder->notes ?? '') }}</textarea>
                 </div>
-                <dl class="space-y-1.5 rounded-lg bg-slate-50 p-2.5 text-xs dark:bg-slate-900/60">
-                    <div class="flex items-center justify-between gap-4">
-                        <dt class="text-slate-500 dark:text-slate-400">Subtotal</dt>
-                        <dd id="subtotal" class="font-medium text-slate-900 dark:text-white">0.00</dd>
+                <dl class="summary-box summary-box--compact">
+                    <div class="summary-row">
+                        <dt>Subtotal</dt>
+                        <dd id="subtotal" class="font-medium tabular-nums">0.00</dd>
                     </div>
-                    <div class="flex items-center justify-between gap-4">
-                        <dt class="text-slate-500 dark:text-slate-400">Discount</dt>
-                        <dd id="discountTotal" class="font-medium text-slate-900 dark:text-white">0.00</dd>
+                    <div class="summary-row">
+                        <dt>Discount</dt>
+                        <dd id="discountTotal" class="font-medium tabular-nums">0.00</dd>
                     </div>
-                    <div class="flex items-center justify-between gap-4">
-                        <dt class="text-slate-500 dark:text-slate-400">Taxable value</dt>
-                        <dd id="taxableTotal" class="font-medium text-slate-900 dark:text-white">0.00</dd>
+                    <div class="summary-row">
+                        <dt>Taxable value</dt>
+                        <dd id="taxableTotal" class="font-medium tabular-nums">0.00</dd>
                     </div>
-                    <div id="taxSummaryBreakdown" class="space-y-1"></div>
-                    <div class="flex items-center justify-between gap-4">
-                        <dt class="text-slate-500 dark:text-slate-400">Total tax</dt>
-                        <dd id="taxTotal" class="font-medium text-slate-900 dark:text-white">0.00</dd>
+                    <div id="taxSummaryBreakdown" class="line-items-stack"></div>
+                    <div class="summary-row">
+                        <dt>Total tax</dt>
+                        <dd id="taxTotal" class="font-medium tabular-nums">0.00</dd>
                     </div>
-                    <div class="flex items-center justify-between gap-4 border-t border-slate-200 pt-3 dark:border-slate-700">
-                        <dt class="font-semibold text-slate-900 dark:text-white">Order total</dt>
-                        <dd id="orderTotal" class="text-base font-semibold text-slate-900 dark:text-white">0.00</dd>
+                    <div class="summary-row summary-row--total">
+                        <dt>Order total</dt>
+                        <dd id="orderTotal" class="summary-total-value tabular-nums">0.00</dd>
                     </div>
                 </dl>
             </section>
 
-            <div class="flex items-center justify-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-700">
-                <a href="{{ route('tenant.sales-orders.index') }}" class="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700">Cancel</a>
-                <button type="submit" name="action" value="draft" class="rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-600">
+            <div class="form-actions">
+                <a href="{{ route('tenant.sales-orders.index') }}" class="btn btn-ghost btn-lg">Cancel</a>
+                <button type="submit" name="action" value="draft" class="btn btn-warning btn-lg">
                     Save as draft
                 </button>
-                <button type="submit" name="action" value="approve" class="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
+                <button type="submit" name="action" value="approve" class="btn btn-success btn-lg">
                     Save and approve
                 </button>
             </div>
@@ -159,18 +159,18 @@
     </div>
 
     <template id="lineItemTemplate">
-        <article class="line-item border-l-2 border-blue-200 p-2.5 dark:border-blue-800">
-            <div class="mb-2 flex items-center justify-between gap-2">
-                <h3 class="line-title text-xs font-semibold text-slate-700 dark:text-slate-200">Line 1</h3>
-                <button type="button" class="remove-line inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30" aria-label="Remove line item">
-                    <i data-lucide="trash-2" class="h-4 w-4" aria-hidden="true"></i>
+        <article class="line-item">
+            <div class="line-item-header">
+                <h3 class="line-title">Line 1</h3>
+                <button type="button" class="remove-line btn-icon btn-icon--sm btn-icon--red" aria-label="Remove line item">
+                    <i data-lucide="trash-2" aria-hidden="true"></i>
                 </button>
             </div>
-            <div class="grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-                <div class="space-y-2">
+            <div class="line-item-layout">
+                <div class="line-item-col">
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Valve / item selection</label>
-                        <select name="items[__INDEX__][valve_selection]" class="tom-select valve-selection w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true">
+                        <label class="form-label form-label--sm">Valve / item selection</label>
+                        <select name="items[__INDEX__][valve_selection]" class="tom-select valve-selection form-control form-control--compact" data-searchable="true">
                             <option value="">Select valve with dimension or enter a custom item below</option>
                             @foreach ($valveOptions as $option)
                                 <option value="{{ $option['value'] }}"
@@ -181,57 +181,57 @@
                         </select>
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Description</label>
-                        <textarea name="items[__INDEX__][description]" required maxlength="500" rows="2" class="description w-full resize-none rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" placeholder="Valve, spare, traded item, or service"></textarea>
+                        <label class="form-label form-label--sm">Description</label>
+                        <textarea name="items[__INDEX__][description]" required maxlength="500" rows="2" class="description form-control form-control--compact form-control--resize-none" placeholder="Valve, spare, traded item, or service"></textarea>
                     </div>
                 </div>
-                <div class="grid content-start gap-2 sm:grid-cols-2 lg:grid-cols-6">
+                <div class="form-grid form-grid--tight form-grid--6" style="align-content:start">
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Qty</label>
-                        <input name="items[__INDEX__][quantity]" type="number" min="0.001" step="0.001" value="1" required class="quantity w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <label class="form-label form-label--sm">Qty</label>
+                        <input name="items[__INDEX__][quantity]" type="number" min="0.001" step="0.001" value="1" required class="quantity form-control form-control--compact">
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Unit</label>
-                        <select name="items[__INDEX__][unit]" class="tom-select w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <label class="form-label form-label--sm">Unit</label>
+                        <select name="items[__INDEX__][unit]" class="tom-select form-control form-control--compact">
                             <option value="Nos">Nos</option>
                             <option value="Set">Set</option>
                             <option value="Kg">Kg</option>
                             <option value="Lot">Lot</option>
                         </select>
                     </div>
-                    <div class="lg:col-span-2">
-                        <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Unit price</label>
-                        <input name="items[__INDEX__][unit_price]" type="number" min="0" step="0.01" required class="unit-price w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" placeholder="0.00">
+                    <div class="lg-col-span-2">
+                        <label class="form-label form-label--sm">Unit price</label>
+                        <input name="items[__INDEX__][unit_price]" type="number" min="0" step="0.01" required class="unit-price form-control form-control--compact" placeholder="0.00">
                     </div>
-                    <div class="lg:col-span-2">
-                        <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Line amount</label>
-                        <input class="line-total w-full rounded-md border-0 bg-slate-100 px-2 py-1.5 text-right text-sm font-semibold text-slate-900 dark:bg-slate-900 dark:text-white" value="0.00" readonly>
-                    </div>
-                    <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Disc. %</label>
-                        <input name="items[__INDEX__][discount_percentage]" type="number" min="0" max="100" step="0.01" value="0" class="discount-percentage w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                    <div class="lg-col-span-2">
+                        <label class="form-label form-label--sm">Line amount</label>
+                        <input class="line-total form-control form-control--compact form-control--readonly tabular-nums" value="0.00" readonly>
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">HSN / SAC</label>
-                        <input name="items[__INDEX__][hsn_code]" type="text" maxlength="20" placeholder="8481" class="hsn-code w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm uppercase dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <label class="form-label form-label--sm">Disc. %</label>
+                        <input name="items[__INDEX__][discount_percentage]" type="number" min="0" max="100" step="0.01" value="0" class="discount-percentage form-control form-control--compact">
                     </div>
-                    <div class="lg:col-span-2">
-                        <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Tax slab</label>
-                        <select name="items[__INDEX__][tax_group_id]" class="tom-select tax-group-id w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white" data-searchable="true">
+                    <div>
+                        <label class="form-label form-label--sm">HSN / SAC</label>
+                        <input name="items[__INDEX__][hsn_code]" type="text" maxlength="20" placeholder="8481" class="hsn-code form-control form-control--compact form-control--upper">
+                    </div>
+                    <div class="lg-col-span-2">
+                        <label class="form-label form-label--sm">Tax slab</label>
+                        <select name="items[__INDEX__][tax_group_id]" class="tom-select tax-group-id form-control form-control--compact" data-searchable="true">
                             <option value="">No Tax (0%)</option>
                             @foreach ($taxGroups as $group)
                                 <option value="{{ $group->id }}">{{ $group->name }} ({{ number_format((float) $group->total_rate, 2) }}%)</option>
                             @endforeach
                         </select>
-                        <p class="line-tax-breakdown mt-1 text-[11px] text-slate-500 dark:text-slate-400"></p>
+                        <p class="line-tax-breakdown form-hint"></p>
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Delivery date</label>
-                        <input name="items[__INDEX__][delivery_date]" type="date" class="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <label class="form-label form-label--sm">Delivery date</label>
+                        <input name="items[__INDEX__][delivery_date]" type="date" class="form-control form-control--compact">
                     </div>
                     <div>
-                        <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Fulfilment</label>
-                        <select name="items[__INDEX__][fulfilment_type]" class="tom-select w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
+                        <label class="form-label form-label--sm">Fulfilment</label>
+                        <select name="items[__INDEX__][fulfilment_type]" class="tom-select form-control form-control--compact">
                             <option value="manufacturing">Manufacturing</option>
                             <option value="trading">Trading</option>
                             <option value="outsourcing">Outsourcing</option>
@@ -343,7 +343,7 @@
                         taxSummaryEl.replaceChildren();
                         for (const entry of summaryBuckets.values()) {
                             const row = document.createElement('div');
-                            row.className = 'flex items-center justify-between gap-4 text-slate-600 dark:text-slate-300';
+                            row.className = 'summary-row summary-row--sub';
                             const dt = document.createElement('dt');
                             dt.textContent = `${entry.name} (${entry.rate}%)`;
                             const dd = document.createElement('dd');

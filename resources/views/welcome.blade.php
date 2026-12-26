@@ -1,251 +1,193 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="mkt-html">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="ValveDesk makes industrial valve technical datasheets simple, consistent, and easy to manage.">
     <link rel="canonical" href="https://valvedesk.in">
-
     <title>ValveDesk · Valve technical datasheets, made simple</title>
-
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-full bg-slate-50 text-slate-950 antialiased selection:bg-blue-200">
-    <div class="relative isolate min-h-screen overflow-hidden">
-        <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[34rem] bg-linear-to-b from-blue-50 via-white to-transparent"></div>
-        <div class="pointer-events-none absolute -left-28 top-40 -z-10 h-72 w-72 rounded-full bg-cyan-100/70 blur-3xl"></div>
-        <div class="pointer-events-none absolute -right-28 top-12 -z-10 h-80 w-80 rounded-full bg-blue-100/80 blur-3xl"></div>
+<body class="mkt-body mkt-theme-blue">
+    <div class="mkt-shell">
+        <div class="mkt-bg-top"></div>
+        <div class="mkt-blob-left"></div>
+        <div class="mkt-blob-right"></div>
 
         <x-public-navigation />
 
-        <main class="mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10">
-            <div class="grid items-center gap-14 pb-16 pt-10 sm:pb-20 sm:pt-16 lg:grid-cols-[1.02fr_0.98fr] lg:gap-20 lg:pb-24 lg:pt-20">
-            <section class="flex max-w-2xl flex-col gap-7">
-                <div class="inline-flex w-fit items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-blue-700">
-                    <span class="h-1.5 w-1.5 rounded-full bg-blue-600"></span>
-                    Valve technical datasheets
-                </div>
-
-                <div class="space-y-5">
-                    <h1 class="text-balance text-5xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-6xl lg:text-7xl">
-                        Technical datasheets, <span class="text-blue-600">made simple.</span>
+        <main class="mkt-container">
+            <div class="mkt-hero mkt-hero--home">
+                <section>
+                    <div class="mkt-pill-badge">
+                        <span class="mkt-pill-dot"></span>
+                        Valve technical datasheets
+                    </div>
+                    <h1 class="mkt-h1">
+                        Technical datasheets, <span>made simple.</span>
                     </h1>
-                    <p class="max-w-xl text-pretty text-lg leading-8 text-slate-600 sm:text-xl">
+                    <p class="mkt-lead">
                         Create accurate, consistent valve datasheets in one focused workspace.
                     </p>
-                </div>
+                    <div class="mkt-hero-actions">
+                        <a href="{{ route('login') }}" class="mkt-btn-primary">
+                            Open your workspace
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="M5 12h14m-5-5 5 5-5 5"/>
+                            </svg>
+                        </a>
+                        <span class="mkt-hero-note">Secure access for ValveDesk customers</span>
+                    </div>
+                    <div class="mkt-benefit-pills">
+                        <span class="mkt-benefit-pill"><span class="mkt-dot-blue"></span>Consistent</span>
+                        <span class="mkt-benefit-pill"><span class="mkt-dot-emerald"></span>Traceable</span>
+                        <span class="mkt-benefit-pill"><span class="mkt-dot-cyan"></span>Ready to share</span>
+                    </div>
+                </section>
 
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <a href="{{ route('login') }}" class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 focus:outline-none focus:ring-3 focus:ring-blue-200">
-                        Open your workspace
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M5 12h14m-5-5 5 5-5 5"/>
-                        </svg>
-                    </a>
-                    <span class="px-1 text-sm text-slate-500">Secure access for ValveDesk customers</span>
-                </div>
-
-                <div class="flex flex-wrap gap-x-6 gap-y-3 border-t border-slate-200 pt-6 text-sm font-medium text-slate-600">
-                    <span class="inline-flex items-center gap-2">
-                        <svg class="h-4 w-4 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
-                        Consistent
-                    </span>
-                    <span class="inline-flex items-center gap-2">
-                        <svg class="h-4 w-4 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
-                        Traceable
-                    </span>
-                    <span class="inline-flex items-center gap-2">
-                        <svg class="h-4 w-4 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
-                        Ready to share
-                    </span>
-                </div>
-            </section>
-
-            <section class="relative mx-auto w-full max-w-xl" aria-label="ValveDesk datasheet preview">
-                <div class="absolute -inset-4 -z-10 rounded-[2rem] bg-linear-to-br from-blue-100 via-cyan-50 to-white blur-xl"></div>
-                <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10">
-                    <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                        <div class="flex items-center gap-3">
-                            <span class="h-2.5 w-2.5 rounded-full bg-blue-500"></span>
+                <section class="mkt-preview-wrap" aria-label="ValveDesk datasheet preview">
+                    <div class="mkt-preview-glow"></div>
+                    <div class="mkt-preview-card">
+                        <div class="mkt-preview-head">
                             <div>
-                                <p class="text-sm font-semibold text-slate-900">Datasheet workspace</p>
-                                <p class="text-xs text-slate-400">Document overview</p>
+                                <p class="mkt-kv-label" style="color: #0f172a; font-size: 0.875rem;">Datasheet workspace</p>
+                                <p class="mkt-kv-label">Document overview</p>
                             </div>
+                            <span class="mkt-badge-ready">Ready</span>
                         </div>
-                        <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Ready</span>
-                    </div>
-
-                    <div class="bg-slate-50 p-5 sm:p-7">
-                        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-                            <div class="flex items-start justify-between gap-5 border-b border-slate-200 pb-5">
-                                <div class="space-y-2">
-                                    <p class="text-[0.65rem] font-bold uppercase tracking-[0.18em] text-blue-600">Technical datasheet</p>
-                                    <h2 class="text-xl font-semibold tracking-tight text-slate-950">Control Valve</h2>
-                                    <p class="text-xs text-slate-400">VD-CS-001 · Revision 02</p>
+                        <div class="mkt-preview-body">
+                            <div class="mkt-preview-subcard">
+                                <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 1.25rem;">
+                                    <div>
+                                        <p class="mkt-eyebrow" style="font-size: 0.65rem;">Technical datasheet</p>
+                                        <h2 style="margin: 0.375rem 0 0; font-size: 1.25rem; font-weight: 600;">Control Valve</h2>
+                                        <p class="mkt-kv-label" style="margin-top: 0.25rem;">VD-CS-001 · Revision 02</p>
+                                    </div>
+                                    <span class="mkt-brand-icon" style="background: #020617; box-shadow: none;">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                                            <path d="M3 8h5l3-3h2l3 3h5v8h-5l-3 3h-2l-3-3H3z"/>
+                                            <path d="M8 8v8m8-8v8"/>
+                                        </svg>
+                                    </span>
                                 </div>
-                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-white">
-                                    <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                        <path d="M3 8h5l3-3h2l3 3h5v8h-5l-3 3h-2l-3-3H3z"/>
-                                        <path d="M8 8v8m8-8v8"/>
-                                    </svg>
-                                </span>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-x-4 gap-y-5 py-6 text-sm">
-                                <div>
-                                    <p class="text-xs text-slate-400">Valve type</p>
-                                    <p class="mt-1 font-semibold text-slate-800">Globe control</p>
+                                <div class="mkt-kv-grid">
+                                    <div><p class="mkt-kv-label">Valve type</p><p class="mkt-kv-val">Globe control</p></div>
+                                    <div><p class="mkt-kv-label">Line size</p><p class="mkt-kv-val">2 inch</p></div>
+                                    <div><p class="mkt-kv-label">Pressure class</p><p class="mkt-kv-val">ASME 300</p></div>
+                                    <div><p class="mkt-kv-label">Document status</p><p class="mkt-kv-val">For approval</p></div>
                                 </div>
-                                <div>
-                                    <p class="text-xs text-slate-400">Line size</p>
-                                    <p class="mt-1 font-semibold text-slate-800">2 inch</p>
+                                <div class="mkt-progress-track">
+                                    <div class="mkt-progress-fill" style="width: 100%;"></div>
                                 </div>
-                                <div>
-                                    <p class="text-xs text-slate-400">Pressure class</p>
-                                    <p class="mt-1 font-semibold text-slate-800">ASME 300</p>
-                                </div>
-                                <div>
-                                    <p class="text-xs text-slate-400">Document status</p>
-                                    <p class="mt-1 font-semibold text-slate-800">For approval</p>
-                                </div>
-                            </div>
-
-                            <div class="space-y-3">
-                                <div class="h-2.5 w-full rounded-full bg-slate-100">
-                                    <div class="h-full w-full rounded-full bg-linear-to-r from-blue-600 to-cyan-400"></div>
-                                </div>
-                                <div class="flex items-center justify-between text-xs">
-                                    <span class="font-medium text-slate-500">Datasheet complete</span>
-                                    <span class="font-bold text-blue-600">100%</span>
+                                <div style="display: flex; justify-content: space-between; margin-top: 0.75rem; font-size: 0.75rem;">
+                                    <span class="mkt-kv-label" style="color: #64748b;">Datasheet complete</span>
+                                    <strong style="color: #2563eb;">100%</strong>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            </section>
+                </section>
             </div>
 
-            <section id="features" class="scroll-mt-8 border-t border-slate-200 py-20 sm:py-24" aria-labelledby="features-heading">
-                <div class="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-                    <div class="max-w-xl">
-                        <p class="text-sm font-bold uppercase tracking-[0.16em] text-blue-600">One connected workspace</p>
-                        <h2 id="features-heading" class="mt-4 text-balance text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
-                            Everything needed to prepare reliable valve documentation
-                        </h2>
-                        <p class="mt-5 text-lg leading-8 text-slate-600">
-                            Keep engineering data organized, reuse approved details, and move from model selection to a finished datasheet without rebuilding the document each time.
-                        </p>
+            <section id="features" class="mkt-section mkt-section--top-border" aria-labelledby="features-heading">
+                <div class="mkt-split">
+                    <div>
+                        <p class="mkt-eyebrow">One connected workspace</p>
+                        <h2 id="features-heading" class="mkt-h2">Everything needed to prepare reliable valve documentation</h2>
+                        <p class="mkt-p">Keep engineering data organized, reuse approved details, and move from model selection to a finished datasheet without rebuilding the document each time.</p>
                     </div>
-
-                    <div class="divide-y divide-slate-200 border-y border-slate-200">
-                        <article class="grid gap-4 py-7 sm:grid-cols-[3rem_1fr]">
-                            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                    <path d="M4 5.5h16v13H4zM4 10h16M9 10v8.5"/>
-                                </svg>
+                    <div style="border-top: 1px solid #e2e8f0;">
+                        <article class="mkt-feature-row">
+                            <div class="mkt-card-icon mkt-theme-blue">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5.5h16v13H4zM4 10h16M9 10v8.5"/></svg>
                             </div>
                             <div>
-                                <h3 class="text-lg font-semibold text-slate-950">Reusable valve catalog</h3>
-                                <p class="mt-2 leading-7 text-slate-600">Maintain valve models, categories, design standards, pressure ratings, dimensions, materials, and component BOM templates in one searchable catalog.</p>
+                                <h3 class="mkt-card-title" style="margin: 0;">Reusable valve catalog</h3>
+                                <p class="mkt-card-text">Maintain valve models, categories, design standards, pressure ratings, dimensions, materials, and component BOM templates in one searchable catalog.</p>
                             </div>
                         </article>
-
-                        <article class="grid gap-4 py-7 sm:grid-cols-[3rem_1fr]">
-                            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-cyan-700">
-                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                    <path d="M5 4h14v16H5zM8 8h8M8 12h5M8 16h7"/>
-                                    <path d="m14.5 10 4-4 2 2-4 4"/>
-                                </svg>
+                        <article class="mkt-feature-row">
+                            <div class="mkt-card-icon mkt-theme-cyan">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h5M8 16h7"/><path d="m14.5 10 4-4 2 2-4 4"/></svg>
                             </div>
                             <div>
-                                <h3 class="text-lg font-semibold text-slate-950">Guided datasheet editor</h3>
-                                <p class="mt-2 leading-7 text-slate-600">Start from an existing valve model, then complete process conditions, mechanical details, performance data, actuation, testing, compliance, and revision information.</p>
+                                <h3 class="mkt-card-title" style="margin: 0;">Guided datasheet editor</h3>
+                                <p class="mkt-card-text">Start from an existing valve model, then complete process conditions, mechanical details, performance data, actuation, testing, compliance, and revision information.</p>
                             </div>
                         </article>
-
-                        <article class="grid gap-4 py-7 sm:grid-cols-[3rem_1fr]">
-                            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
-                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                    <path d="M4 7h11M4 12h16M4 17h11"/>
-                                    <path d="m17 5 3 2-3 2"/>
-                                </svg>
+                        <article class="mkt-feature-row">
+                            <div class="mkt-card-icon mkt-theme-violet">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h11M4 12h16M4 17h11"/><path d="m17 5 3 2-3 2"/></svg>
                             </div>
                             <div>
-                                <h3 class="text-lg font-semibold text-slate-950">Controlled revisions</h3>
-                                <p class="mt-2 leading-7 text-slate-600">Create a revision from an existing datasheet, update the required details, and keep the latest document alongside its revision history and status.</p>
+                                <h3 class="mkt-card-title" style="margin: 0;">Controlled revisions</h3>
+                                <p class="mkt-card-text">Create a revision from an existing datasheet, update the required details, and keep the latest document alongside its revision history and status.</p>
                             </div>
                         </article>
-
-                        <article class="grid gap-4 py-7 sm:grid-cols-[3rem_1fr]">
-                            <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                    <path d="M7 3h7l4 4v14H7z"/>
-                                    <path d="M14 3v5h5M10 13h5M10 17h5"/>
-                                </svg>
+                        <article class="mkt-feature-row">
+                            <div class="mkt-card-icon mkt-theme-emerald">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5M10 13h5M10 17h5"/></svg>
                             </div>
                             <div>
-                                <h3 class="text-lg font-semibold text-slate-950">Shareable PDF output</h3>
-                                <p class="mt-2 leading-7 text-slate-600">Preview the completed technical sheet, generate a consistent PDF, and download or regenerate it from a centralized document list.</p>
+                                <h3 class="mkt-card-title" style="margin: 0;">Shareable PDF output</h3>
+                                <p class="mkt-card-text">Preview the completed technical sheet, generate a consistent PDF, and download or regenerate it from a centralized document list.</p>
                             </div>
                         </article>
                     </div>
                 </div>
             </section>
 
-            <section id="how-it-works" class="scroll-mt-8 py-20 sm:py-24" aria-labelledby="how-it-works-heading">
-                <div class="grid gap-12 rounded-3xl bg-slate-950 px-6 py-10 text-white sm:px-10 sm:py-14 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20 lg:px-14">
-                    <div class="max-w-xl">
-                        <p class="text-sm font-bold uppercase tracking-[0.16em] text-blue-400">How ValveDesk works</p>
-                        <h2 id="how-it-works-heading" class="mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">From approved data to a customer-ready datasheet</h2>
-                        <p class="mt-5 text-lg leading-8 text-slate-300">A structured workflow turns your reusable engineering catalog into project-specific documentation.</p>
+            <section id="how-it-works" class="mkt-section" aria-labelledby="how-it-works-heading">
+                <div class="mkt-dark-band mkt-split">
+                    <div>
+                        <p class="mkt-eyebrow" style="color: #60a5fa;">How ValveDesk works</p>
+                        <h2 id="how-it-works-heading" class="mkt-h2">From approved data to a customer-ready datasheet</h2>
+                        <p class="mkt-p">A structured workflow turns your reusable engineering catalog into project-specific documentation.</p>
                     </div>
-
-                    <ol class="divide-y divide-white/15 border-y border-white/15">
-                        <li class="grid gap-4 py-7 sm:grid-cols-[2.5rem_1fr]">
-                            <span class="text-sm font-bold text-blue-400">01</span>
+                    <ol class="mkt-step-list" style="border-top: 1px solid rgb(255 255 255 / 15%);">
+                        <li class="mkt-feature-row" style="border-color: rgb(255 255 255 / 15%);">
+                            <span class="mkt-step-num" style="color: #60a5fa;">01</span>
                             <div>
-                                <h3 class="text-lg font-semibold">Set up your technical catalog</h3>
-                                <p class="mt-2 leading-7 text-slate-300">Add your valve models, dimensional data, materials, and BOM defaults once so engineering information stays consistent.</p>
+                                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 600;">Set up your technical catalog</h3>
+                                <p style="margin: 0.5rem 0 0; line-height: 1.7;">Add your valve models, dimensional data, materials, and BOM defaults once so engineering information stays consistent.</p>
                             </div>
                         </li>
-                        <li class="grid gap-4 py-7 sm:grid-cols-[2.5rem_1fr]">
-                            <span class="text-sm font-bold text-blue-400">02</span>
+                        <li class="mkt-feature-row" style="border-color: rgb(255 255 255 / 15%);">
+                            <span class="mkt-step-num" style="color: #60a5fa;">02</span>
                             <div>
-                                <h3 class="text-lg font-semibold">Configure the datasheet</h3>
-                                <p class="mt-2 leading-7 text-slate-300">Choose a model, enter project-specific operating details, and complete the structured technical sections.</p>
+                                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 600;">Configure the datasheet</h3>
+                                <p style="margin: 0.5rem 0 0; line-height: 1.7;">Choose a model, enter project-specific operating details, and complete the structured technical sections.</p>
                             </div>
                         </li>
-                        <li class="grid gap-4 py-7 sm:grid-cols-[2.5rem_1fr]">
-                            <span class="text-sm font-bold text-blue-400">03</span>
+                        <li class="mkt-feature-row" style="border-color: rgb(255 255 255 / 15%);">
+                            <span class="mkt-step-num" style="color: #60a5fa;">03</span>
                             <div>
-                                <h3 class="text-lg font-semibold">Review, generate, and revise</h3>
-                                <p class="mt-2 leading-7 text-slate-300">Generate the PDF, track each document, and create a new revision whenever the engineering requirements change.</p>
+                                <h3 style="margin: 0; font-size: 1.125rem; font-weight: 600;">Review, generate, and revise</h3>
+                                <p style="margin: 0.5rem 0 0; line-height: 1.7;">Generate the PDF, track each document, and create a new revision whenever the engineering requirements change.</p>
                             </div>
                         </li>
                     </ol>
                 </div>
             </section>
 
-            <section class="pb-20 sm:pb-24" aria-labelledby="workspace-heading">
-                <div class="grid items-center gap-8 rounded-3xl border border-blue-100 bg-blue-50 px-6 py-10 sm:px-10 lg:grid-cols-[1fr_auto] lg:px-14">
-                    <div class="max-w-2xl">
-                        <p class="text-sm font-bold uppercase tracking-[0.16em] text-blue-600">Your company workspace</p>
-                        <h2 id="workspace-heading" class="mt-3 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">A focused place for your technical documentation</h2>
-                        <p class="mt-3 leading-7 text-slate-600">Sign in to manage your isolated catalog, generate datasheets, and access the documents available to your team.</p>
+            <section class="mkt-section" style="padding-top: 0;" aria-labelledby="workspace-heading">
+                <div class="mkt-cta-soft">
+                    <div>
+                        <p class="mkt-eyebrow">Your company workspace</p>
+                        <h2 id="workspace-heading" class="mkt-h2" style="font-size: 1.5rem;">A focused place for your technical documentation</h2>
+                        <p class="mkt-p" style="margin-top: 0.5rem;">Sign in to manage your isolated catalog, generate datasheets, and access the documents available to your team.</p>
                     </div>
-                    <a href="{{ route('login') }}" class="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:bg-blue-700 focus:outline-none focus:ring-3 focus:ring-blue-200">
+                    <a href="{{ route('login') }}" class="mkt-btn-primary">
                         Sign in to ValveDesk
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path d="M5 12h14m-5-5 5 5-5 5"/>
-                        </svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
                     </a>
                 </div>
             </section>
         </main>
 
-        <footer class="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 border-t border-slate-200 px-5 py-6 text-xs text-slate-400 sm:px-8 lg:px-10">
+        <footer class="mkt-container mkt-footer">
             <p>&copy; {{ date('Y') }} ValveDesk</p>
-            <a href="https://valvedesk.in" class="transition hover:text-slate-600">valvedesk.in</a>
+            <a href="https://valvedesk.in">valvedesk.in</a>
         </footer>
     </div>
 </body>

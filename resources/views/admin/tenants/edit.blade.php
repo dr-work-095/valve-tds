@@ -1,13 +1,13 @@
 <x-layouts.dashboard :page-title="'Tenant Information / '.$tenant->tenant_uid" :admin-mode="true" :tenant="null" :user="auth('admin')->user()">
-    <div class="p-4">
+    <div class="page-container">
         @include('admin.tenants.partials.navigation', ['activeSection' => 'info'])
 
         @if (session('status'))
-            <div role="status" class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">{{ session('status') }}</div>
+            <div role="status" class="alert alert-success mb-4">{{ session('status') }}</div>
         @endif
         @if ($errors->any())
-            <div role="alert" class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
-                <ul class="list-inside list-disc">
+            <div role="alert" class="alert alert-error mb-4">
+                <ul class="report-error-list">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
@@ -15,49 +15,48 @@
             </div>
         @endif
 
-        <div class="mb-6">        
-            <h1 class="mt-3 text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">{{ $tenant->company_name }}</h1>
+        <div class="mb-4">
+            <h1 class="page-title mt-3">{{ $tenant->company_name }}</h1>
         </div>
 
-        <div class="max-w-4xl">
-            <section class="pb-6">
-                <h2 class="text-base font-semibold text-slate-900 dark:text-white">Company details</h2>
+        <div class="section-stack" style="max-width: 56rem;">
+            <section>
+                <h2 class="section-heading">Company details</h2>
                 @if ($isAdmin)
-                    <form method="POST" action="{{ route('admin.tenants.update', $tenant) }}" class="mt-4 max-w-xl">
+                    <form method="POST" action="{{ route('admin.tenants.update', $tenant) }}" class="mt-4" style="max-width: 36rem;">
                         @csrf
                         @method('PUT')
-                        <label for="company_name" class="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Company name</label>
-                        <input id="company_name" name="company_name" value="{{ old('company_name', $tenant->company_name) }}" required maxlength="255"
-                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-white">
-                        @error('company_name') <p class="mt-1 text-sm text-red-700">{{ $message }}</p> @enderror
-                        <button type="submit" class="mt-4 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">Save company details</button>
+                        <label for="company_name" class="form-label">Company name</label>
+                        <input id="company_name" name="company_name" value="{{ old('company_name', $tenant->company_name) }}" required maxlength="255" class="form-control">
+                        @error('company_name') <p class="form-error mt-1">{{ $message }}</p> @enderror
+                        <button type="submit" class="btn btn-primary btn-primary--solid mt-4">Save company details</button>
                     </form>
                 @else
-                    <dl class="mt-4 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
-                        <div class=" py-2 dark:border-slate-700">
-                            <dt class="text-slate-500 dark:text-slate-400">Company name</dt>
-                            <dd class="font-medium text-slate-900 dark:text-white">{{ $tenant->company_name }}</dd>
+                    <dl class="meta-grid meta-grid--2 mt-4 text-sm">
+                        <div>
+                            <dt class="text-muted">Company name</dt>
+                            <dd class="font-medium text-primary-strong">{{ $tenant->company_name }}</dd>
                         </div>
                     </dl>
                 @endif
             </section>
 
-            <section class="py-6">
-                <h2 class="text-base font-semibold text-slate-900 dark:text-white">Ownership</h2>
-                <dl class="mt-3 grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
-                    <div class="border-b border-slate-100 py-2 dark:border-slate-700">
-                        <dt class="text-slate-500 dark:text-slate-400">Sales person</dt>
-                        <dd class="font-medium text-slate-900 dark:text-white">
+            <section>
+                <h2 class="section-heading">Ownership</h2>
+                <dl class="meta-grid meta-grid--2 mt-3 text-sm">
+                    <div class="divider-row" style="padding: 0.5rem 0; display: block;">
+                        <dt class="text-muted">Sales person</dt>
+                        <dd class="font-medium text-primary-strong">
                             @if ($tenant->creator?->role === \App\Enums\AdminRole::Sales)
-                                {{ $tenant->creator->name }} <span class="font-normal text-slate-500">({{ $tenant->creator->email }})</span>
+                                {{ $tenant->creator->name }} <span class="text-muted">({{ $tenant->creator->email }})</span>
                             @else
                                 Not assigned
                             @endif
                         </dd>
                     </div>
-                    <div class="border-b border-slate-100 py-2 dark:border-slate-700">
-                        <dt class="text-slate-500 dark:text-slate-400">Created by</dt>
-                        <dd class="font-medium text-slate-900 dark:text-white">
+                    <div class="divider-row" style="padding: 0.5rem 0; display: block;">
+                        <dt class="text-muted">Created by</dt>
+                        <dd class="font-medium text-primary-strong">
                             @if ($tenant->creator)
                                 {{ $tenant->creator->name }} - {{ ucfirst($tenant->creator->role->value) }}{{ $tenant->creator->trashed() ? ' (deleted account)' : '' }}
                             @else
@@ -65,28 +64,28 @@
                             @endif
                         </dd>
                     </div>
-                    <div class="border-b border-slate-100 py-2 dark:border-slate-700">
-                        <dt class="text-slate-500 dark:text-slate-400">Created</dt>
-                        <dd class="font-medium text-slate-900 dark:text-white">{{ $tenant->created_at?->format('M j, Y H:i') ?? 'Not recorded' }}</dd>
+                    <div class="divider-row" style="padding: 0.5rem 0; display: block;">
+                        <dt class="text-muted">Created</dt>
+                        <dd class="font-medium text-primary-strong">{{ $tenant->created_at?->format('M j, Y H:i') ?? 'Not recorded' }}</dd>
                     </div>
                 </dl>
             </section>
 
-            <section class="py-6">
-                <h2 class="text-base font-semibold text-slate-900 dark:text-white">Database provisioning</h2>
-                <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <section>
+                <h2 class="section-heading">Database provisioning</h2>
+                <div class="report-head-row mt-3" style="margin-bottom: 0;">
                     <div>
-                        <p class="text-sm text-slate-600 dark:text-slate-300">
-                            Status: <span class="font-semibold capitalize">{{ $tenant->provisioningStatus() }}</span>
+                        <p class="text-sm text-muted">
+                            Status: <span class="font-semibold text-primary-strong" style="text-transform: capitalize;">{{ $tenant->provisioningStatus() }}</span>
                         </p>
                         @if ($tenant->provisioningError())
-                            <p class="mt-2 text-sm text-red-700 dark:text-red-300">{{ $tenant->provisioningError() }}</p>
+                            <p class="text-sm text-danger mt-2">{{ $tenant->provisioningError() }}</p>
                         @endif
                     </div>
                     @if ($isAdmin && $tenant->provisioningStatus() === 'failed')
                         <form method="POST" action="{{ route('admin.tenants.provisioning.retry', $tenant) }}">
                             @csrf
-                            <button type="submit" class="rounded-lg border border-amber-300 px-4 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-200 dark:hover:bg-amber-950">Retry provisioning</button>
+                            <button type="submit" class="btn btn-outline-neutral btn-sm text-warning">Retry provisioning</button>
                         </form>
                     @endif
                 </div>
