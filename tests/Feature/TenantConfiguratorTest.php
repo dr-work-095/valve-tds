@@ -1488,6 +1488,47 @@ class TenantConfiguratorTest extends TestCase
         tenancy()->end();
     }
 
+    public function test_datasheet_editor_shows_selected_contact_details_read_only(): void
+    {
+        [$tenant, $sales] = $this->createTenantUser('sales');
+        $this->prepareTenantDatabase($tenant);
+        [$model, $dimension] = $this->createReadyModel($tenant);
+
+        tenancy()->initialize($tenant);
+        $customer = Customer::create([
+            'name' => 'Gujarat Process Valves',
+            'code' => 'GPV-001',
+            'gstin' => '24AABCG1234A1Z9',
+            'state_code' => '24',
+            'state_name' => 'Gujarat',
+            'billing_address' => 'Vadodara, Gujarat',
+            'is_active' => true,
+        ]);
+        tenancy()->end();
+
+        $setup = $this->actingAs($sales, 'web')->post(route('tenant.datasheets.prepare'), [
+            'customer_id' => $customer->id,
+            'project_reference' => 'GPV-204',
+            'document_number' => 'TDS-GPV-204',
+            'valve_model_id' => $model->id,
+            'dimension_id' => $dimension->id,
+        ]);
+
+        $setup->assertRedirect();
+        $editorUrl = $setup->headers->get('Location');
+
+        $this->actingAs($sales, 'web')
+            ->get($editorUrl)
+            ->assertOk()
+            ->assertSee('Selected client')
+            ->assertSee('24AABCG1234A1Z9')
+            ->assertSee('24 - Gujarat')
+            ->assertSee('Vadodara, Gujarat')
+            ->assertDontSee('name="selected_client_gstin"', false)
+            ->assertDontSee('name="selected_client_state"', false)
+            ->assertDontSee('name="selected_client_address"', false);
+    }
+
     public function test_setup_rejects_a_dimension_from_another_model(): void
     {
         [$tenant, $sales] = $this->createTenantUser('sales');

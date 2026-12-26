@@ -4,6 +4,7 @@
     $dimension = $snapshot['dimension'] ?? [];
     $bom = $snapshot['bom'] ?? [];
     $fields = $snapshot['datasheet_fields'] ?? [];
+    $editorClient = $selection['client'] ?? null;
     $repeatableFieldNames = [
         'additional_process_conditions',
         'additional_mechanical_specs',
@@ -385,6 +386,35 @@
                     </div>
                 </div>
                 <p id="editor-mode-status" class="sr-only" aria-live="polite">Edit mode. Datasheet fields are editable.</p>
+
+                @if (is_array($editorClient))
+                    @php
+                        $clientAddress = $editorClient['billing_address'] ?: ($editorClient['shipping_address'] ?? null);
+                        $clientState = $editorClient['state_name'] ?? null;
+                        if (! empty($editorClient['state_code']) && ! empty($clientState)) {
+                            $clientState = $editorClient['state_code'].' - '.$clientState;
+                        } elseif (! empty($editorClient['state_code'])) {
+                            $clientState = $editorClient['state_code'];
+                        }
+                    @endphp
+                    <section class="mb-5 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm dark:border-slate-700 dark:bg-slate-900/60" aria-label="Selected client details">
+                        <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Selected client</h2>
+                        <dl class="grid gap-3 sm:grid-cols-3">
+                            <div>
+                                <dt class="text-xs text-slate-500 dark:text-slate-400">GSTIN</dt>
+                                <dd class="mt-1 font-medium text-slate-900 dark:text-white">{{ filled($editorClient['gstin']) ? $editorClient['gstin'] : '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-slate-500 dark:text-slate-400">State</dt>
+                                <dd class="mt-1 font-medium text-slate-900 dark:text-white">{{ filled($clientState) ? $clientState : '—' }}</dd>
+                            </div>
+                            <div>
+                                <dt class="text-xs text-slate-500 dark:text-slate-400">Address</dt>
+                                <dd class="mt-1 whitespace-pre-line font-medium text-slate-900 dark:text-white">{{ filled($clientAddress) ? $clientAddress : '—' }}</dd>
+                            </div>
+                        </dl>
+                    </section>
+                @endif
 
                 <section id="datasheet-preview-section" class="mb-5 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800" aria-label="PDF layout preview" hidden>
                     <p id="datasheet-preview-status" class="px-4 py-3 text-sm text-slate-600 dark:text-slate-300" role="status" aria-live="polite"></p>
