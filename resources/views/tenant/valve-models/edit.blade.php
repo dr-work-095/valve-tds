@@ -21,7 +21,10 @@
             <form method="POST" action="{{ route('tenant.valve-models.update', $valveModel) }}" enctype="multipart/form-data">
                 @method('PUT')
                 @include('tenant.valve-models.form', ['valveModel' => $valveModel])
-                <button type="submit" class="btn btn-primary btn-primary--solid mt-5">Save valve model</button>
+                <div class="sticky-save-bar">
+                    <a href="{{ route('tenant.valve-models.index') }}" class="btn btn-outline-neutral">Cancel</a>
+                    <button type="submit" class="btn btn-primary btn-primary--solid">Save valve model</button>
+                </div>
             </form>
         </div>
         <div data-tab-panel="dimensions" class="tab-panel hidden">

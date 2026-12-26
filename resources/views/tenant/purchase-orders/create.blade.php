@@ -122,7 +122,7 @@
                 </dl>
             </section>
 
-            <div class="form-actions">
+            <div class="sticky-save-bar">
                 <a href="{{ route('dashboard') }}" class="btn btn-ghost btn-lg">Cancel</a>
                 <button type="submit" name="action" value="draft" class="btn btn-warning btn-lg">Save as draft</button>
                 <button type="submit" name="action" value="approve" class="btn btn-success btn-lg">Save and approve</button>

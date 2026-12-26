@@ -72,14 +72,12 @@ export function initializeTomSelectElements(root = document) {
 
         const searchable = select.dataset.searchable === 'true';
         const allowClear = select.dataset.allowClear === 'true';
-        const placeholder = select.dataset.placeholder || (allowClear ? 'Select an option' : null);
+        const emptyOption = Array.from(select.options).find((option) => option.value === '');
+        const emptyOptionText = emptyOption?.textContent?.trim() || null;
+        const placeholder = select.dataset.placeholder || emptyOptionText || (allowClear ? 'Select an option' : null);
 
-        if ((placeholder || allowClear) && !select.multiple) {
-            const hasEmptyOption = Array.from(select.options).some((option) => option.value === '');
-
-            if (!hasEmptyOption) {
-                select.insertBefore(new Option('', ''), select.firstChild);
-            }
+        if ((placeholder || allowClear) && !select.multiple && !emptyOption) {
+            select.insertBefore(new Option('', ''), select.firstChild);
         }
 
         const plugins = [];
@@ -283,4 +281,96 @@ document.querySelectorAll('[data-nav-sub-toggle]').forEach((toggle) => {
         const isOpen = toggle.getAttribute('aria-expanded') === 'true';
         setSubOpen(!isOpen, true);
     });
+});
+
+/* Keyboard shortcut: press "/" on list pages to focus the search input */
+document.addEventListener('keydown', (event) => {
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+    }
+    const target = event.target;
+    if (target instanceof HTMLElement && (
+        target.isContentEditable ||
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+    )) {
+        return;
+    }
+    const searchInput = document.querySelector('input[type="search"]');
+    if (searchInput instanceof HTMLInputElement && searchInput.offsetParent !== null) {
+        event.preventDefault();
+        searchInput.focus();
+        searchInput.select();
+    }
+});
+
+/* Auto-dismissing floating toast alerts for session('status') banners */
+document.addEventListener('DOMContentLoaded', () => {
+    const statusAlerts = document.querySelectorAll('.app-main .alert-success');
+    if (statusAlerts.length === 0) {
+        return;
+    }
+
+    const container = document.createElement('div');
+    container.className = 'toast-container';
+    container.setAttribute('aria-live', 'polite');
+    document.body.appendChild(container);
+
+    statusAlerts.forEach((alert) => {
+        const text = alert.textContent?.trim();
+        if (!text) return;
+
+        const toast = document.createElement('div');
+        toast.className = 'toast-item';
+        toast.setAttribute('role', 'status');
+
+        const msg = document.createElement('span');
+        msg.textContent = text;
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'toast-close';
+        closeBtn.setAttribute('aria-label', 'Dismiss notification');
+        closeBtn.textContent = '×';
+
+        toast.append(msg, closeBtn);
+        container.appendChild(toast);
+        alert.classList.add('hidden');
+
+        const dismiss = () => {
+            if (toast.classList.contains('is-leaving')) return;
+            toast.classList.add('is-leaving');
+            setTimeout(() => toast.remove(), 260);
+        };
+
+        closeBtn.addEventListener('click', dismiss);
+        setTimeout(dismiss, 4500);
+    });
+});
+
+/* Submit button loading state for mutating forms (prevents double submits) */
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || event.defaultPrevented) {
+        return;
+    }
+    const method = (form.getAttribute('method') || 'GET').toUpperCase();
+    if (method === 'GET' || form.target === '_blank' || form.hasAttribute('data-no-loading')) {
+        return;
+    }
+
+    const submitBtn = event.submitter instanceof HTMLElement
+        ? event.submitter
+        : form.querySelector('button[type="submit"]:not([disabled])');
+
+    if (!submitBtn || submitBtn.dataset.loadingApplied === 'true') {
+        return;
+    }
+
+    submitBtn.dataset.loadingApplied = 'true';
+    submitBtn.setAttribute('aria-busy', 'true');
+    submitBtn.disabled = true;
+
+    const spinner = document.createElement('span');
+    spinner.className = 'btn-spinner';
+    spinner.setAttribute('aria-hidden', 'true');
+    submitBtn.prepend(spinner);
 });

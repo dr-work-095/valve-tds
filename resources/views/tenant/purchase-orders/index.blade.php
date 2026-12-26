@@ -23,7 +23,7 @@
                         <th>PO number</th>
                         <th>Supplier</th>
                         <th>Order date</th>
-                        <th>Total</th>
+                        <th class="text-right">Total</th>
                         <th>Status</th>
                         <th>Actions</th>
                     </tr>
@@ -53,7 +53,7 @@
                         { data: 'order_number' },
                         { data: 'supplier_name' },
                         { data: 'order_date' },
-                        { data: 'grand_total', render: v => money.format(v || 0) },
+                        { data: 'grand_total', className: 'text-right tabular-nums', render: v => money.format(v || 0) },
                         { data: 'status' },
                         { data: 'view_url', orderable: false }
                     ],

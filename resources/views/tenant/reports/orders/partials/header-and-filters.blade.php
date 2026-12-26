@@ -24,15 +24,15 @@
     </div>
     <div class="page-header-actions">
         <a href="{{ route('tenant.reports.orders.export.pdf', array_merge($activeQuery, ['tab' => $activeTab])) }}" target="_blank" rel="noopener"
-            class="btn btn-outline-neutral">
-            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>
+            class="btn btn-outline-neutral btn-sm">
+            <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>
             <span>Download PDF</span>
         </a>
         @php $advancedFilterCount = count(array_intersect_key($activeQuery, array_flip(['date_from', 'date_to', 'date_basis', 'so_status', 'po_status', 'customer_id', 'fulfilment_type', 'supply_type', 'valve_model_id', 'material_id', 'project_reference', 'created_by_user_id']))); @endphp
         <button type="button" data-open-modal="report-help-modal" title="How reports are calculated" aria-label="How reports are calculated" class="btn-round-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
         </button>
-        <button type="button" data-open-modal="advanced-filters-modal" class="btn btn-outline-neutral">
+        <button type="button" data-open-modal="advanced-filters-modal" class="btn btn-outline-neutral btn-sm">
             <span>Advanced filters</span>
             @if ($advancedFilterCount > 0)
                 <span class="badge-count">{{ $advancedFilterCount }} active</span>
@@ -48,6 +48,48 @@
                 <li>{{ $error }}</li>
             @endforeach
         </ul>
+    </div>
+@endif
+
+@php
+    $filterLabels = [
+        'date_from' => 'From',
+        'date_to' => 'To',
+        'date_basis' => 'Date basis',
+        'so_status' => 'SO status',
+        'po_status' => 'PO status',
+        'customer_id' => 'Contact',
+        'fulfilment_type' => 'Fulfilment',
+        'supply_type' => 'Purchase type',
+        'valve_model_id' => 'Valve model',
+        'material_id' => 'Material',
+        'project_reference' => 'Project',
+        'created_by_user_id' => 'Created by',
+    ];
+    $chipFilters = array_intersect_key($activeQuery, $filterLabels);
+    $resolveChipValue = function (string $key, mixed $value) use ($filterOptions): string {
+        return match ($key) {
+            'customer_id' => (string) ($filterOptions['customers']->firstWhere('id', $value)?->name ?? $value),
+            'valve_model_id' => (string) ($filterOptions['valveModels']->firstWhere('id', $value)?->name ?? $value),
+            'material_id' => (string) ($filterOptions['materials']->firstWhere('id', $value)?->code ?? $value),
+            'created_by_user_id' => (string) ($filterOptions['users']->firstWhere('id', $value)?->name ?? $value),
+            default => \Illuminate\Support\Str::headline((string) $value),
+        };
+    };
+@endphp
+@if ($chipFilters !== [])
+    <div class="filter-chips" aria-label="Active filters">
+        @foreach ($chipFilters as $chipKey => $chipValue)
+            @php
+                $withoutChip = $activeQuery;
+                unset($withoutChip[$chipKey]);
+            @endphp
+            <a href="{{ $tabAction.(count($withoutChip) > 0 ? '?'.http_build_query($withoutChip) : '') }}" class="filter-chip" title="Remove {{ $filterLabels[$chipKey] }} filter">
+                <span>{{ $filterLabels[$chipKey] }}: <strong>{{ $resolveChipValue($chipKey, $chipValue) }}</strong></span>
+                <span class="filter-chip-remove" aria-hidden="true">&times;</span>
+            </a>
+        @endforeach
+        <a href="{{ $tabAction }}" class="filter-chip filter-chip--clear">Clear all</a>
     </div>
 @endif
 

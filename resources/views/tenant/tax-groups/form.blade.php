@@ -93,7 +93,7 @@
 
     <div class="mt-3">
         <button id="addComponentButton" type="button" class="btn btn-outline-primary btn-sm">
-            <i data-lucide="plus" class="btn-icon" aria-hidden="true"></i>
+            <i data-lucide="plus" class="btn-svg" aria-hidden="true"></i>
             Add component
         </button>
     </div>

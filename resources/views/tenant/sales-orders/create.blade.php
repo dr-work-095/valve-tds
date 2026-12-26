@@ -140,7 +140,7 @@
                 </dl>
             </section>
 
-            <div class="form-actions">
+            <div class="sticky-save-bar">
                 <a href="{{ route('tenant.sales-orders.index') }}" class="btn btn-ghost btn-lg">Cancel</a>
                 <button type="submit" name="action" value="draft" class="btn btn-warning btn-lg">
                     Save as draft

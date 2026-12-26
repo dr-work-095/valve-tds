@@ -42,7 +42,7 @@
                         <th>Customer</th>
                         <th>PO / reference</th>
                         <th>Order date</th>
-                        <th>Total</th>
+                        <th class="text-right">Total</th>
                         <th>Status</th>
                         <th>Actions</th>
                     </tr>
@@ -86,7 +86,7 @@
                         { data: 'customer_name' },
                         { data: 'customer_po_number', render: value => value || '—' },
                         { data: 'order_date' },
-                        { data: 'grand_total', render: value => money.format(value || 0) },
+                        { data: 'grand_total', className: 'text-right tabular-nums', render: value => money.format(value || 0) },
                         { data: 'status' },
                         { data: 'view_url', orderable: false }
                     ],
