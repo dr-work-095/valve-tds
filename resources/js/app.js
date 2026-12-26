@@ -1,7 +1,61 @@
-import { createIcons, CircleHelp, Eye, FileText, Minus, Pencil, Plus, Trash2 } from 'lucide';
+import {
+    BarChart3,
+    Box,
+    Building2,
+    ChevronDown,
+    CircleHelp,
+    CreditCard,
+    Eye,
+    FileSpreadsheet,
+    FileText,
+    GitCompareArrows,
+    LayoutDashboard,
+    Minus,
+    Pencil,
+    Percent,
+    Plus,
+    ReceiptText,
+    Settings,
+    ShoppingCart,
+    SlidersHorizontal,
+    Trash2,
+    TrendingUp,
+    Truck,
+    Users,
+    X,
+    createIcons,
+} from 'lucide';
 import TomSelect from 'tom-select';
 
-createIcons({ icons: { CircleHelp, Eye, FileText, Minus, Pencil, Plus, Trash2 }, inTemplates: true });
+createIcons({
+    icons: {
+        BarChart3,
+        Box,
+        Building2,
+        ChevronDown,
+        CircleHelp,
+        CreditCard,
+        Eye,
+        FileSpreadsheet,
+        FileText,
+        GitCompareArrows,
+        LayoutDashboard,
+        Minus,
+        Pencil,
+        Percent,
+        Plus,
+        ReceiptText,
+        Settings,
+        ShoppingCart,
+        SlidersHorizontal,
+        Trash2,
+        TrendingUp,
+        Truck,
+        Users,
+        X,
+    },
+    inTemplates: true,
+});
 
 export function initializeTomSelectElements(root = document) {
     const elements = root.matches?.('select.tom-select')
@@ -121,32 +175,112 @@ if (document.readyState === 'loading') {
     startTomSelect();
 }
 
+/* Sidebar: mobile drawer, Escape key, collapsible nav groups */
 const sidebar = document.getElementById('sidebar');
 const mobileBackdrop = document.getElementById('mobileBackdrop');
-const collapseButton = document.getElementById('collapseBtn');
 const mobileMenuButton = document.getElementById('mobileMenuBtn');
+const mobileCloseButton = document.getElementById('mobileCloseBtn');
 
-collapseButton?.addEventListener('click', () => {
-    const collapsed = sidebar.classList.toggle('collapsed');
-    collapseButton.setAttribute('aria-expanded', String(!collapsed));
-});
+function openMobileDrawer() {
+    sidebar?.classList.add('mobile-open');
+    mobileBackdrop?.classList.remove('hidden');
+    mobileMenuButton?.setAttribute('aria-expanded', 'true');
+    mobileCloseButton?.focus();
+}
 
-mobileMenuButton?.addEventListener('click', () => {
-    sidebar.classList.add('mobile-open');
-    mobileBackdrop.classList.remove('hidden');
-    mobileMenuButton.setAttribute('aria-expanded', 'true');
-});
-
-mobileBackdrop?.addEventListener('click', () => {
+function closeMobileDrawer({ returnFocus = false } = {}) {
+    if (!sidebar?.classList.contains('mobile-open')) return;
     sidebar.classList.remove('mobile-open');
-    mobileBackdrop.classList.add('hidden');
-    mobileMenuButton.setAttribute('aria-expanded', 'false');
+    mobileBackdrop?.classList.add('hidden');
+    mobileMenuButton?.setAttribute('aria-expanded', 'false');
+    if (returnFocus) {
+        mobileMenuButton?.focus();
+    }
+}
+
+mobileMenuButton?.addEventListener('click', openMobileDrawer);
+mobileCloseButton?.addEventListener('click', () => closeMobileDrawer({ returnFocus: true }));
+mobileBackdrop?.addEventListener('click', () => closeMobileDrawer({ returnFocus: true }));
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && sidebar?.classList.contains('mobile-open')) {
+        closeMobileDrawer({ returnFocus: true });
+    }
 });
 
 window.addEventListener('resize', () => {
     if (window.innerWidth >= 768) {
-        sidebar?.classList.remove('mobile-open');
-        mobileBackdrop?.classList.add('hidden');
-        mobileMenuButton?.setAttribute('aria-expanded', 'false');
+        closeMobileDrawer();
     }
+});
+
+/* Collapsible sidebar groups (e.g. Reports) */
+document.querySelectorAll('[data-nav-group-toggle]').forEach((toggle) => {
+    const groupId = toggle.dataset.navGroupToggle;
+    const panel = document.getElementById(groupId);
+    const storageKey = `valvetds-nav-group-${groupId}`;
+    const hasActiveChild = toggle.dataset.hasActive === 'true';
+
+    if (!panel) return;
+
+    const setGroupOpen = (open, persist = false) => {
+        toggle.setAttribute('aria-expanded', String(open));
+        panel.classList.toggle('is-collapsed', !open);
+        if (persist) {
+            try {
+                localStorage.setItem(storageKey, open ? '1' : '0');
+            } catch (e) { /* storage unavailable */ }
+        }
+    };
+
+    if (hasActiveChild) {
+        setGroupOpen(true);
+    } else {
+        try {
+            const saved = localStorage.getItem(storageKey);
+            if (saved === '0') setGroupOpen(false);
+            if (saved === '1') setGroupOpen(true);
+        } catch (e) { /* storage unavailable */ }
+    }
+
+    toggle.addEventListener('click', () => {
+        const isOpen = toggle.getAttribute('aria-expanded') === 'true';
+        setGroupOpen(!isOpen, true);
+    });
+});
+
+/* Collapsible item submenus (e.g. Materials -> All materials / Add material) */
+document.querySelectorAll('[data-nav-sub-toggle]').forEach((toggle) => {
+    const subId = toggle.dataset.navSubToggle;
+    const panel = document.getElementById(subId);
+    const defaultUrl = toggle.dataset.defaultUrl;
+    const storageKey = `valvetds-nav-sub-${subId}`;
+    const hasActiveChild = toggle.dataset.hasActive === 'true';
+
+    if (!panel) return;
+
+    const setSubOpen = (open, persist = false) => {
+        toggle.setAttribute('aria-expanded', String(open));
+        panel.classList.toggle('is-collapsed', !open);
+        if (persist) {
+            try {
+                localStorage.setItem(storageKey, open ? '1' : '0');
+            } catch (e) { /* storage unavailable */ }
+        }
+    };
+
+    if (hasActiveChild) {
+        setSubOpen(true);
+    } else {
+        try {
+            if (localStorage.getItem(storageKey) === '1') {
+                setSubOpen(true);
+            }
+        } catch (e) { /* storage unavailable */ }
+    }
+
+    toggle.addEventListener('click', () => {
+        const isOpen = toggle.getAttribute('aria-expanded') === 'true';
+        setSubOpen(!isOpen, true);
+    });
 });

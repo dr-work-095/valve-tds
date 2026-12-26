@@ -1,5 +1,6 @@
 @php
     $focusEditor = $focusEditor ?? false;
+    $reportsActive = request()->routeIs('tenant.reports.orders.*');
 @endphp
 <!DOCTYPE html>
 <html lang="en" class="app-html">
@@ -16,12 +17,15 @@
     @unless ($focusEditor)
         <aside id="sidebar" class="sidebar">
             <div class="brand-row">
-                <span class="brand-mark">
-                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path d="M5 7h14M5 12h14M5 17h14"/><circle cx="8" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="17" r="2"/>
-                    </svg>
-                </span>
-                <span class="brand-label">ValveTDS</span>
+                <div class="brand-main">
+                    <span class="brand-mark">
+                        <i data-lucide="sliders-horizontal" class="nav-icon" aria-hidden="true"></i>
+                    </span>
+                    <span class="brand-label">ValveTDS</span>
+                </div>
+                <button id="mobileCloseBtn" type="button" class="mobile-close-btn" aria-label="Close navigation">
+                    <i data-lucide="x" aria-hidden="true"></i>
+                </button>
             </div>
 
             <div class="sidebar-scroll">
@@ -30,250 +34,338 @@
                         <p class="nav-label nav-section-title">Overview</p>
                         <a href="{{ $adminMode ? route('admin.dashboard') : route('dashboard') }}"
                             @class(['nav-link', 'is-active' => request()->routeIs('admin.dashboard', 'dashboard')])
+                            title="Dashboard"
                             @if (request()->routeIs('admin.dashboard', 'dashboard')) aria-current="page" @endif>
-                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
-                            </svg>
+                            <i data-lucide="layout-dashboard" class="nav-icon" aria-hidden="true"></i>
                             <span class="nav-label">Dashboard</span>
                         </a>
                     </div>
                     @if ($adminMode)
+                        @php
+                            $tenantsActive = request()->routeIs('admin.tenants.*');
+                            $plansActive = request()->routeIs('admin.plans.*');
+                            $adminUsersActive = request()->routeIs('admin.admin-users.*');
+                        @endphp
                         <div class="nav-group">
                             <p class="nav-label nav-section-title">Administration</p>
-                            <div @class(['nav-link-row', 'is-active' => request()->routeIs('admin.tenants.*')])>
-                                <a href="{{ route('admin.tenants.index') }}"
-                                    class="nav-link"
-                                    @if (request()->routeIs('admin.tenants.*')) aria-current="page" @endif>
-                                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                        <path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="12" r="2"/>
-                                    </svg>
-                                    <span class="nav-label">Tenants</span>
-                                </a>
-                                <a href="{{ route('admin.tenants.create') }}"
-                                    class="nav-create-link"
-                                    title="Create tenant" aria-label="Create tenant">
-                                    <i data-lucide="plus" aria-hidden="true"></i>
-                                </a>
-                            </div>
-                            @if ($user->isSuperAdmin())
-                                <div @class(['nav-link-row', 'is-active' => request()->routeIs('admin.plans.*')])>
-                                    <a href="{{ route('admin.plans.index') }}"
-                                        class="nav-link"
-                                        @if (request()->routeIs('admin.plans.*')) aria-current="page" @endif>
-                                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                            <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>
-                                        </svg>
-                                        <span class="nav-label">Plans</span>
-                                    </a>
-                                    <a href="{{ route('admin.plans.create') }}"
-                                        class="nav-create-link"
-                                        title="Create plan" aria-label="Create plan">
-                                        <i data-lucide="plus" aria-hidden="true"></i>
-                                    </a>
+
+                            <div class="nav-item">
+                                <button type="button"
+                                    @class(['nav-link nav-parent', 'has-active' => $tenantsActive])
+                                    data-nav-sub-toggle="sub-tenants"
+                                    data-has-active="{{ $tenantsActive ? 'true' : 'false' }}"
+                                    data-default-url="{{ route('admin.tenants.index') }}"
+                                    aria-expanded="{{ $tenantsActive ? 'true' : 'false' }}"
+                                    aria-controls="sub-tenants"
+                                    title="Tenants">
+                                    <i data-lucide="building-2" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label nav-parent-label">Tenants</span>
+                                    <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
+                                </button>
+                                <div id="sub-tenants" @class(['nav-submenu', 'is-collapsed' => ! $tenantsActive])>
+                                    <a href="{{ route('admin.tenants.index') }}"
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('admin.tenants.index', 'admin.tenants.edit', 'admin.tenants.billing.*', 'admin.tenants.metrics')])
+                                        @if (request()->routeIs('admin.tenants.index')) aria-current="page" @endif>All tenants</a>
+                                    <a href="{{ route('admin.tenants.create') }}"
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('admin.tenants.create')])
+                                        @if (request()->routeIs('admin.tenants.create')) aria-current="page" @endif>Add tenant</a>
                                 </div>
-                                <div @class(['nav-link-row', 'is-active' => request()->routeIs('admin.admin-users.*')])>
-                                    <a href="{{ route('admin.admin-users.index') }}"
-                                        class="nav-link"
-                                        @if (request()->routeIs('admin.admin-users.*')) aria-current="page" @endif>
-                                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                            <circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M17 11a3 3 0 1 0-2-5.2M18 14a5 5 0 0 1 3 4.6V20"/>
-                                        </svg>
-                                        <span class="nav-label">Admin users</span>
-                                    </a>
-                                    <a href="{{ route('admin.admin-users.create') }}"
-                                        class="nav-create-link"
-                                        title="Create admin user" aria-label="Create admin user">
-                                        <i data-lucide="plus" aria-hidden="true"></i>
-                                    </a>
+                            </div>
+
+                            @if ($user->isSuperAdmin())
+                                <div class="nav-item">
+                                    <button type="button"
+                                        @class(['nav-link nav-parent', 'has-active' => $plansActive])
+                                        data-nav-sub-toggle="sub-plans"
+                                        data-has-active="{{ $plansActive ? 'true' : 'false' }}"
+                                        data-default-url="{{ route('admin.plans.index') }}"
+                                        aria-expanded="{{ $plansActive ? 'true' : 'false' }}"
+                                        aria-controls="sub-plans"
+                                        title="Plans">
+                                        <i data-lucide="credit-card" class="nav-icon" aria-hidden="true"></i>
+                                        <span class="nav-label nav-parent-label">Plans</span>
+                                        <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
+                                    </button>
+                                    <div id="sub-plans" @class(['nav-submenu', 'is-collapsed' => ! $plansActive])>
+                                        <a href="{{ route('admin.plans.index') }}"
+                                            @class(['nav-sublink', 'is-active' => request()->routeIs('admin.plans.index', 'admin.plans.edit')])
+                                            @if (request()->routeIs('admin.plans.index')) aria-current="page" @endif>All plans</a>
+                                        <a href="{{ route('admin.plans.create') }}"
+                                            @class(['nav-sublink', 'is-active' => request()->routeIs('admin.plans.create')])
+                                            @if (request()->routeIs('admin.plans.create')) aria-current="page" @endif>Add plan</a>
+                                    </div>
+                                </div>
+
+                                <div class="nav-item">
+                                    <button type="button"
+                                        @class(['nav-link nav-parent', 'has-active' => $adminUsersActive])
+                                        data-nav-sub-toggle="sub-admin-users"
+                                        data-has-active="{{ $adminUsersActive ? 'true' : 'false' }}"
+                                        data-default-url="{{ route('admin.admin-users.index') }}"
+                                        aria-expanded="{{ $adminUsersActive ? 'true' : 'false' }}"
+                                        aria-controls="sub-admin-users"
+                                        title="Admin users">
+                                        <i data-lucide="users" class="nav-icon" aria-hidden="true"></i>
+                                        <span class="nav-label nav-parent-label">Admin users</span>
+                                        <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
+                                    </button>
+                                    <div id="sub-admin-users" @class(['nav-submenu', 'is-collapsed' => ! $adminUsersActive])>
+                                        <a href="{{ route('admin.admin-users.index') }}"
+                                            @class(['nav-sublink', 'is-active' => request()->routeIs('admin.admin-users.index', 'admin.admin-users.edit')])
+                                            @if (request()->routeIs('admin.admin-users.index')) aria-current="page" @endif>All admin users</a>
+                                        <a href="{{ route('admin.admin-users.create') }}"
+                                            @class(['nav-sublink', 'is-active' => request()->routeIs('admin.admin-users.create')])
+                                            @if (request()->routeIs('admin.admin-users.create')) aria-current="page" @endif>Add admin user</a>
+                                    </div>
                                 </div>
                             @endif
                         </div>
                     @else
-                        <div class="nav-stack">
-                            <div class="nav-group">
-                                <p class="nav-label nav-section-title">Sales</p>
-                                <div @class(['nav-link-row', 'is-active' => request()->routeIs('tenant.contacts.*')])>
+                        @php
+                            $contactsActive = request()->routeIs('tenant.contacts.*');
+                            $salesOrdersActive = request()->routeIs('tenant.sales-orders.*');
+                            $datasheetsActive = request()->routeIs('tenant.datasheets.*');
+                            $materialsActive = request()->routeIs('tenant.materials.*');
+                            $valveModelsActive = request()->routeIs('tenant.valve-models.*');
+                            $purchaseOrdersActive = request()->routeIs('tenant.purchase-orders.*');
+                            $taxGroupsActive = request()->routeIs('tenant.tax-groups.*');
+                        @endphp
+                        <div class="nav-group">
+                            <p class="nav-label nav-section-title">Sales</p>
+
+                            <div class="nav-item">
+                                <button type="button"
+                                    @class(['nav-link nav-parent', 'has-active' => $contactsActive])
+                                    data-nav-sub-toggle="sub-contacts"
+                                    data-has-active="{{ $contactsActive ? 'true' : 'false' }}"
+                                    data-default-url="{{ route('tenant.contacts.index') }}"
+                                    aria-expanded="{{ $contactsActive ? 'true' : 'false' }}"
+                                    aria-controls="sub-contacts"
+                                    title="Contacts">
+                                    <i data-lucide="users" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label nav-parent-label">Contacts</span>
+                                    <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
+                                </button>
+                                <div id="sub-contacts" @class(['nav-submenu', 'is-collapsed' => ! $contactsActive])>
                                     <a href="{{ route('tenant.contacts.index') }}"
-                                        class="nav-link"
-                                        @if (request()->routeIs('tenant.contacts.*')) aria-current="page" @endif>
-                                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                            <circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 7a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 4.6V20"/>
-                                        </svg>
-                                        <span class="nav-label">Contacts</span>
-                                    </a>
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.contacts.index', 'tenant.contacts.show', 'tenant.contacts.edit')])
+                                        @if (request()->routeIs('tenant.contacts.index')) aria-current="page" @endif>All contacts</a>
                                     <a href="{{ route('tenant.contacts.create') }}"
-                                        class="nav-create-link"
-                                        title="Create contact" aria-label="Create contact">
-                                        <i data-lucide="plus" aria-hidden="true"></i>
-                                    </a>
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.contacts.create')])
+                                        @if (request()->routeIs('tenant.contacts.create')) aria-current="page" @endif>Add contact</a>
                                 </div>
-                                <div @class(['nav-link-row', 'is-active' => request()->routeIs('tenant.sales-orders.*')])>
+                            </div>
+
+                            <div class="nav-item">
+                                <button type="button"
+                                    @class(['nav-link nav-parent', 'has-active' => $salesOrdersActive])
+                                    data-nav-sub-toggle="sub-sales-orders"
+                                    data-has-active="{{ $salesOrdersActive ? 'true' : 'false' }}"
+                                    data-default-url="{{ route('tenant.sales-orders.index') }}"
+                                    aria-expanded="{{ $salesOrdersActive ? 'true' : 'false' }}"
+                                    aria-controls="sub-sales-orders"
+                                    title="Sales orders">
+                                    <i data-lucide="receipt-text" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label nav-parent-label">Sales orders</span>
+                                    <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
+                                </button>
+                                <div id="sub-sales-orders" @class(['nav-submenu', 'is-collapsed' => ! $salesOrdersActive])>
                                     <a href="{{ route('tenant.sales-orders.index') }}"
-                                        class="nav-link"
-                                        @if (request()->routeIs('tenant.sales-orders.*')) aria-current="page" @endif>
-                                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                            <path d="M5 3h14v18l-3-2-4 2-4-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>
-                                        </svg>
-                                        <span class="nav-label">Sales orders</span>
-                                    </a>
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.sales-orders.index', 'tenant.sales-orders.show', 'tenant.sales-orders.edit')])
+                                        @if (request()->routeIs('tenant.sales-orders.index')) aria-current="page" @endif>All sales orders</a>
                                     <a href="{{ route('tenant.sales-orders.create') }}"
-                                        class="nav-create-link"
-                                        title="Create sales order" aria-label="Create sales order">
-                                        <i data-lucide="plus" aria-hidden="true"></i>
-                                    </a>
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.sales-orders.create')])
+                                        @if (request()->routeIs('tenant.sales-orders.create')) aria-current="page" @endif>New sales order</a>
                                 </div>
                             </div>
-                            <div class="nav-group">
-                                <p class="nav-label nav-section-title">Engineering</p>
-                                <div @class(['nav-link-row', 'is-active' => request()->routeIs('tenant.datasheets.*')])>
+                        </div>
+
+                        <div class="nav-group">
+                            <p class="nav-label nav-section-title">Engineering</p>
+
+                            <div class="nav-item">
+                                <button type="button"
+                                    @class(['nav-link nav-parent', 'has-active' => $datasheetsActive])
+                                    data-nav-sub-toggle="sub-datasheets"
+                                    data-has-active="{{ $datasheetsActive ? 'true' : 'false' }}"
+                                    data-default-url="{{ route('tenant.datasheets.index') }}"
+                                    aria-expanded="{{ $datasheetsActive ? 'true' : 'false' }}"
+                                    aria-controls="sub-datasheets"
+                                    title="Datasheets">
+                                    <i data-lucide="file-spreadsheet" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label nav-parent-label">Datasheets</span>
+                                    <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
+                                </button>
+                                <div id="sub-datasheets" @class(['nav-submenu', 'is-collapsed' => ! $datasheetsActive])>
                                     <a href="{{ route('tenant.datasheets.index') }}"
-                                        class="nav-link"
-                                        @if (request()->routeIs('tenant.datasheets.*')) aria-current="page" @endif>
-                                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                            <path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>
-                                        </svg>
-                                        <span class="nav-label">Datasheets</span>
-                                    </a>
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.datasheets.index')])
+                                        @if (request()->routeIs('tenant.datasheets.index')) aria-current="page" @endif>All datasheets</a>
                                     <a href="{{ route('tenant.datasheets.create') }}"
-                                        class="nav-create-link"
-                                        title="Create datasheet" aria-label="Create datasheet">
-                                        <i data-lucide="plus" aria-hidden="true"></i>
-                                    </a>
-                                </div>
-                                @if ($user->role === 'admin')
-                                    <div @class(['nav-link-row', 'is-active' => request()->routeIs('tenant.materials.*')])>
-                                        <a href="{{ route('tenant.materials.index') }}"
-                                            class="nav-link"
-                                            @if (request()->routeIs('tenant.materials.*')) aria-current="page" @endif>
-                                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                                <path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="12" r="2"/>
-                                            </svg>
-                                            <span class="nav-label">Materials</span>
-                                        </a>
-                                        <a href="{{ route('tenant.materials.create') }}"
-                                            class="nav-create-link"
-                                            title="Create material" aria-label="Create material">
-                                            <i data-lucide="plus" aria-hidden="true"></i>
-                                        </a>
-                                    </div>
-                                    <div @class(['nav-link-row', 'is-active' => request()->routeIs('tenant.valve-models.*')])>
-                                        <a href="{{ route('tenant.valve-models.index') }}"
-                                            class="nav-link"
-                                            @if (request()->routeIs('tenant.valve-models.*')) aria-current="page" @endif>
-                                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                                <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
-                                            </svg>
-                                            <span class="nav-label">Valve models</span>
-                                        </a>
-                                        <a href="{{ route('tenant.valve-models.create') }}"
-                                            class="nav-create-link"
-                                            title="Create valve model" aria-label="Create valve model">
-                                            <i data-lucide="plus" aria-hidden="true"></i>
-                                        </a>
-                                    </div>
-                                @endif
-                            </div>
-                            <div class="nav-group">
-                                <p class="nav-label nav-section-title">Procurement</p>
-                                <div @class(['nav-link-row', 'is-active' => request()->routeIs('tenant.purchase-orders.*')])>
-                                    <a href="{{ route('tenant.purchase-orders.index') }}"
-                                        class="nav-link"
-                                        @if (request()->routeIs('tenant.purchase-orders.*')) aria-current="page" @endif>
-                                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                            <path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M16 17h2"/>
-                                        </svg>
-                                        <span class="nav-label">Purchase orders</span>
-                                    </a>
-                                    <a href="{{ route('tenant.purchase-orders.create') }}"
-                                        class="nav-create-link"
-                                        title="Create purchase order" aria-label="Create purchase order">
-                                        <i data-lucide="plus" aria-hidden="true"></i>
-                                    </a>
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.datasheets.create', 'tenant.datasheets.editor')])
+                                        @if (request()->routeIs('tenant.datasheets.create')) aria-current="page" @endif>Create datasheet</a>
                                 </div>
                             </div>
-                            <div class="nav-group">
-                                <p class="nav-label nav-section-title">Reports</p>
-                                <a href="{{ route('tenant.reports.orders.index') }}"
-                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.reports.orders.index')])
-                                    @if (request()->routeIs('tenant.reports.orders.index')) aria-current="page" @endif>
-                                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                        <path d="M3 3v18h18"/><path d="M7 15v-4M12 15V7M17 15v-7"/>
-                                    </svg>
-                                    <span class="nav-label">Overview &amp; Schedule</span>
-                                </a>
-                                <a href="{{ route('tenant.reports.orders.sales') }}"
-                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.reports.orders.sales')])
-                                    @if (request()->routeIs('tenant.reports.orders.sales')) aria-current="page" @endif>
-                                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                        <path d="M5 3h14v18l-3-2-4 2-4-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/>
-                                    </svg>
-                                    <span class="nav-label">Sales Analytics</span>
-                                </a>
-                                <a href="{{ route('tenant.reports.orders.procurement') }}"
-                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.reports.orders.procurement')])
-                                    @if (request()->routeIs('tenant.reports.orders.procurement')) aria-current="page" @endif>
-                                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                        <path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M16 17h2"/>
-                                    </svg>
-                                    <span class="nav-label">Procurement Analytics</span>
-                                </a>
-                                <a href="{{ route('tenant.reports.orders.cross-order') }}"
-                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.reports.orders.cross-order')])
-                                    @if (request()->routeIs('tenant.reports.orders.cross-order')) aria-current="page" @endif>
-                                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                        <path d="M3 3v18h18"/><path d="M7 15v-4M12 15V7M17 15v-7"/>
-                                    </svg>
-                                    <span class="nav-label">Cross-Order &amp; Links</span>
-                                </a>
-                                <a href="{{ route('tenant.reports.orders.delivery-receiving') }}"
-                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.reports.orders.delivery-receiving')])
-                                    @if (request()->routeIs('tenant.reports.orders.delivery-receiving')) aria-current="page" @endif>
-                                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                        <path d="M3 8h13v8H3zM16 11h3l2 2v3h-5z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>
-                                    </svg>
-                                    <span class="nav-label">Delivery &amp; Receiving</span>
-                                </a>
-                            </div>
+
                             @if ($user->role === 'admin')
-                                <div class="nav-group">
-                                    <p class="nav-label nav-section-title">Settings</p>
-                                    <a href="{{ route('tenant.settings.edit') }}"
-                                        @class(['nav-link', 'is-active' => request()->routeIs('tenant.settings.*')])
-                                        @if (request()->routeIs('tenant.settings.*')) aria-current="page" @endif>
-                                        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.42 1.42-.06-.06A1.7 1.7 0 0 0 16.4 18l-.09.05V22h-2v-4.95l-.09-.05a1.7 1.7 0 0 0-1.88.34l-.06.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 11.26 15H7v-2h4.26a1.7 1.7 0 0 0 1.88-1.34l.06-.06-1.42-1.42-.06.06A1.7 1.7 0 0 0 10.6 12H7v-2h3.6a1.7 1.7 0 0 0 1.88-1.34l.06-.06-1.42-1.42.06-.06A1.7 1.7 0 0 0 12.6 6H16v2h-3.4a1.7 1.7 0 0 0-.34 1.88l.06.06 1.42 1.42.06-.06A1.7 1.7 0 0 0 14.4 12H19v2h-4.6a1.7 1.7 0 0 0-1.88 1.34l-.06.06 1.42 1.42.06-.06A1.7 1.7 0 0 0 15.6 18H19v-2h-3.4a1.7 1.7 0 0 0-.34-1.88l-.06-.06L13.78 12.64"/>
-                                        </svg>
-                                        <span class="nav-label">Company settings</span>
-                                    </a>
-                                    <div @class(['nav-link-row', 'is-active' => request()->routeIs('tenant.tax-groups.*')])>
-                                        <a href="{{ route('tenant.tax-groups.index') }}"
-                                            class="nav-link"
-                                            @if (request()->routeIs('tenant.tax-groups.*')) aria-current="page" @endif>
-                                            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                                <path d="M9 14 15 8"/><circle cx="9.5" cy="8.5" r="1"/><circle cx="14.5" cy="13.5" r="1"/><path d="M4 5h16v14H4z"/>
-                                            </svg>
-                                            <span class="nav-label">Tax configuration</span>
-                                        </a>
-                                        <a href="{{ route('tenant.tax-groups.create') }}"
-                                            class="nav-create-link"
-                                            title="Create tax group" aria-label="Create tax group">
-                                            <i data-lucide="plus" aria-hidden="true"></i>
-                                        </a>
+                                <div class="nav-item">
+                                    <button type="button"
+                                        @class(['nav-link nav-parent', 'has-active' => $materialsActive])
+                                        data-nav-sub-toggle="sub-materials"
+                                        data-has-active="{{ $materialsActive ? 'true' : 'false' }}"
+                                        data-default-url="{{ route('tenant.materials.index') }}"
+                                        aria-expanded="{{ $materialsActive ? 'true' : 'false' }}"
+                                        aria-controls="sub-materials"
+                                        title="Materials">
+                                        <i data-lucide="box" class="nav-icon" aria-hidden="true"></i>
+                                        <span class="nav-label nav-parent-label">Materials</span>
+                                        <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
+                                    </button>
+                                    <div id="sub-materials" @class(['nav-submenu', 'is-collapsed' => ! $materialsActive])>
+                                        <a href="{{ route('tenant.materials.index') }}"
+                                            @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.materials.index', 'tenant.materials.edit')])
+                                            @if (request()->routeIs('tenant.materials.index')) aria-current="page" @endif>All materials</a>
+                                        <a href="{{ route('tenant.materials.create') }}"
+                                            @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.materials.create')])
+                                            @if (request()->routeIs('tenant.materials.create')) aria-current="page" @endif>Add material</a>
+                                    </div>
+                                </div>
+
+                                <div class="nav-item">
+                                    <button type="button"
+                                        @class(['nav-link nav-parent', 'has-active' => $valveModelsActive])
+                                        data-nav-sub-toggle="sub-valve-models"
+                                        data-has-active="{{ $valveModelsActive ? 'true' : 'false' }}"
+                                        data-default-url="{{ route('tenant.valve-models.index') }}"
+                                        aria-expanded="{{ $valveModelsActive ? 'true' : 'false' }}"
+                                        aria-controls="sub-valve-models"
+                                        title="Valve models">
+                                        <i data-lucide="sliders-horizontal" class="nav-icon" aria-hidden="true"></i>
+                                        <span class="nav-label nav-parent-label">Valve models</span>
+                                        <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
+                                    </button>
+                                    <div id="sub-valve-models" @class(['nav-submenu', 'is-collapsed' => ! $valveModelsActive])>
+                                        <a href="{{ route('tenant.valve-models.index') }}"
+                                            @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.valve-models.index', 'tenant.valve-models.show', 'tenant.valve-models.edit')])
+                                            @if (request()->routeIs('tenant.valve-models.index')) aria-current="page" @endif>All valve models</a>
+                                        <a href="{{ route('tenant.valve-models.create') }}"
+                                            @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.valve-models.create')])
+                                            @if (request()->routeIs('tenant.valve-models.create')) aria-current="page" @endif>Add valve model</a>
                                     </div>
                                 </div>
                             @endif
                         </div>
+
+                        <div class="nav-group">
+                            <p class="nav-label nav-section-title">Procurement</p>
+                            <div class="nav-item">
+                                <button type="button"
+                                    @class(['nav-link nav-parent', 'has-active' => $purchaseOrdersActive])
+                                    data-nav-sub-toggle="sub-purchase-orders"
+                                    data-has-active="{{ $purchaseOrdersActive ? 'true' : 'false' }}"
+                                    data-default-url="{{ route('tenant.purchase-orders.index') }}"
+                                    aria-expanded="{{ $purchaseOrdersActive ? 'true' : 'false' }}"
+                                    aria-controls="sub-purchase-orders"
+                                    title="Purchase orders">
+                                    <i data-lucide="shopping-cart" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label nav-parent-label">Purchase orders</span>
+                                    <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
+                                </button>
+                                <div id="sub-purchase-orders" @class(['nav-submenu', 'is-collapsed' => ! $purchaseOrdersActive])>
+                                    <a href="{{ route('tenant.purchase-orders.index') }}"
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.purchase-orders.index', 'tenant.purchase-orders.show', 'tenant.purchase-orders.edit')])
+                                        @if (request()->routeIs('tenant.purchase-orders.index')) aria-current="page" @endif>All purchase orders</a>
+                                    <a href="{{ route('tenant.purchase-orders.create') }}"
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.purchase-orders.create')])
+                                        @if (request()->routeIs('tenant.purchase-orders.create')) aria-current="page" @endif>New purchase order</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="nav-group">
+                            <button type="button"
+                                class="nav-label nav-group-toggle"
+                                data-nav-group-toggle="nav-reports-panel"
+                                data-has-active="{{ $reportsActive ? 'true' : 'false' }}"
+                                aria-expanded="true"
+                                aria-controls="nav-reports-panel">
+                                <span>Reports</span>
+                                <i data-lucide="chevron-down" class="nav-group-chevron" aria-hidden="true"></i>
+                            </button>
+                            <div id="nav-reports-panel" class="nav-group-panel">
+                                <a href="{{ route('tenant.reports.orders.index') }}"
+                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.reports.orders.index')])
+                                    title="Overview & schedule"
+                                    @if (request()->routeIs('tenant.reports.orders.index')) aria-current="page" @endif>
+                                    <i data-lucide="bar-chart-3" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label">Overview &amp; schedule</span>
+                                </a>
+                                <a href="{{ route('tenant.reports.orders.sales') }}"
+                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.reports.orders.sales')])
+                                    title="Sales analytics"
+                                    @if (request()->routeIs('tenant.reports.orders.sales')) aria-current="page" @endif>
+                                    <i data-lucide="trending-up" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label">Sales analytics</span>
+                                </a>
+                                <a href="{{ route('tenant.reports.orders.procurement') }}"
+                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.reports.orders.procurement')])
+                                    title="Purchase analytics"
+                                    @if (request()->routeIs('tenant.reports.orders.procurement')) aria-current="page" @endif>
+                                    <i data-lucide="file-text" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label">Purchase analytics</span>
+                                </a>
+                                <a href="{{ route('tenant.reports.orders.cross-order') }}"
+                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.reports.orders.cross-order')])
+                                    title="Linked orders"
+                                    @if (request()->routeIs('tenant.reports.orders.cross-order')) aria-current="page" @endif>
+                                    <i data-lucide="git-compare-arrows" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label">Linked orders</span>
+                                </a>
+                                <a href="{{ route('tenant.reports.orders.delivery-receiving') }}"
+                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.reports.orders.delivery-receiving')])
+                                    title="Delivery & receiving"
+                                    @if (request()->routeIs('tenant.reports.orders.delivery-receiving')) aria-current="page" @endif>
+                                    <i data-lucide="truck" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label">Delivery &amp; receiving</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        @if ($user->role === 'admin')
+                            <div class="nav-group">
+                                <p class="nav-label nav-section-title">Settings</p>
+                                <a href="{{ route('tenant.settings.edit') }}"
+                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.settings.*')])
+                                    title="Company settings"
+                                    @if (request()->routeIs('tenant.settings.*')) aria-current="page" @endif>
+                                    <i data-lucide="settings" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label">Company settings</span>
+                                </a>
+                                <div class="nav-item">
+                                    <button type="button"
+                                        @class(['nav-link nav-parent', 'has-active' => $taxGroupsActive])
+                                        data-nav-sub-toggle="sub-tax-groups"
+                                        data-has-active="{{ $taxGroupsActive ? 'true' : 'false' }}"
+                                        data-default-url="{{ route('tenant.tax-groups.index') }}"
+                                        aria-expanded="{{ $taxGroupsActive ? 'true' : 'false' }}"
+                                        aria-controls="sub-tax-groups"
+                                        title="Tax configuration">
+                                        <i data-lucide="percent" class="nav-icon" aria-hidden="true"></i>
+                                        <span class="nav-label nav-parent-label">Tax configuration</span>
+                                        <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
+                                    </button>
+                                    <div id="sub-tax-groups" @class(['nav-submenu', 'is-collapsed' => ! $taxGroupsActive])>
+                                        <a href="{{ route('tenant.tax-groups.index') }}"
+                                            @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.tax-groups.index', 'tenant.tax-groups.edit')])
+                                            @if (request()->routeIs('tenant.tax-groups.index')) aria-current="page" @endif>All tax groups</a>
+                                        <a href="{{ route('tenant.tax-groups.create') }}"
+                                            @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.tax-groups.create')])
+                                            @if (request()->routeIs('tenant.tax-groups.create')) aria-current="page" @endif>Add tax group</a>
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
                     @endif
                 </nav>
-            </div>
-
-            <div class="sidebar-footer">
-                <button id="collapseBtn" type="button" aria-expanded="true" class="collapse-button">
-                    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                        <path d="m15 18-6-6 6-6"/><path d="M9 12h11"/>
-                    </svg>
-                    <span class="collapse-label">Collapse</span>
-                </button>
             </div>
         </aside>
         @endunless
@@ -282,7 +374,7 @@
             @unless ($focusEditor)
             <header class="app-header">
                 <div class="app-header-left">
-                    <button id="mobileMenuBtn" type="button" aria-label="Open navigation" aria-expanded="false" class="mobile-menu-btn">
+                    <button id="mobileMenuBtn" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar" class="mobile-menu-btn">
                         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
                     </button>
                     <div class="app-breadcrumb">
@@ -294,7 +386,6 @@
                 <div class="app-header-right">
                     <div class="app-user-meta">
                         <p class="app-user-name">{{ $user->name }}</p>
-                        <p class="app-user-role">{{ $adminMode ? ($user->isSuperAdmin() ? 'Super Admin' : 'Sales') : ucfirst($user->role) }}</p>
                     </div>
                     <span class="app-avatar" aria-hidden="true">
                         {{ collect(explode(' ', $user->name))->map(fn ($part) => mb_substr($part, 0, 1))->take(2)->join('') }}

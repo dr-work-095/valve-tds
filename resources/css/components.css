@@ -136,7 +136,7 @@
     width: 2rem;
     height: 2rem;
     border: 0;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-muted);
     text-decoration: none;
@@ -556,7 +556,7 @@
 
 .form-control--search {
     border-color: var(--border-color);
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
     background-color: var(--bg-muted);
 }
 
@@ -1640,7 +1640,7 @@ html.dark .metric-help-tooltip {
     margin: 0;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
-    font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-sans);
 }
 
 .auth-shell {
