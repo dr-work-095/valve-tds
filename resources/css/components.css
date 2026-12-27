@@ -474,17 +474,17 @@
 
 .data-table thead {
     background-color: var(--bg-table-head);
-    border-top: 1px solid var(--border-color);
+    border-top: 0;
     border-bottom: 1px solid var(--border-color);
-    color: var(--text-muted);
-    font-size: 0.75rem;
-    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
 .data-table th {
-    padding: 0.625rem 0.75rem;
-    font-weight: 600;
+    padding: 0.75rem;
+    font-weight: 700;
 }
 
 .data-table tbody tr {
@@ -630,9 +630,9 @@
 }
 
 .form-control--search {
-    border-color: var(--border-color);
+    border-color: var(--border-strong);
     border-radius: var(--radius-md);
-    background-color: var(--bg-muted);
+    background-color: var(--bg-surface);
 }
 
 .form-control--search:focus {

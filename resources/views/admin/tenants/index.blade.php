@@ -74,23 +74,23 @@
         </div>
     @endif
 
+    <header class="page-header mb-4">
+        <div>
+            <h1 class="page-title">{{ $isAdmin ? 'All tenants' : 'My tenants' }}</h1>
+            <p class="page-subtitle">{{ $isAdmin ? 'Search and filter tenant records from the central database.' : 'Search and filter tenants you created.' }}</p>
+        </div>
+        <div class="panel-toolbar">
+            <label class="sr-only" for="tenantSearch">Search tenants</label>
+            <input id="tenantSearch" type="search" placeholder="Search tenants" class="form-control form-control--search">
+            <a href="{{ route('admin.tenants.create') }}" class="btn btn-primary btn-pill">
+                <i data-lucide="plus" aria-hidden="true"></i>
+                Add tenant
+            </a>
+        </div>
+    </header>
+
     <section class="app-datatable panel">
-        <h1 class="sr-only">Tenant management</h1>
-        <div class="panel-header" style="flex-direction: column; align-items: stretch; gap: 0.75rem;">
-            <div class="report-head-row" style="margin-bottom: 0;">
-                <div>
-                    <h2 class="panel-title">{{ $isAdmin ? 'All tenants' : 'My tenants' }}</h2>
-                    <p class="panel-subtitle">{{ $isAdmin ? 'Search and filter tenant records from the central database.' : 'Search and filter tenants you created.' }}</p>
-                </div>
-                <div class="panel-toolbar">
-                    <label class="sr-only" for="tenantSearch">Search tenants</label>
-                    <input id="tenantSearch" type="search" placeholder="Search tenants" class="form-control form-control--search">
-                    <a href="{{ route('admin.tenants.create') }}" class="btn btn-primary btn-pill">
-                        <i data-lucide="plus" aria-hidden="true"></i>
-                        Add tenant
-                    </a>
-                </div>
-            </div>
+        <div class="panel-header">
             <div class="inline-row">
                 <label class="sr-only" for="tenantPlan">Filter by plan</label>
                 <select id="tenantPlan" class="tom-select form-control form-control--search" data-searchable="true">

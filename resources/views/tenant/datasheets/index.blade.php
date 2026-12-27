@@ -2,21 +2,21 @@
     @if (session('status'))
         <div class="alert alert-success mb-4">{{ session('status') }}</div>
     @endif
-    <section class="app-datatable panel">
-        <div class="panel-header">
-            <div>
-                <h2 class="panel-title">Datasheets</h2>
-                <p class="panel-subtitle">Generate and revise valve datasheets.</p>
-            </div>
-            <div class="panel-toolbar">
-                <label for="datasheetsSearch" class="sr-only">Search datasheets</label>
-                <input id="datasheetsSearch" type="search" placeholder="Search datasheets" class="form-control form-control--search">
-                <a href="{{ route('tenant.datasheets.create') }}" class="btn btn-primary btn-pill">
-                    <i data-lucide="plus" aria-hidden="true"></i>
-                    Create datasheet
-                </a>
-            </div>
+    <header class="page-header mb-4">
+        <div>
+            <h1 class="page-title">Datasheets</h1>
+            <p class="page-subtitle">Generate and revise valve datasheets.</p>
         </div>
+        <div class="panel-toolbar">
+            <label for="datasheetsSearch" class="sr-only">Search datasheets</label>
+            <input id="datasheetsSearch" type="search" placeholder="Search datasheets" class="form-control form-control--search">
+            <a href="{{ route('tenant.datasheets.create') }}" class="btn btn-primary btn-pill">
+                <i data-lucide="plus" aria-hidden="true"></i>
+                Create datasheet
+            </a>
+        </div>
+    </header>
+    <section class="app-datatable panel">
         <div class="table-scroll">
             <table id="datasheetsTable" class="data-table">
                 <thead><tr><th>Document</th><th>Revision</th><th>Client</th><th>Model</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>

@@ -48,8 +48,8 @@
             @csrf
             @if ($editing) @method('PUT') @endif
             <section>
-                <div class="form-grid form-grid--tight form-grid--6">
-                    <div class="sm-col-span-2 lg-col-span-2">
+                <div class="form-grid form-grid--tight form-grid--4">
+                    <div class="sm-col-span-2">
                         <label for="supplier_id" class="form-label">Supplier</label>
                         <div class="input-row">
                             <select id="supplier_id" name="supplier_id" required class="tom-select form-control" data-searchable="true" data-load-url="{{ route('tenant.contacts.lookup') }}" data-load-min-length="0">
@@ -75,23 +75,6 @@
                     <div>
                         <label for="expected_delivery_date" class="form-label">Expected delivery</label>
                         <input id="expected_delivery_date" name="expected_delivery_date" type="date" value="{{ old('expected_delivery_date', $purchaseOrder?->expected_delivery_date?->toDateString()) }}" class="form-control">
-                    </div>
-                    <div>
-                        <label for="tax_supply_type" class="form-label">GST supply type</label>
-                        <select id="tax_supply_type" name="tax_supply_type" class="tom-select form-control">
-                            <option value="intra_state" @selected(old('tax_supply_type', $purchaseOrder->tax_supply_type ?? 'intra_state') === 'intra_state')>Intra-state (CGST + SGST)</option>
-                            <option value="inter_state" @selected(old('tax_supply_type', $purchaseOrder->tax_supply_type ?? 'intra_state') === 'inter_state')>Inter-state (IGST)</option>
-                            <option value="export" @selected(old('tax_supply_type', $purchaseOrder->tax_supply_type ?? 'intra_state') === 'export')>Export / Zero-rated</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="place_of_supply" class="form-label">Place of supply</label>
-                        <input id="place_of_supply" name="place_of_supply" list="indianStatesList" maxlength="100" value="{{ old('place_of_supply', $purchaseOrder->place_of_supply ?? '') }}" placeholder="e.g. 24 - Gujarat" class="form-control">
-                        <datalist id="indianStatesList">
-                            @foreach ($states as $state)
-                                <option value="{{ $state->code }} - {{ $state->name }}">
-                            @endforeach
-                        </datalist>
                     </div>
                 </div>
             </section>
@@ -222,8 +205,6 @@
                 const template = document.getElementById('lineItemTemplate');
                 const addButton = document.getElementById('addLineButton');
                 const supplierSelect = document.getElementById('supplier_id');
-                const supplyTypeSelect = document.getElementById('tax_supply_type');
-                const placeOfSupplyInput = document.getElementById('place_of_supply');
                 const taxSummaryEl = document.getElementById('taxSummaryBreakdown');
                 const money = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 const initialItems = @json($initialItems);
@@ -231,14 +212,14 @@
                 const taxGroupMap = new Map(taxGroups.map((g) => [String(g.id), g]));
                 const defaultTaxGroupId = @json($defaultTaxGroupId);
                 const companyStateCode = @json($companyStateCode ?? '');
-                let supplyManuallyChanged = @json($editing);
+                let currentSupplyType = @json($purchaseOrder->tax_supply_type ?? 'intra_state');
                 let lineIndex = 0;
                 const round2 = (val) => Math.round((val + Number.EPSILON) * 100) / 100;
                 const number = input => Number.isFinite(Number.parseFloat(input?.value)) ? Number.parseFloat(input.value) : 0;
 
                 function calculateTotals() {
                     let subtotal = 0, discount = 0, taxableTotal = 0, tax = 0;
-                    const supplyType = supplyTypeSelect?.value || 'intra_state';
+                    const supplyType = currentSupplyType || 'intra_state';
                     const summaryBuckets = new Map();
 
                     lines.querySelectorAll('.line-item').forEach(line => {
@@ -344,24 +325,13 @@
                     const tomSelectOption = selectedValue ? supplierSelect?.tomselect?.options[selectedValue] : null;
                     const nativeOption = supplierSelect?.selectedOptions[0];
                     const partyStateCode = tomSelectOption?.state_code || nativeOption?.dataset.stateCode || '';
-                    const partyStateName = tomSelectOption?.state_name || nativeOption?.dataset.stateName || '';
-                    if (placeOfSupplyInput && partyStateCode) {
-                        placeOfSupplyInput.value = partyStateName ? `${partyStateCode} - ${partyStateName}` : partyStateCode;
+                    if (partyStateCode === '96') {
+                        currentSupplyType = 'export';
+                    } else if (companyStateCode && partyStateCode && companyStateCode !== partyStateCode) {
+                        currentSupplyType = 'inter_state';
+                    } else {
+                        currentSupplyType = 'intra_state';
                     }
-                    if (!supplyManuallyChanged && supplyTypeSelect) {
-                        if (partyStateCode === '96') {
-                            supplyTypeSelect.value = 'export';
-                        } else if (companyStateCode && partyStateCode && companyStateCode !== partyStateCode) {
-                            supplyTypeSelect.value = 'inter_state';
-                        } else {
-                            supplyTypeSelect.value = 'intra_state';
-                        }
-                    }
-                    calculateTotals();
-                });
-
-                supplyTypeSelect?.addEventListener('change', () => {
-                    supplyManuallyChanged = true;
                     calculateTotals();
                 });
 

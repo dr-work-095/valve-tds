@@ -2,26 +2,26 @@
     @if (session('status'))
         <div class="alert alert-success">{{ session('status') }}</div>
     @endif
-    <section class="app-datatable panel">
-        <div class="panel-header">
-            <div>
-                <h2 class="panel-title">Purchase orders</h2>
-                <p class="panel-subtitle">Purchases and outsourcing orders.</p>
-            </div>
-            <div class="panel-toolbar">
-                <label for="purchaseOrdersStatusFilter" class="sr-only">Filter by status</label>
-                <select id="purchaseOrdersStatusFilter" class="tom-select form-control form-control--search">
-                    <option value="">All statuses</option>
-                    <option value="draft">Draft</option>
-                    <option value="approved">Approved</option>
-                </select>
-                <input id="purchaseOrdersSearch" type="search" placeholder="Search purchase orders" aria-label="Search purchase orders" class="form-control form-control--search">
-                <a href="{{ route('tenant.purchase-orders.create') }}" class="btn btn-primary btn-pill">
-                    <i data-lucide="plus" aria-hidden="true"></i>
-                    New purchase order
-                </a>
-            </div>
+    <header class="page-header mb-4">
+        <div>
+            <h1 class="page-title">Purchase orders</h1>
+            <p class="page-subtitle">Purchases and outsourcing orders.</p>
         </div>
+        <div class="panel-toolbar">
+            <label for="purchaseOrdersStatusFilter" class="sr-only">Filter by status</label>
+            <select id="purchaseOrdersStatusFilter" class="tom-select form-control form-control--search">
+                <option value="">All statuses</option>
+                <option value="draft">Draft</option>
+                <option value="approved">Approved</option>
+            </select>
+            <input id="purchaseOrdersSearch" type="search" placeholder="Search purchase orders" aria-label="Search purchase orders" class="form-control form-control--search">
+            <a href="{{ route('tenant.purchase-orders.create') }}" class="btn btn-primary btn-pill">
+                <i data-lucide="plus" aria-hidden="true"></i>
+                New purchase order
+            </a>
+        </div>
+    </header>
+    <section class="app-datatable panel">
         <div class="table-scroll">
             <table id="purchaseOrdersTable" class="data-table">
                 <thead>

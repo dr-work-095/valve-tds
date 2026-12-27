@@ -1,20 +1,20 @@
 <x-layouts.dashboard :page-title="'Valve models'" :admin-mode="false" :tenant="$tenant" :user="$user">
     @if (session('status')) <div class="alert alert-success mb-4">{{ session('status') }}</div> @endif
-    <section class="app-datatable panel">
-        <div class="panel-header">
-            <div>
-                <h2 class="panel-title">Valve models</h2>
-                <p class="panel-subtitle">Manage valve designs, standards, and configurations.</p>
-            </div>
-            <div class="panel-toolbar">
-                <label for="valveModelsSearch" class="sr-only">Search valve models</label>
-                <input id="valveModelsSearch" type="search" placeholder="Search valve models" class="form-control form-control--search">
-                <a href="{{ route('tenant.valve-models.create') }}" class="btn btn-primary btn-pill">
-                    <i data-lucide="plus" aria-hidden="true"></i>
-                    Add model
-                </a>
-            </div>
+    <header class="page-header mb-4">
+        <div>
+            <h1 class="page-title">Valve models</h1>
+            <p class="page-subtitle">Manage valve designs, standards, and configurations.</p>
         </div>
+        <div class="panel-toolbar">
+            <label for="valveModelsSearch" class="sr-only">Search valve models</label>
+            <input id="valveModelsSearch" type="search" placeholder="Search valve models" class="form-control form-control--search">
+            <a href="{{ route('tenant.valve-models.create') }}" class="btn btn-primary btn-pill">
+                <i data-lucide="plus" aria-hidden="true"></i>
+                Add model
+            </a>
+        </div>
+    </header>
+    <section class="app-datatable panel">
         <div class="table-scroll">
             <table id="valveModelsTable" class="data-table">
                 <thead><tr><th>Name</th><th>Valve Category</th><th>Valve Type</th><th>Design standard</th><th>Testing standard</th><th>Status</th><th>Actions</th></tr></thead>

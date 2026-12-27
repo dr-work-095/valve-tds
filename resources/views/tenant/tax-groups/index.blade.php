@@ -5,29 +5,29 @@
         </div>
     @endif
 
-    <section class="app-datatable panel">
-        <div class="panel-header">
-            <div>
-                <h2 class="panel-title">Tax configuration</h2>
-                <p class="panel-subtitle">Configure dynamic GST and custom tax slabs with intra-state and inter-state components.</p>
-            </div>
-            <div class="panel-toolbar">
-                @if (! $hasTaxGroups)
-                    <form method="POST" action="{{ route('tenant.tax-groups.seed-defaults') }}">
-                        @csrf
-                        <button type="submit" class="btn btn-outline-neutral btn-pill">
-                            Seed Indian GST defaults
-                        </button>
-                    </form>
-                @endif
-                <label for="taxGroupsSearch" class="sr-only">Search tax groups</label>
-                <input id="taxGroupsSearch" type="search" placeholder="Search tax groups" class="form-control form-control--search">
-                <a href="{{ route('tenant.tax-groups.create') }}" class="btn btn-primary btn-pill">
-                    <i data-lucide="plus" aria-hidden="true"></i>
-                    Add tax group
-                </a>
-            </div>
+    <header class="page-header mb-4">
+        <div>
+            <h1 class="page-title">Tax configuration</h1>
+            <p class="page-subtitle">Configure dynamic GST and custom tax slabs with intra-state and inter-state components.</p>
         </div>
+        <div class="panel-toolbar">
+            @if (! $hasTaxGroups)
+                <form method="POST" action="{{ route('tenant.tax-groups.seed-defaults') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-neutral btn-pill">
+                        Seed Indian GST defaults
+                    </button>
+                </form>
+            @endif
+            <label for="taxGroupsSearch" class="sr-only">Search tax groups</label>
+            <input id="taxGroupsSearch" type="search" placeholder="Search tax groups" class="form-control form-control--search">
+            <a href="{{ route('tenant.tax-groups.create') }}" class="btn btn-primary btn-pill">
+                <i data-lucide="plus" aria-hidden="true"></i>
+                Add tax group
+            </a>
+        </div>
+    </header>
+    <section class="app-datatable panel">
         <div class="table-scroll">
             <table id="taxGroupsTable" class="data-table">
                 <thead>

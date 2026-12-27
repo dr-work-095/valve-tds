@@ -2,21 +2,21 @@
     @if (session('status'))
         <div class="alert alert-success mb-4">{{ session('status') }}</div>
     @endif
-    <section class="app-datatable panel">
-        <div class="panel-header">
-            <div>
-                <h2 class="panel-title">Materials</h2>
-                <p class="panel-subtitle">Manage reusable valve material records.</p>
-            </div>
-            <div class="panel-toolbar">
-                <label for="materialsSearch" class="sr-only">Search materials</label>
-                <input id="materialsSearch" type="search" placeholder="Search materials" class="form-control form-control--search">
-                <a href="{{ route('tenant.materials.create') }}" class="btn btn-primary btn-pill">
-                    <i data-lucide="plus" aria-hidden="true"></i>
-                    Add material
-                </a>
-            </div>
+    <header class="page-header mb-4">
+        <div>
+            <h1 class="page-title">Materials</h1>
+            <p class="page-subtitle">Manage reusable valve material records.</p>
         </div>
+        <div class="panel-toolbar">
+            <label for="materialsSearch" class="sr-only">Search materials</label>
+            <input id="materialsSearch" type="search" placeholder="Search materials" class="form-control form-control--search">
+            <a href="{{ route('tenant.materials.create') }}" class="btn btn-primary btn-pill">
+                <i data-lucide="plus" aria-hidden="true"></i>
+                Add material
+            </a>
+        </div>
+    </header>
+    <section class="app-datatable panel">
         <div class="table-scroll">
             <table id="materialsTable" class="data-table">
                 <thead>

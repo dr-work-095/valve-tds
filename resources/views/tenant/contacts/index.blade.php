@@ -2,21 +2,21 @@
     @if (session('status'))
         <div class="alert alert-success">{{ session('status') }}</div>
     @endif
-    <section class="app-datatable panel">
-        <div class="panel-header">
-            <div>
-                <h2 class="panel-title">Contacts</h2>
-                <p class="panel-subtitle">Customers, suppliers, and outsourcing partners.</p>
-            </div>
-            <div class="panel-toolbar">
-                <label for="contactsSearch" class="sr-only">Search contacts</label>
-                <input id="contactsSearch" type="search" placeholder="Search contacts" class="form-control form-control--search">
-                <a href="{{ route('tenant.contacts.create') }}" class="btn btn-primary btn-pill">
-                    <i data-lucide="plus" aria-hidden="true"></i>
-                    Add contact
-                </a>
-            </div>
+    <header class="page-header mb-4">
+        <div>
+            <h1 class="page-title">Contacts</h1>
+            <p class="page-subtitle">Customers, suppliers, and outsourcing partners.</p>
         </div>
+        <div class="panel-toolbar">
+            <label for="contactsSearch" class="sr-only">Search contacts</label>
+            <input id="contactsSearch" type="search" placeholder="Search contacts" class="form-control form-control--search">
+            <a href="{{ route('tenant.contacts.create') }}" class="btn btn-primary btn-pill">
+                <i data-lucide="plus" aria-hidden="true"></i>
+                Add contact
+            </a>
+        </div>
+    </header>
+    <section class="app-datatable panel">
         <div class="table-scroll">
             <table id="contactsTable" class="data-table">
                 <thead>

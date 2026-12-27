@@ -11,29 +11,29 @@
             </ul>
         </div>
     @endif
-    <section class="app-datatable panel">
-        <div class="panel-header">
-            <div>
-                <h2 class="panel-title">Sales orders</h2>
-                <p class="panel-subtitle">Track customer orders and line items.</p>
-            </div>
-            <div class="panel-toolbar">
-                <label for="salesOrdersStatusFilter" class="sr-only">Filter by status</label>
-                <select id="salesOrdersStatusFilter" class="tom-select form-control form-control--search">
-                    <option value="">All statuses</option>
-                    <option value="open_confirmed">Open confirmed</option>
-                    <option value="fulfilled">Fulfilled</option>
-                    @foreach (\App\Enums\SalesOrderStatus::cases() as $statusOption)
-                        <option value="{{ $statusOption->value }}">{{ $statusOption->label() }}</option>
-                    @endforeach
-                </select>
-                <input id="salesOrdersSearch" type="search" placeholder="Search sales orders" aria-label="Search sales orders" class="form-control form-control--search">
-                <a href="{{ route('tenant.sales-orders.create') }}" class="btn btn-primary btn-pill">
-                    <i data-lucide="plus" aria-hidden="true"></i>
-                    New sales order
-                </a>
-            </div>
+    <header class="page-header mb-4">
+        <div>
+            <h1 class="page-title">Sales orders</h1>
+            <p class="page-subtitle">Track customer orders and line items.</p>
         </div>
+        <div class="panel-toolbar">
+            <label for="salesOrdersStatusFilter" class="sr-only">Filter by status</label>
+            <select id="salesOrdersStatusFilter" class="tom-select form-control form-control--search">
+                <option value="">All statuses</option>
+                <option value="open_confirmed">Open confirmed</option>
+                <option value="fulfilled">Fulfilled</option>
+                @foreach (\App\Enums\SalesOrderStatus::cases() as $statusOption)
+                    <option value="{{ $statusOption->value }}">{{ $statusOption->label() }}</option>
+                @endforeach
+            </select>
+            <input id="salesOrdersSearch" type="search" placeholder="Search sales orders" aria-label="Search sales orders" class="form-control form-control--search">
+            <a href="{{ route('tenant.sales-orders.create') }}" class="btn btn-primary btn-pill">
+                <i data-lucide="plus" aria-hidden="true"></i>
+                New sales order
+            </a>
+        </div>
+    </header>
+    <section class="app-datatable panel">
         <div class="table-scroll">
             <table id="salesOrdersTable" class="data-table">
                 <thead>

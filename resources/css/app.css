@@ -85,15 +85,32 @@ button {
 }
 
 .app-datatable table.dataTable thead th {
+    border: 0 !important;
     border-bottom: 1px solid var(--border-color) !important;
+    outline: none !important;
     background: var(--bg-table-head) !important;
-    padding: 0.875rem 1rem !important;
-    color: var(--text-muted) !important;
+    padding: 0.75rem 1rem !important;
+    color: var(--text-secondary) !important;
     font-size: 0.6875rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     white-space: nowrap;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.app-datatable table.dataTable thead th.dt-orderable-asc,
+.app-datatable table.dataTable thead th.dt-orderable-desc {
+    padding-right: 1.875rem !important;
+}
+
+.app-datatable table.dataTable thead th.dt-orderable-asc:hover,
+.app-datatable table.dataTable thead th.dt-orderable-desc:hover {
+    outline: none !important;
+    border-color: transparent !important;
+    border-bottom-color: var(--border-strong) !important;
+    background: var(--border-color) !important;
+    color: var(--text-primary) !important;
 }
 
 .app-datatable table.dataTable tbody td {
