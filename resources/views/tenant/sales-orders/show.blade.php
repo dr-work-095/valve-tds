@@ -5,7 +5,7 @@
     $allowedNextStatuses = $salesOrder->allowedNextStatuses();
 @endphp
 <x-layouts.dashboard :page-title="$salesOrder->order_number" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container">
+    <div class="page-container--compact">
         @if (session('status'))
             <div class="alert alert-success">{{ session('status') }}</div>
         @endif

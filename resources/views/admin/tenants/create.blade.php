@@ -1,5 +1,5 @@
 <x-layouts.dashboard :page-title="'Add tenant'" :admin-mode="true" :tenant="null" :user="auth('admin')->user()">
-    <div class="page-container">
+    <div class="page-container--compact">
         <div class="mb-4">
             <a href="{{ route('admin.tenants.index') }}" class="text-link text-sm font-medium">← Tenants</a>
             <h1 class="page-title mt-3">Create tenant</h1>

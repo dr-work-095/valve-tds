@@ -22,6 +22,10 @@ class PurchaseOrderDataTableController extends Controller
             ? PurchaseOrder::query()
             : Customer::findOrFail($customer)->purchaseOrders();
         $total = (clone $query)->count();
+        $status = trim((string) ($validated['status'] ?? ''));
+        if ($status !== '') {
+            $query->where('status', $status);
+        }
         $search = trim((string) data_get($validated, 'search.value', ''));
         if ($search !== '') {
             $query->where(fn ($query) => $query

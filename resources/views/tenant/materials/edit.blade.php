@@ -1,5 +1,5 @@
 <x-layouts.dashboard :page-title="'Edit material'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container">
+    <div class="page-container--compact">
         <h1 class="page-title mt-3 mb-4">Edit material</h1>
         <form method="POST" action="{{ route('tenant.materials.update', $material) }}">
             @csrf @method('PUT')

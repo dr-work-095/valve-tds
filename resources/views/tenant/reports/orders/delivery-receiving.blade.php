@@ -5,7 +5,7 @@
     $exportBtn = 'btn btn-outline-neutral btn-sm';
 @endphp
 <x-layouts.dashboard :page-title="'Order reports — Delivery and receiving'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container min-w-0 overflow-x-clip">
+    <div class="page-container--compact">
         @include('tenant.reports.orders.partials.header-and-filters')
         <div class="tabs-bar tabs-bar--flush">
             <nav class="tabs-list" role="tablist" aria-label="Delivery and receiving reports">
@@ -85,7 +85,7 @@
                 @endforelse
                 </tbody></table></div>
         </section>
-        <section id="dr-on-time-panel" role="tabpanel" aria-labelledby="dr-on-time-tab" data-dr-panel="on-time" tabindex="0" class="report-section hidden min-w-0" hidden>
+        <section id="dr-on-time-panel" role="tabpanel" aria-labelledby="dr-on-time-tab" data-dr-panel="on-time" tabindex="0" class="report-section hidden" hidden>
             <h2 class="report-heading">Delivered on time</h2>
             <dl class="report-kpi-grid report-kpi-grid--4" aria-label="Delivered on time">
                 <div><p class="kpi-label">Sent on time %<x-metric-help text="Fully sent items whose final challan date is on or before the promised date, as a percentage of all fully sent items with a promised date." /></p><p class="kpi-value">{{ $onTime['customer_otd_pct'] !== null ? $onTime['customer_otd_pct'].'%' : '—' }}</p><p class="kpi-sub">{{ $onTime['customer_completed_count'] }} items fully sent</p></div>
@@ -95,10 +95,10 @@
             </dl>
             <p class="report-note-muted">Average time to send fully: <strong>{{ $onTime['avg_sales_lead_days'] ?? '—' }}</strong> days · Average time to receive fully: <strong>{{ $onTime['avg_purchase_lead_days'] ?? '—' }}</strong> days · Average late days (received): <strong>{{ $onTime['avg_purchase_slip_days'] }}</strong></p>
             <div class="report-split-2 mt-4">
-                <div class="min-w-0"><h3 class="report-subheading">Sent items — on time or late</h3><div class="report-table-wrap"><table class="data-table data-table--fixed data-table--report-sm">
+                <div><h3 class="report-subheading">Sent items — on time or late</h3><div class="report-table-wrap"><table class="data-table data-table--fixed data-table--report-sm">
                     <thead><tr><th>Sales order</th><th>Promised date</th><th>Final sent date</th><th>Result<x-metric-help text="Final sent date is the last challan date for this item." /></th></tr></thead>
                     <tbody>@forelse ($onTime['sales_lines'] as $row)<tr><td>{{ $row['order_number'] }}<p class="report-cell-sub">{{ $row['partner'] }} · Item {{ $row['line_number'] }}</p></td><td>{{ $row['promised_date'] }}</td><td>{{ $row['final_date'] }}</td><td>{{ $row['on_time'] ? 'On time' : 'Late by '.$row['days_delta'].' days' }}</td></tr>@empty<tr><td colspan="4" class="report-cell-empty">No item is fully sent yet.</td></tr>@endforelse</tbody></table></div></div>
-                <div class="min-w-0"><h3 class="report-subheading">Received items — on time or late</h3><div class="report-table-wrap"><table class="data-table data-table--fixed data-table--report-sm">
+                <div><h3 class="report-subheading">Received items — on time or late</h3><div class="report-table-wrap"><table class="data-table data-table--fixed data-table--report-sm">
                     <thead><tr><th>Purchase order</th><th>Expected date</th><th>Final received date</th><th>Result</th></tr></thead>
                     <tbody>@forelse ($onTime['purchase_lines'] as $row)<tr><td>{{ $row['order_number'] }}<p class="report-cell-sub">{{ $row['partner'] }} · Item {{ $row['line_number'] }}</p></td><td>{{ $row['promised_date'] }}</td><td>{{ $row['final_date'] }}</td><td>{{ $row['on_time'] ? 'On time' : 'Late by '.$row['days_delta'].' days' }}</td></tr>@empty<tr><td colspan="4" class="report-cell-empty">No item is fully received yet.</td></tr>@endforelse</tbody></table></div></div>
             </div>

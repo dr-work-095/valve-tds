@@ -85,10 +85,10 @@ button {
 }
 
 .app-datatable table.dataTable thead th {
-    border-bottom: 1px solid rgb(241 245 249) !important;
-    background: rgb(248 250 252 / 70%) !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
+    background: var(--bg-muted) !important;
     padding: 0.875rem 1rem !important;
-    color: rgb(100 116 139) !important;
+    color: var(--text-muted) !important;
     font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -97,31 +97,31 @@ button {
 }
 
 .app-datatable table.dataTable tbody td {
-    border-bottom: 1px solid rgb(241 245 249) !important;
+    border-bottom: 1px solid var(--border-subtle) !important;
     padding: 0.875rem 1rem !important;
-    color: rgb(51 65 85) !important;
+    color: var(--text-body) !important;
     font-size: 0.875rem;
     font-weight: 500;
     vertical-align: middle;
 }
 
 .app-datatable table.dataTable tbody tr:hover {
-    background: rgb(248 250 252) !important;
+    background: var(--bg-hover) !important;
 }
 
 .app-datatable .dataTables_info,
 .app-datatable .dataTables_paginate {
     padding: 0.75rem 1rem;
-    color: rgb(100 116 139) !important;
+    color: var(--text-muted) !important;
     font-size: 0.75rem;
 }
 
 .app-datatable .dataTables_processing {
-    border: 1px solid rgb(226 232 240);
-    border-radius: 0.75rem;
-    background: white;
-    box-shadow: 0 10px 20px rgb(15 23 42 / 8%);
-    color: rgb(51 65 85);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-lg);
+    color: var(--text-body);
 }
 
 .app-datatable .dt-footer {
@@ -129,15 +129,15 @@ button {
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    border-top: 1px solid rgb(241 245 249);
-    border-radius: 0 0 1rem 1rem;
-    background: white;
+    border-top: 1px solid var(--border-subtle);
+    border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+    background: var(--bg-surface);
     padding: 0.75rem 1rem;
 }
 
 .app-datatable .dt-footer .dt-info {
     margin: 0;
-    color: rgb(100 116 139);
+    color: var(--text-muted);
     font-size: 0.75rem;
 }
 
@@ -162,12 +162,12 @@ button {
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    border: 1px solid rgb(226 232 240) !important;
-    border-radius: 0.5rem !important;
-    background: white !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-md) !important;
+    background: var(--bg-surface) !important;
     margin: 0 !important;
     padding: 0 !important;
-    color: rgb(71 85 105) !important;
+    color: var(--text-secondary) !important;
     font-size: 0.75rem !important;
     font-weight: 600;
     line-height: 1;
@@ -178,9 +178,9 @@ button {
 
 .app-datatable .dt-paging-button:not(.disabled):hover,
 .app-datatable .paginate_button:not(.disabled):hover {
-    border-color: rgb(203 213 225) !important;
-    background: rgb(248 250 252) !important;
-    color: rgb(15 23 42) !important;
+    border-color: var(--border-strong) !important;
+    background: var(--bg-hover) !important;
+    color: var(--text-primary) !important;
 }
 
 .app-datatable .dt-paging-button.current,
@@ -194,9 +194,9 @@ button {
 
 .app-datatable .dt-paging-button.disabled,
 .app-datatable .paginate_button.disabled {
-    border-color: rgb(241 245 249) !important;
-    background: rgb(248 250 252) !important;
-    color: rgb(148 163 184) !important;
+    border-color: var(--border-subtle) !important;
+    background: var(--bg-muted) !important;
+    color: var(--text-subtle) !important;
     cursor: default;
     opacity: 1;
 }

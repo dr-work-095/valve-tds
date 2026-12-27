@@ -1,5 +1,5 @@
 <x-layouts.dashboard :page-title="'Dashboard'" :admin-mode="true" :tenant="null" :user="$user">
-    <div class="page-container">
+    <div class="page-container--compact">
         <div class="mb-4">
             <p class="page-eyebrow">Administration</p>
             <h1 class="page-title mt-1">{{ $user->isSuperAdmin() ? 'Tenant overview' : 'My tenant overview' }}</h1>

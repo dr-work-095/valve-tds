@@ -1,5 +1,5 @@
 <x-layouts.dashboard :page-title="'Dashboard'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container">
+    <div class="page-container--compact">
         <section class="stat-grid stat-grid--4" aria-label="Workspace summary">
             <article class="stat-card">
                 <p class="stat-label">Company</p>

@@ -1,5 +1,5 @@
 <x-layouts.dashboard :page-title="'Company settings'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container">
+    <div class="page-container--compact">
         @if (session('status'))
             <div role="status" class="alert alert-success mb-4">{{ session('status') }}</div>
         @endif

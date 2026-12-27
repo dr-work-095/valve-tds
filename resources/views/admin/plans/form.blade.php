@@ -1,7 +1,7 @@
 <div>
     <!-- Life is available only in the present moment. - Thich Nhat Hanh -->
 </div>
-<div class="page-container">
+<div class="page-container--compact">
     <div class="mb-4">
         <a href="{{ route('admin.plans.index') }}" class="text-link text-sm font-medium">← Plans</a>
         <h1 class="page-title mt-3">{{ $plan ? 'Edit plan' : 'Create plan' }}</h1>
@@ -18,7 +18,7 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ $formAction }}" class="panel" style="max-width: 48rem; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem;">
+    <form method="POST" action="{{ $formAction }}" class="panel form-stack form-stack--lg form-stack--panel">
         @csrf
         @if ($formMethod !== 'POST')
             @method($formMethod)
@@ -35,7 +35,7 @@
                 @if ($plan)
                     <div class="sm-col-span-2">
                         <span class="form-label">Code</span>
-                        <code class="form-control" style="display: block; background: var(--bg-muted); color: var(--text-muted);">{{ $plan->code }}</code>
+                        <code class="form-control form-code-readonly">{{ $plan->code }}</code>
                     </div>
                 @endif
                 <div class="sm-col-span-2">
@@ -48,7 +48,7 @@
                     <input id="amount" name="amount" type="number" step="0.01" min="0" max="9999999999.99" value="{{ old('amount', $plan?->amount ?? '0.00') }}" required class="form-control">
                     @error('amount') <p class="form-error mt-1">{{ $message }}</p> @enderror
                 </div>
-                <div style="display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0.5rem;">
+                <div class="interval-grid">
                     <div>
                         <label for="interval_count" class="form-label">Every</label>
                         <input id="interval_count" name="interval_count" type="number" min="1" max="120" value="{{ old('interval_count', $plan?->interval_count ?? 1) }}" required class="form-control">

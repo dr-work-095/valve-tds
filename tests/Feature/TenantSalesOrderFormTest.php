@@ -63,13 +63,13 @@ class TenantSalesOrderFormTest extends TestCase
             ->assertDontSee('name="place_of_supply"', false)
             ->assertDontSee('Auto from valve model')
             ->assertSee('href="'.route('tenant.sales-orders.create').'"', false)
-            ->assertSee('aria-label="Create sales order"', false)
+            ->assertSee('New sales order')
             ->assertSee('href="'.route('tenant.purchase-orders.create').'"', false)
-            ->assertSee('aria-label="Create purchase order"', false)
+            ->assertSee('New purchase order')
             ->assertSee('href="'.route('tenant.contacts.create').'"', false)
-            ->assertSee('aria-label="Create contact"', false)
+            ->assertSee('Add contact')
             ->assertSee('href="'.route('tenant.datasheets.create').'"', false)
-            ->assertSee('aria-label="Create datasheet"', false);
+            ->assertSee('Create datasheet');
     }
 
     private function createTenantUser(): array

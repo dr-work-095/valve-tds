@@ -1,5 +1,5 @@
 <x-layouts.dashboard :page-title="'Edit valve model'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container">
+    <div class="page-container--compact">
         <h1 class="page-title mt-3 mb-4">Edit valve model</h1>
         @if (session('status'))
             <div class="alert alert-success mb-4">{{ session('status') }}</div>

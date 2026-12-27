@@ -1,5 +1,5 @@
 <x-layouts.dashboard :page-title="'Dimension matrix'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container">
+    <div class="page-container--compact">
         <div class="report-head-row">
             <div>
                 <h1 class="page-title">Dimension matrix</h1>

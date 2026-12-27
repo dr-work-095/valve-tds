@@ -27,7 +27,7 @@
 @endphp
 
 <x-layouts.dashboard :page-title="'View valve model'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container section-stack">
+    <div class="page-container--compact section-stack">
         <header class="page-header" style="padding: 0 0 1.5rem;">
             <div>
                 <a href="{{ route('tenant.valve-models.index') }}" class="text-link text-sm font-medium">

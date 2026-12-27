@@ -31,7 +31,6 @@
             <div class="sidebar-scroll">
                 <nav class="nav-stack" aria-label="Main navigation">
                     <div class="nav-group">
-                        <p class="nav-label nav-section-title">Overview</p>
                         <a href="{{ $adminMode ? route('admin.dashboard') : route('dashboard') }}"
                             @class(['nav-link', 'is-active' => request()->routeIs('admin.dashboard', 'dashboard')])
                             title="Dashboard"
@@ -47,14 +46,12 @@
                             $adminUsersActive = request()->routeIs('admin.admin-users.*');
                         @endphp
                         <div class="nav-group">
-                            <p class="nav-label nav-section-title">Administration</p>
 
                             <div class="nav-item">
                                 <button type="button"
                                     @class(['nav-link nav-parent', 'has-active' => $tenantsActive])
                                     data-nav-sub-toggle="sub-tenants"
                                     data-has-active="{{ $tenantsActive ? 'true' : 'false' }}"
-                                    data-default-url="{{ route('admin.tenants.index') }}"
                                     aria-expanded="{{ $tenantsActive ? 'true' : 'false' }}"
                                     aria-controls="sub-tenants"
                                     title="Tenants">
@@ -78,7 +75,6 @@
                                         @class(['nav-link nav-parent', 'has-active' => $plansActive])
                                         data-nav-sub-toggle="sub-plans"
                                         data-has-active="{{ $plansActive ? 'true' : 'false' }}"
-                                        data-default-url="{{ route('admin.plans.index') }}"
                                         aria-expanded="{{ $plansActive ? 'true' : 'false' }}"
                                         aria-controls="sub-plans"
                                         title="Plans">
@@ -101,7 +97,6 @@
                                         @class(['nav-link nav-parent', 'has-active' => $adminUsersActive])
                                         data-nav-sub-toggle="sub-admin-users"
                                         data-has-active="{{ $adminUsersActive ? 'true' : 'false' }}"
-                                        data-default-url="{{ route('admin.admin-users.index') }}"
                                         aria-expanded="{{ $adminUsersActive ? 'true' : 'false' }}"
                                         aria-controls="sub-admin-users"
                                         title="Admin users">
@@ -131,14 +126,77 @@
                             $taxGroupsActive = request()->routeIs('tenant.tax-groups.*');
                         @endphp
                         <div class="nav-group">
-                            <p class="nav-label nav-section-title">Sales</p>
+                            <div class="nav-item">
+                                <button type="button"
+                                    @class(['nav-link nav-parent', 'has-active' => $datasheetsActive])
+                                    data-nav-sub-toggle="sub-datasheets"
+                                    data-has-active="{{ $datasheetsActive ? 'true' : 'false' }}"
+                                    aria-expanded="{{ $datasheetsActive ? 'true' : 'false' }}"
+                                    aria-controls="sub-datasheets"
+                                    title="Datasheets">
+                                    <i data-lucide="file-spreadsheet" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label nav-parent-label">Datasheets</span>
+                                    <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
+                                </button>
+                                <div id="sub-datasheets" @class(['nav-submenu', 'is-collapsed' => ! $datasheetsActive])>
+                                    <a href="{{ route('tenant.datasheets.index') }}"
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.datasheets.index')])
+                                        @if (request()->routeIs('tenant.datasheets.index')) aria-current="page" @endif>All datasheets</a>
+                                    <a href="{{ route('tenant.datasheets.create') }}"
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.datasheets.create', 'tenant.datasheets.editor')])
+                                        @if (request()->routeIs('tenant.datasheets.create')) aria-current="page" @endif>Create datasheet</a>
+                                </div>
+                            </div>
+
+                            <div class="nav-item">
+                                <button type="button"
+                                    @class(['nav-link nav-parent', 'has-active' => $salesOrdersActive])
+                                    data-nav-sub-toggle="sub-sales-orders"
+                                    data-has-active="{{ $salesOrdersActive ? 'true' : 'false' }}"
+                                    aria-expanded="{{ $salesOrdersActive ? 'true' : 'false' }}"
+                                    aria-controls="sub-sales-orders"
+                                    title="Sales orders">
+                                    <i data-lucide="receipt-text" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label nav-parent-label">Sales orders</span>
+                                    <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
+                                </button>
+                                <div id="sub-sales-orders" @class(['nav-submenu', 'is-collapsed' => ! $salesOrdersActive])>
+                                    <a href="{{ route('tenant.sales-orders.index') }}"
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.sales-orders.index', 'tenant.sales-orders.show', 'tenant.sales-orders.edit')])
+                                        @if (request()->routeIs('tenant.sales-orders.index')) aria-current="page" @endif>All sales orders</a>
+                                    <a href="{{ route('tenant.sales-orders.create') }}"
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.sales-orders.create')])
+                                        @if (request()->routeIs('tenant.sales-orders.create')) aria-current="page" @endif>New sales order</a>
+                                </div>
+                            </div>
+
+                            <div class="nav-item">
+                                <button type="button"
+                                    @class(['nav-link nav-parent', 'has-active' => $purchaseOrdersActive])
+                                    data-nav-sub-toggle="sub-purchase-orders"
+                                    data-has-active="{{ $purchaseOrdersActive ? 'true' : 'false' }}"
+                                    aria-expanded="{{ $purchaseOrdersActive ? 'true' : 'false' }}"
+                                    aria-controls="sub-purchase-orders"
+                                    title="Purchase orders">
+                                    <i data-lucide="shopping-cart" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label nav-parent-label">Purchase orders</span>
+                                    <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
+                                </button>
+                                <div id="sub-purchase-orders" @class(['nav-submenu', 'is-collapsed' => ! $purchaseOrdersActive])>
+                                    <a href="{{ route('tenant.purchase-orders.index') }}"
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.purchase-orders.index', 'tenant.purchase-orders.show', 'tenant.purchase-orders.edit')])
+                                        @if (request()->routeIs('tenant.purchase-orders.index')) aria-current="page" @endif>All purchase orders</a>
+                                    <a href="{{ route('tenant.purchase-orders.create') }}"
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.purchase-orders.create')])
+                                        @if (request()->routeIs('tenant.purchase-orders.create')) aria-current="page" @endif>New purchase order</a>
+                                </div>
+                            </div>
 
                             <div class="nav-item">
                                 <button type="button"
                                     @class(['nav-link nav-parent', 'has-active' => $contactsActive])
                                     data-nav-sub-toggle="sub-contacts"
                                     data-has-active="{{ $contactsActive ? 'true' : 'false' }}"
-                                    data-default-url="{{ route('tenant.contacts.index') }}"
                                     aria-expanded="{{ $contactsActive ? 'true' : 'false' }}"
                                     aria-controls="sub-contacts"
                                     title="Contacts">
@@ -158,61 +216,65 @@
 
                             <div class="nav-item">
                                 <button type="button"
-                                    @class(['nav-link nav-parent', 'has-active' => $salesOrdersActive])
-                                    data-nav-sub-toggle="sub-sales-orders"
-                                    data-has-active="{{ $salesOrdersActive ? 'true' : 'false' }}"
-                                    data-default-url="{{ route('tenant.sales-orders.index') }}"
-                                    aria-expanded="{{ $salesOrdersActive ? 'true' : 'false' }}"
-                                    aria-controls="sub-sales-orders"
-                                    title="Sales orders">
-                                    <i data-lucide="receipt-text" class="nav-icon" aria-hidden="true"></i>
-                                    <span class="nav-label nav-parent-label">Sales orders</span>
+                                    @class(['nav-link nav-parent', 'has-active' => $reportsActive])
+                                    data-nav-sub-toggle="sub-reports"
+                                    data-has-active="{{ $reportsActive ? 'true' : 'false' }}"
+                                    aria-expanded="{{ $reportsActive ? 'true' : 'false' }}"
+                                    aria-controls="sub-reports"
+                                    title="Reports">
+                                    <i data-lucide="bar-chart-3" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label nav-parent-label">Reports</span>
                                     <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
                                 </button>
-                                <div id="sub-sales-orders" @class(['nav-submenu', 'is-collapsed' => ! $salesOrdersActive])>
-                                    <a href="{{ route('tenant.sales-orders.index') }}"
-                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.sales-orders.index', 'tenant.sales-orders.show', 'tenant.sales-orders.edit')])
-                                        @if (request()->routeIs('tenant.sales-orders.index')) aria-current="page" @endif>All sales orders</a>
-                                    <a href="{{ route('tenant.sales-orders.create') }}"
-                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.sales-orders.create')])
-                                        @if (request()->routeIs('tenant.sales-orders.create')) aria-current="page" @endif>New sales order</a>
+                                <div id="sub-reports" @class(['nav-submenu', 'is-collapsed' => ! $reportsActive])>
+                                    <a href="{{ route('tenant.reports.orders.index') }}"
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.reports.orders.index')])
+                                        @if (request()->routeIs('tenant.reports.orders.index')) aria-current="page" @endif>Overview &amp; schedule</a>
+                                    <a href="{{ route('tenant.reports.orders.sales') }}"
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.reports.orders.sales')])
+                                        @if (request()->routeIs('tenant.reports.orders.sales')) aria-current="page" @endif>Sales analytics</a>
+                                    <a href="{{ route('tenant.reports.orders.procurement') }}"
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.reports.orders.procurement')])
+                                        @if (request()->routeIs('tenant.reports.orders.procurement')) aria-current="page" @endif>Purchase analytics</a>
+                                    <a href="{{ route('tenant.reports.orders.cross-order') }}"
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.reports.orders.cross-order')])
+                                        @if (request()->routeIs('tenant.reports.orders.cross-order')) aria-current="page" @endif>Linked orders</a>
+                                    <a href="{{ route('tenant.reports.orders.delivery-receiving') }}"
+                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.reports.orders.delivery-receiving')])
+                                        @if (request()->routeIs('tenant.reports.orders.delivery-receiving')) aria-current="page" @endif>Delivery &amp; receiving</a>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="nav-group">
-                            <p class="nav-label nav-section-title">Engineering</p>
-
-                            <div class="nav-item">
-                                <button type="button"
-                                    @class(['nav-link nav-parent', 'has-active' => $datasheetsActive])
-                                    data-nav-sub-toggle="sub-datasheets"
-                                    data-has-active="{{ $datasheetsActive ? 'true' : 'false' }}"
-                                    data-default-url="{{ route('tenant.datasheets.index') }}"
-                                    aria-expanded="{{ $datasheetsActive ? 'true' : 'false' }}"
-                                    aria-controls="sub-datasheets"
-                                    title="Datasheets">
-                                    <i data-lucide="file-spreadsheet" class="nav-icon" aria-hidden="true"></i>
-                                    <span class="nav-label nav-parent-label">Datasheets</span>
-                                    <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
-                                </button>
-                                <div id="sub-datasheets" @class(['nav-submenu', 'is-collapsed' => ! $datasheetsActive])>
-                                    <a href="{{ route('tenant.datasheets.index') }}"
-                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.datasheets.index')])
-                                        @if (request()->routeIs('tenant.datasheets.index')) aria-current="page" @endif>All datasheets</a>
-                                    <a href="{{ route('tenant.datasheets.create') }}"
-                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.datasheets.create', 'tenant.datasheets.editor')])
-                                        @if (request()->routeIs('tenant.datasheets.create')) aria-current="page" @endif>Create datasheet</a>
+                        @if ($user->role === 'admin')
+                            <div class="nav-group">
+                                <div class="nav-item">
+                                    <button type="button"
+                                        @class(['nav-link nav-parent', 'has-active' => $valveModelsActive])
+                                        data-nav-sub-toggle="sub-valve-models"
+                                        data-has-active="{{ $valveModelsActive ? 'true' : 'false' }}"
+                                        aria-expanded="{{ $valveModelsActive ? 'true' : 'false' }}"
+                                        aria-controls="sub-valve-models"
+                                        title="Valve models">
+                                        <i data-lucide="sliders-horizontal" class="nav-icon" aria-hidden="true"></i>
+                                        <span class="nav-label nav-parent-label">Valve models</span>
+                                        <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
+                                    </button>
+                                    <div id="sub-valve-models" @class(['nav-submenu', 'is-collapsed' => ! $valveModelsActive])>
+                                        <a href="{{ route('tenant.valve-models.index') }}"
+                                            @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.valve-models.index', 'tenant.valve-models.show', 'tenant.valve-models.edit')])
+                                            @if (request()->routeIs('tenant.valve-models.index')) aria-current="page" @endif>All valve models</a>
+                                        <a href="{{ route('tenant.valve-models.create') }}"
+                                            @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.valve-models.create')])
+                                            @if (request()->routeIs('tenant.valve-models.create')) aria-current="page" @endif>Add valve model</a>
+                                    </div>
                                 </div>
-                            </div>
 
-                            @if ($user->role === 'admin')
                                 <div class="nav-item">
                                     <button type="button"
                                         @class(['nav-link nav-parent', 'has-active' => $materialsActive])
                                         data-nav-sub-toggle="sub-materials"
                                         data-has-active="{{ $materialsActive ? 'true' : 'false' }}"
-                                        data-default-url="{{ route('tenant.materials.index') }}"
                                         aria-expanded="{{ $materialsActive ? 'true' : 'false' }}"
                                         aria-controls="sub-materials"
                                         title="Materials">
@@ -232,120 +294,9 @@
 
                                 <div class="nav-item">
                                     <button type="button"
-                                        @class(['nav-link nav-parent', 'has-active' => $valveModelsActive])
-                                        data-nav-sub-toggle="sub-valve-models"
-                                        data-has-active="{{ $valveModelsActive ? 'true' : 'false' }}"
-                                        data-default-url="{{ route('tenant.valve-models.index') }}"
-                                        aria-expanded="{{ $valveModelsActive ? 'true' : 'false' }}"
-                                        aria-controls="sub-valve-models"
-                                        title="Valve models">
-                                        <i data-lucide="sliders-horizontal" class="nav-icon" aria-hidden="true"></i>
-                                        <span class="nav-label nav-parent-label">Valve models</span>
-                                        <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
-                                    </button>
-                                    <div id="sub-valve-models" @class(['nav-submenu', 'is-collapsed' => ! $valveModelsActive])>
-                                        <a href="{{ route('tenant.valve-models.index') }}"
-                                            @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.valve-models.index', 'tenant.valve-models.show', 'tenant.valve-models.edit')])
-                                            @if (request()->routeIs('tenant.valve-models.index')) aria-current="page" @endif>All valve models</a>
-                                        <a href="{{ route('tenant.valve-models.create') }}"
-                                            @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.valve-models.create')])
-                                            @if (request()->routeIs('tenant.valve-models.create')) aria-current="page" @endif>Add valve model</a>
-                                    </div>
-                                </div>
-                            @endif
-                        </div>
-
-                        <div class="nav-group">
-                            <p class="nav-label nav-section-title">Procurement</p>
-                            <div class="nav-item">
-                                <button type="button"
-                                    @class(['nav-link nav-parent', 'has-active' => $purchaseOrdersActive])
-                                    data-nav-sub-toggle="sub-purchase-orders"
-                                    data-has-active="{{ $purchaseOrdersActive ? 'true' : 'false' }}"
-                                    data-default-url="{{ route('tenant.purchase-orders.index') }}"
-                                    aria-expanded="{{ $purchaseOrdersActive ? 'true' : 'false' }}"
-                                    aria-controls="sub-purchase-orders"
-                                    title="Purchase orders">
-                                    <i data-lucide="shopping-cart" class="nav-icon" aria-hidden="true"></i>
-                                    <span class="nav-label nav-parent-label">Purchase orders</span>
-                                    <i data-lucide="chevron-down" class="nav-label nav-sub-chevron" aria-hidden="true"></i>
-                                </button>
-                                <div id="sub-purchase-orders" @class(['nav-submenu', 'is-collapsed' => ! $purchaseOrdersActive])>
-                                    <a href="{{ route('tenant.purchase-orders.index') }}"
-                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.purchase-orders.index', 'tenant.purchase-orders.show', 'tenant.purchase-orders.edit')])
-                                        @if (request()->routeIs('tenant.purchase-orders.index')) aria-current="page" @endif>All purchase orders</a>
-                                    <a href="{{ route('tenant.purchase-orders.create') }}"
-                                        @class(['nav-sublink', 'is-active' => request()->routeIs('tenant.purchase-orders.create')])
-                                        @if (request()->routeIs('tenant.purchase-orders.create')) aria-current="page" @endif>New purchase order</a>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="nav-group">
-                            <button type="button"
-                                class="nav-label nav-group-toggle"
-                                data-nav-group-toggle="nav-reports-panel"
-                                data-has-active="{{ $reportsActive ? 'true' : 'false' }}"
-                                aria-expanded="true"
-                                aria-controls="nav-reports-panel">
-                                <span>Reports</span>
-                                <i data-lucide="chevron-down" class="nav-group-chevron" aria-hidden="true"></i>
-                            </button>
-                            <div id="nav-reports-panel" class="nav-group-panel">
-                                <a href="{{ route('tenant.reports.orders.index') }}"
-                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.reports.orders.index')])
-                                    title="Overview & schedule"
-                                    @if (request()->routeIs('tenant.reports.orders.index')) aria-current="page" @endif>
-                                    <i data-lucide="bar-chart-3" class="nav-icon" aria-hidden="true"></i>
-                                    <span class="nav-label">Overview &amp; schedule</span>
-                                </a>
-                                <a href="{{ route('tenant.reports.orders.sales') }}"
-                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.reports.orders.sales')])
-                                    title="Sales analytics"
-                                    @if (request()->routeIs('tenant.reports.orders.sales')) aria-current="page" @endif>
-                                    <i data-lucide="trending-up" class="nav-icon" aria-hidden="true"></i>
-                                    <span class="nav-label">Sales analytics</span>
-                                </a>
-                                <a href="{{ route('tenant.reports.orders.procurement') }}"
-                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.reports.orders.procurement')])
-                                    title="Purchase analytics"
-                                    @if (request()->routeIs('tenant.reports.orders.procurement')) aria-current="page" @endif>
-                                    <i data-lucide="file-text" class="nav-icon" aria-hidden="true"></i>
-                                    <span class="nav-label">Purchase analytics</span>
-                                </a>
-                                <a href="{{ route('tenant.reports.orders.cross-order') }}"
-                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.reports.orders.cross-order')])
-                                    title="Linked orders"
-                                    @if (request()->routeIs('tenant.reports.orders.cross-order')) aria-current="page" @endif>
-                                    <i data-lucide="git-compare-arrows" class="nav-icon" aria-hidden="true"></i>
-                                    <span class="nav-label">Linked orders</span>
-                                </a>
-                                <a href="{{ route('tenant.reports.orders.delivery-receiving') }}"
-                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.reports.orders.delivery-receiving')])
-                                    title="Delivery & receiving"
-                                    @if (request()->routeIs('tenant.reports.orders.delivery-receiving')) aria-current="page" @endif>
-                                    <i data-lucide="truck" class="nav-icon" aria-hidden="true"></i>
-                                    <span class="nav-label">Delivery &amp; receiving</span>
-                                </a>
-                            </div>
-                        </div>
-
-                        @if ($user->role === 'admin')
-                            <div class="nav-group">
-                                <p class="nav-label nav-section-title">Settings</p>
-                                <a href="{{ route('tenant.settings.edit') }}"
-                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.settings.*')])
-                                    title="Company settings"
-                                    @if (request()->routeIs('tenant.settings.*')) aria-current="page" @endif>
-                                    <i data-lucide="settings" class="nav-icon" aria-hidden="true"></i>
-                                    <span class="nav-label">Company settings</span>
-                                </a>
-                                <div class="nav-item">
-                                    <button type="button"
                                         @class(['nav-link nav-parent', 'has-active' => $taxGroupsActive])
                                         data-nav-sub-toggle="sub-tax-groups"
                                         data-has-active="{{ $taxGroupsActive ? 'true' : 'false' }}"
-                                        data-default-url="{{ route('tenant.tax-groups.index') }}"
                                         aria-expanded="{{ $taxGroupsActive ? 'true' : 'false' }}"
                                         aria-controls="sub-tax-groups"
                                         title="Tax configuration">
@@ -362,6 +313,14 @@
                                             @if (request()->routeIs('tenant.tax-groups.create')) aria-current="page" @endif>Add tax group</a>
                                     </div>
                                 </div>
+
+                                <a href="{{ route('tenant.settings.edit') }}"
+                                    @class(['nav-link', 'is-active' => request()->routeIs('tenant.settings.*')])
+                                    title="Company settings"
+                                    @if (request()->routeIs('tenant.settings.*')) aria-current="page" @endif>
+                                    <i data-lucide="settings" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label">Company settings</span>
+                                </a>
                             </div>
                         @endif
                     @endif

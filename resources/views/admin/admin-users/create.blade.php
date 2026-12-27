@@ -1,5 +1,5 @@
 <x-layouts.dashboard :page-title="'Add admin user'" :admin-mode="true" :tenant="null" :user="auth('admin')->user()">
-    <div class="page-container">
+    <div class="page-container--compact">
         <div class="mb-4">
             <a href="{{ route('admin.admin-users.index') }}" class="text-link text-sm font-medium">← Admin users</a>
             <h1 class="page-title mt-3">Add admin user</h1>
@@ -15,7 +15,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('admin.admin-users.store') }}" class="page-container--narrow" style="margin: 0; display: flex; flex-direction: column; gap: 1.25rem;">
+        <form method="POST" action="{{ route('admin.admin-users.store') }}" class="page-container--narrow form-stack">
             @csrf
             <div>
                 <label for="name" class="form-label">Name</label>
@@ -53,7 +53,7 @@
                 </label>
                 @error('is_active') <p class="form-error mt-1">{{ $message }}</p> @enderror
             </div>
-            <div class="form-actions" style="border-top: 0; padding-top: 0;">
+            <div class="form-actions form-actions--flush">
                 <a href="{{ route('admin.admin-users.index') }}" class="btn btn-outline-neutral">Cancel</a>
                 <button type="submit" class="btn btn-primary btn-primary--solid">Create account</button>
             </div>

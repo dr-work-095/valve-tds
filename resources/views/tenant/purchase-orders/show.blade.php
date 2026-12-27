@@ -3,7 +3,7 @@
     $money = fn ($value) => number_format((float) $value, 2);
 @endphp
 <x-layouts.dashboard :page-title="$purchaseOrder->order_number" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container">
+    <div class="page-container--compact">
         @if (session('status'))
             <div class="alert alert-success">{{ session('status') }}</div>
         @endif

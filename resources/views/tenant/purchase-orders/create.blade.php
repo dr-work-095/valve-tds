@@ -31,7 +31,7 @@
     ])->values()->all();
 @endphp
 <x-layouts.dashboard :page-title="$editing ? 'Edit purchase order' : 'New purchase order'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container page-container--compact">
+    <div class="page-container--compact">
         <div class="page-header page-header--stack">
             <h1 class="page-title page-title--sm">{{ $editing ? 'Edit purchase order' : 'New purchase order' }}</h1>
             <div class="meta-pill">

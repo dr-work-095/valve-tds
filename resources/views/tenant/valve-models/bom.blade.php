@@ -1,5 +1,5 @@
 <x-layouts.dashboard :page-title="'BOM template'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container">
+    <div class="page-container--compact">
         <div class="report-head-row">
             <div><h1 class="page-title">BOM template</h1><p class="page-subtitle">{{ $valveModel->name }}</p></div>
             <a href="{{ route('tenant.valve-models.edit', $valveModel) }}" class="text-link text-sm font-semibold">Back to model</a>

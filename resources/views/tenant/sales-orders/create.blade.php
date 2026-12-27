@@ -33,7 +33,7 @@
     ])->values()->all();
 @endphp
 <x-layouts.dashboard :page-title="$editing ? 'Edit sales order' : 'New sales order'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container page-container--compact">
+    <div class="page-container--compact">
         <div class="page-header page-header--stack">
             <div>
                 <h1 class="page-title page-title--sm">{{ $editing ? 'Edit sales order' : 'New sales order' }}</h1>

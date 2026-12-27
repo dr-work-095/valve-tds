@@ -20,6 +20,7 @@ class PurchaseOrderDataTableRequest extends FormRequest
             'length' => ['sometimes', 'integer', Rule::in([10, 25, 50, 100])],
             'search' => ['sometimes', 'array'],
             'search.value' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'string', Rule::in(['draft', 'approved'])],
             'order' => ['sometimes', 'array'],
             'order.0.column' => ['nullable', 'integer', Rule::in([0, 1, 2, 3, 4])],
             'order.0.dir' => ['nullable', Rule::in(['asc', 'desc'])],

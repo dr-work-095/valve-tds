@@ -3,7 +3,7 @@
     $activeQuery = array_filter($filters, fn (mixed $value, string $key): bool => $value !== null && $value !== '' && ! ($key === 'date_basis' && $value === 'order_date') && ! ($key === 'so_status' && $value === 'confirmed') && ! ($key === 'po_status' && $value === 'approved'), ARRAY_FILTER_USE_BOTH);
 @endphp
 <x-layouts.dashboard :page-title="'Order reports — Overview'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container">
+    <div class="page-container--compact">
         @include('tenant.reports.orders.partials.header-and-filters')
 
         {{-- Overview report tabs (small titles) --}}

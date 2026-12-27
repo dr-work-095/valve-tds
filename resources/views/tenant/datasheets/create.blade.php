@@ -1,5 +1,5 @@
 <x-layouts.dashboard :page-title="'New datasheet'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container">
+    <div class="page-container--compact">
         <div class="page-container--narrow">
             <div class="mb-4">
                 <p class="page-eyebrow">Step 1 of 2</p>

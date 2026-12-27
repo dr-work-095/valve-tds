@@ -212,83 +212,44 @@ window.addEventListener('resize', () => {
     }
 });
 
-/* Collapsible sidebar groups (e.g. Reports) */
-document.querySelectorAll('[data-nav-group-toggle]').forEach((toggle) => {
-    const groupId = toggle.dataset.navGroupToggle;
-    const panel = document.getElementById(groupId);
-    const storageKey = `valvetds-nav-group-${groupId}`;
-    const hasActiveChild = toggle.dataset.hasActive === 'true';
-
-    if (!panel) return;
-
-    const setGroupOpen = (open, persist = false) => {
-        toggle.setAttribute('aria-expanded', String(open));
-        panel.classList.toggle('is-collapsed', !open);
-        if (persist) {
-            try {
-                localStorage.setItem(storageKey, open ? '1' : '0');
-            } catch (e) { /* storage unavailable */ }
-        }
-    };
-
-    if (hasActiveChild) {
-        setGroupOpen(true);
-    } else {
-        try {
-            const saved = localStorage.getItem(storageKey);
-            if (saved === '0') setGroupOpen(false);
-            if (saved === '1') setGroupOpen(true);
-        } catch (e) { /* storage unavailable */ }
-    }
-
-    toggle.addEventListener('click', () => {
-        const isOpen = toggle.getAttribute('aria-expanded') === 'true';
-        setGroupOpen(!isOpen, true);
-    });
-});
-
-/* Collapsible item submenus (e.g. Materials -> All materials / Add material) */
+/* Collapsible item submenus (only keep the active menu open on page load) */
 document.querySelectorAll('[data-nav-sub-toggle]').forEach((toggle) => {
     const subId = toggle.dataset.navSubToggle;
     const panel = document.getElementById(subId);
-    const defaultUrl = toggle.dataset.defaultUrl;
-    const storageKey = `valvetds-nav-sub-${subId}`;
     const hasActiveChild = toggle.dataset.hasActive === 'true';
 
     if (!panel) return;
 
-    const setSubOpen = (open, persist = false) => {
+    const setSubOpen = (open) => {
         toggle.setAttribute('aria-expanded', String(open));
         panel.classList.toggle('is-collapsed', !open);
-        if (persist) {
-            try {
-                localStorage.setItem(storageKey, open ? '1' : '0');
-            } catch (e) { /* storage unavailable */ }
-        }
     };
 
-    if (hasActiveChild) {
-        setSubOpen(true);
-    } else {
-        try {
-            if (localStorage.getItem(storageKey) === '1') {
-                setSubOpen(true);
-            }
-        } catch (e) { /* storage unavailable */ }
-    }
+    setSubOpen(hasActiveChild);
 
     toggle.addEventListener('click', () => {
         const isOpen = toggle.getAttribute('aria-expanded') === 'true';
-        setSubOpen(!isOpen, true);
+        setSubOpen(!isOpen);
     });
 });
 
-/* Keyboard shortcut: press "/" on list pages to focus the search input */
+/* Keyboard shortcuts: "/" focuses search, "Escape" clears focused search */
 document.addEventListener('keydown', (event) => {
+    const target = event.target;
+    if (event.key === 'Escape' && target instanceof HTMLInputElement && target.type === 'search') {
+        if (target.value !== '') {
+            event.preventDefault();
+            target.value = '';
+            target.dispatchEvent(new Event('input', { bubbles: true }));
+        } else {
+            target.blur();
+        }
+        return;
+    }
+
     if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) {
         return;
     }
-    const target = event.target;
     if (target instanceof HTMLElement && (
         target.isContentEditable ||
         ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)

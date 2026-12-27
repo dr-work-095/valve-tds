@@ -358,7 +358,7 @@
         </style>
     @endpush
 
-    <div class="page-container">
+    <div class="page-container--compact">
         <div>
             @if ($errors->any())
                 <div class="alert alert-error mb-4" role="alert">

@@ -1,5 +1,5 @@
 <x-layouts.dashboard :page-title="'Add tax group'" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container">
+    <div class="page-container--compact">
         <div class="report-head-row">
             <h1 class="page-title">Add tax group</h1>
             <a href="{{ route('tenant.tax-groups.index') }}" class="text-link text-sm font-medium">Back to tax configuration</a>

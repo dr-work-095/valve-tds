@@ -2,7 +2,7 @@
     <!-- He who is contented is rich. - Laozi -->
 </div>
 <x-layouts.dashboard :page-title="'Plans'" :admin-mode="true" :tenant="null" :user="auth('admin')->user()">
-    <div class="page-container">
+    <div class="page-container--compact">
         @if (session('status'))
             <div role="status" class="alert alert-success mb-4">{{ session('status') }}</div>
         @endif

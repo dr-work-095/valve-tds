@@ -1,5 +1,5 @@
 <x-layouts.dashboard :page-title="'Tenant metrics'" :admin-mode="true" :tenant="null" :user="auth('admin')->user()">
-    <div class="page-container">
+    <div class="page-container--compact">
         @include('admin.tenants.partials.navigation', ['activeSection' => 'metrics'])
 
         <div class="mb-4">

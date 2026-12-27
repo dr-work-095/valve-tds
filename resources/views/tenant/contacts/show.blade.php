@@ -3,7 +3,7 @@
 @endphp
 
 <x-layouts.dashboard :page-title="$customer->name" :admin-mode="false" :tenant="$tenant" :user="$user">
-    <div class="page-container">
+    <div class="page-container--compact">
         @if (session('status'))
             <div class="alert alert-success alert--flex">
                 <svg class="alert-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">

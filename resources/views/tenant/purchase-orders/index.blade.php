@@ -9,6 +9,12 @@
                 <p class="panel-subtitle">Purchases and outsourcing orders.</p>
             </div>
             <div class="panel-toolbar">
+                <label for="purchaseOrdersStatusFilter" class="sr-only">Filter by status</label>
+                <select id="purchaseOrdersStatusFilter" class="tom-select form-control form-control--search">
+                    <option value="">All statuses</option>
+                    <option value="draft">Draft</option>
+                    <option value="approved">Approved</option>
+                </select>
                 <input id="purchaseOrdersSearch" type="search" placeholder="Search purchase orders" aria-label="Search purchase orders" class="form-control form-control--search">
                 <a href="{{ route('tenant.purchase-orders.create') }}" class="btn btn-primary btn-pill">
                     <i data-lucide="plus" aria-hidden="true"></i>
@@ -47,7 +53,12 @@
                     pageLength: 10,
                     lengthMenu: [10, 25, 50, 100],
                     dom: 't<"dt-footer"ip>',
-                    ajax: @json(route('tenant.purchase-orders.data')),
+                    ajax: {
+                        url: @json(route('tenant.purchase-orders.data')),
+                        data: function (d) {
+                            d.status = $('#purchaseOrdersStatusFilter').val();
+                        }
+                    },
                     order: [[2, 'desc']],
                     columns: [
                         { data: 'order_number' },
@@ -90,6 +101,9 @@
                 $('#purchaseOrdersSearch').on('input', function () {
                     clearTimeout(timeout);
                     timeout = setTimeout(() => table.search(this.value).draw(), 300);
+                });
+                $('#purchaseOrdersStatusFilter').on('change', function () {
+                    table.draw();
                 });
             });
         </script>
