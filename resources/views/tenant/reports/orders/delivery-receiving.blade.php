@@ -2,7 +2,7 @@
     $money = fn (mixed $value): string => number_format((float) $value, 2);
     $qty = fn (mixed $value): string => rtrim(rtrim(number_format((float) $value, 3), '0'), '.') ?: '0';
     $activeQuery = array_filter($filters, fn (mixed $value, string $key): bool => $value !== null && $value !== '' && ! ($key === 'date_basis' && $value === 'order_date') && ! ($key === 'so_status' && $value === 'confirmed') && ! ($key === 'po_status' && $value === 'approved'), ARRAY_FILTER_USE_BOTH);
-    $exportBtn = 'btn btn-outline-neutral btn-sm';
+    $exportBtn = 'report-export-link';
 @endphp
 <x-layouts.dashboard :page-title="'Order reports — Delivery and receiving'" :admin-mode="false" :tenant="$tenant" :user="$user">
     <div class="page-container--compact">
@@ -17,12 +17,14 @@
         </div>
         <p class="alert alert-warning mt-3">Note: Deliveries and receipts made before this feature was switched on are not recorded here. Enter a challan / goods receipt only for actual new movement, so pending quantities stay correct.</p>
         <section id="dr-pending-send-panel" role="tabpanel" aria-labelledby="dr-pending-send-tab" data-dr-panel="pending-send" tabindex="0" class="report-section">
-            <h2 class="report-heading">Items still to send to customers</h2>
-            <dl class="report-kpi-grid report-kpi-grid--4" aria-label="Items still to send">
+            <div class="report-head-row">
+                <h2 class="report-heading">Items still to send to customers</h2>
+                <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'pending-deliveries'])) }}" class="{{ $exportBtn }}">Export CSV</a>
+            </div>
+            <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Items still to send">
                 <div><p class="kpi-label">Value still to send<x-metric-help text="Total value of quantity not yet sent, for approved sales orders. Item total × (still to send ÷ ordered quantity)." /></p><p class="kpi-value">{{ $money($pendingDeliveries['total_pending_value']) }}</p><p class="kpi-sub">{{ $pendingDeliveries['lines']->count() }} items waiting</p></div>
                 <div><p class="kpi-label">Not sent at all<x-metric-help text="Items never sent, even partly. Sent quantity is zero for these items." /></p><p class="kpi-value">{{ number_format($pendingDeliveries['unshipped_count']) }}</p><p class="kpi-sub">Items with nothing sent yet</p></div>
                 <div><p class="kpi-label">Partly sent<x-metric-help text="Items sent partly. Some quantity is sent, balance is still to send." /></p><p class="kpi-value">{{ number_format($pendingDeliveries['partial_count']) }}</p><p class="kpi-sub">Items partly sent</p></div>
-                <div class="report-kpi-action"><a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'pending-deliveries'])) }}" class="{{ $exportBtn }}">Export CSV</a></div>
             </dl>
             <div class="report-meta-strip">@foreach ($pendingDeliveries['aging_buckets'] as $label => $count)<span>{{ $label }}: <strong>{{ $count }}</strong></span>@endforeach</div>
             <div class="report-table-wrap"><table class="data-table data-table--fixed data-table--report">
@@ -51,12 +53,14 @@
                 </tbody></table></div>
         </section>
         <section id="dr-pending-receive-panel" role="tabpanel" aria-labelledby="dr-pending-receive-tab" data-dr-panel="pending-receive" tabindex="0" class="report-section hidden" hidden>
-            <h2 class="report-heading">Items still to receive from suppliers</h2>
-            <dl class="report-kpi-grid report-kpi-grid--4" aria-label="Items still to receive">
+            <div class="report-head-row">
+                <h2 class="report-heading">Items still to receive from suppliers</h2>
+                <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'pending-receipts'])) }}" class="{{ $exportBtn }}">Export CSV</a>
+            </div>
+            <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Items still to receive">
                 <div><p class="kpi-label">Value still to receive<x-metric-help text="Total value of good quantity not yet received, for approved purchase orders. Item total × (still to receive ÷ ordered quantity)." /></p><p class="kpi-value">{{ $money($pendingReceipts['total_pending_value']) }}</p><p class="kpi-sub">{{ $pendingReceipts['lines']->count() }} items waiting</p></div>
                 <div><p class="kpi-label">Partly received orders<x-metric-help text="Purchase orders where at least one item is partly received. Follow up with these suppliers first." /></p><p class="kpi-value">{{ number_format($pendingReceipts['partial_po_count']) }}</p><p class="kpi-sub">Orders partly received</p></div>
                 <div><p class="kpi-label">Rejected %<x-metric-help text="Rejected quantity ÷ (accepted + rejected quantity), for pending items. Rejected quantity still counts as still to receive — supplier must send good material." /></p><p class="kpi-value">{{ $pendingReceipts['rejected_rate'] }}%</p><p class="kpi-sub">Rejected share of all checked quantity</p></div>
-                <div class="report-kpi-action"><a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'pending-receipts'])) }}" class="{{ $exportBtn }}">Export CSV</a></div>
             </dl>
             <div class="report-meta-strip">@foreach ($pendingReceipts['aging_buckets'] as $label => $count)<span>{{ $label }}: <strong>{{ $count }}</strong></span>@endforeach</div>
             <div class="report-table-wrap"><table class="data-table data-table--fixed data-table--report">
@@ -86,12 +90,14 @@
                 </tbody></table></div>
         </section>
         <section id="dr-on-time-panel" role="tabpanel" aria-labelledby="dr-on-time-tab" data-dr-panel="on-time" tabindex="0" class="report-section hidden" hidden>
-            <h2 class="report-heading">Delivered on time</h2>
-            <dl class="report-kpi-grid report-kpi-grid--4" aria-label="Delivered on time">
+            <div class="report-head-row">
+                <h2 class="report-heading">Delivered on time</h2>
+                <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'on-time-delivery'])) }}" class="{{ $exportBtn }}">Export CSV</a>
+            </div>
+            <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Delivered on time">
                 <div><p class="kpi-label">Sent on time %<x-metric-help text="Fully sent items whose final challan date is on or before the promised date, as a percentage of all fully sent items with a promised date." /></p><p class="kpi-value">{{ $onTime['customer_otd_pct'] !== null ? $onTime['customer_otd_pct'].'%' : '—' }}</p><p class="kpi-sub">{{ $onTime['customer_completed_count'] }} items fully sent</p></div>
                 <div><p class="kpi-label">Received on time %<x-metric-help text="Fully received items whose final goods receipt date is on or before the expected date, as a percentage of all fully received items." /></p><p class="kpi-value">{{ $onTime['supplier_otd_pct'] !== null ? $onTime['supplier_otd_pct'].'%' : '—' }}</p><p class="kpi-sub">{{ $onTime['supplier_completed_count'] }} items fully received</p></div>
                 <div><p class="kpi-label">Average late days (sent)<x-metric-help text="Average days late for fully sent items that were late. Zero means no late item." /></p><p class="kpi-value">{{ $onTime['avg_sales_slip_days'] }}</p><p class="kpi-sub">For late items only</p></div>
-                <div class="report-kpi-action"><a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'on-time-delivery'])) }}" class="{{ $exportBtn }}">Export CSV</a></div>
             </dl>
             <p class="report-note-muted">Average time to send fully: <strong>{{ $onTime['avg_sales_lead_days'] ?? '—' }}</strong> days · Average time to receive fully: <strong>{{ $onTime['avg_purchase_lead_days'] ?? '—' }}</strong> days · Average late days (received): <strong>{{ $onTime['avg_purchase_slip_days'] }}</strong></p>
             <div class="report-split-2 mt-4">
@@ -104,12 +110,14 @@
             </div>
         </section>
         <section id="dr-register-panel" role="tabpanel" aria-labelledby="dr-register-tab" data-dr-panel="register" tabindex="0" class="report-section hidden" hidden>
-            <h2 class="report-heading">Sending &amp; receiving register</h2>
-            <dl class="report-kpi-grid report-kpi-grid--4" aria-label="Register summary">
+            <div class="report-head-row">
+                <h2 class="report-heading">Sending &amp; receiving register</h2>
+                <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'delivery-receipt-register'])) }}" class="{{ $exportBtn }}">Export CSV</a>
+            </div>
+            <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Register summary">
                 <div><p class="kpi-label">Challans sent<x-metric-help text="Number of delivery challans (DC) recorded." /></p><p class="kpi-value">{{ number_format($register['sent_count']) }}</p><p class="kpi-sub">Value {{ $money($register['sent_value']) }}</p></div>
                 <div><p class="kpi-label">Goods receipts<x-metric-help text="Number of goods receipts (GRN) recorded from suppliers." /></p><p class="kpi-value">{{ number_format($register['received_count']) }}</p><p class="kpi-sub">Value {{ $money($register['received_value']) }}</p></div>
                 <div><p class="kpi-label">Total movements<x-metric-help text="Challans sent plus goods receipts, in the current filter." /></p><p class="kpi-value">{{ number_format($register['sent_count'] + $register['received_count']) }}</p><p class="kpi-sub">Sent + received</p></div>
-                <div class="report-kpi-action"><a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'delivery-receipt-register'])) }}" class="{{ $exportBtn }}">Export CSV</a></div>
             </dl>
             <div class="report-table-wrap"><table class="data-table data-table--fixed data-table--report">
                 <thead><tr>

@@ -24,8 +24,11 @@
         <div>
             {{-- A15: Linked SO <-> PO Margin & Schedule Alignment --}}
             <section id="cross-order-margin-panel" role="tabpanel" aria-labelledby="cross-order-margin-tab" data-cross-order-panel="margin" tabindex="0" class="report-section">
-                <h2 class="report-heading">Profit on sales orders linked to purchase orders</h2>
-                <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Profit on linked orders">
+                <div class="report-head-row">
+                    <h2 class="report-heading">Profit on sales orders linked to purchase orders</h2>
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'so-po-margin'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Profit on linked orders">
                     <div>
                         <p class="kpi-label">Linked orders<x-metric-help text="Sales orders that have at least one linked purchase order." /></p>
                         <p class="kpi-value">{{ number_format($linkedMargins->count()) }}</p>
@@ -35,9 +38,6 @@
                         <p class="kpi-label">Late delivery risk<x-metric-help text="Linked orders where the purchase arrives after the customer's requested date. These orders need attention." /></p>
                         <p class="kpi-value {{ $linkedMargins->contains(fn (array $r): bool => str_contains($r['schedule_status'], 'Late')) ? 'kpi-value--danger' : '' }}">{{ number_format($linkedMargins->filter(fn (array $r): bool => str_contains($r['schedule_status'], 'Late'))->count()) }}</p>
                         <p class="kpi-sub">Purchase arrives after customer date</p>
-                    </div>
-                    <div class="report-kpi-action">
-                        <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'so-po-margin'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
                     </div>
                 </dl>
                 <div class="report-table-wrap--clip">
@@ -77,8 +77,11 @@
             {{-- A16 & A17: Uncovered Sales Orders & Dual-Role Partners --}}
             <div id="cross-order-uncovered-partners-panel" role="tabpanel" aria-labelledby="cross-order-uncovered-partners-tab" data-cross-order-panel="uncovered-partners" tabindex="0" class="hidden" hidden>
                 <section class="report-section">
+                    <div class="report-head-row">
                     <h2 class="report-heading">Sales orders still waiting for a purchase order</h2>
-                    <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Sales orders waiting for purchase">
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'uncovered-so'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Sales orders waiting for purchase">
                         <div>
                             <p class="kpi-label">Orders waiting for purchase<x-metric-help text="Open sales orders that need items from outside suppliers. No purchase order is made for these items yet." /></p>
                             <p class="kpi-value {{ $kpis['uncovered_so_count'] > 0 ? 'kpi-value--warning' : '' }}">{{ number_format($kpis['uncovered_so_count']) }}</p>
@@ -89,10 +92,7 @@
                             <p class="kpi-value">{{ number_format($uncoveredSos->sum('uncovered_line_count')) }}</p>
                             <p class="kpi-sub">Items without a purchase order</p>
                         </div>
-                        <div class="report-kpi-action">
-                            <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'uncovered-so'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
-                        </div>
-                    </dl>
+                </dl>
                     <div class="report-table-wrap--clip">
                         <table class="data-table data-table--fixed data-table--report">
                             <thead>
@@ -124,8 +124,11 @@
                 </section>
 
                 <section class="report-subsection">
+                    <div class="report-head-row">
                     <h2 class="report-heading">Partners who buy from and sell to us</h2>
-                    <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Partners who buy and sell">
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'partner-ledger'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Partners who buy and sell">
                         <div>
                             <p class="kpi-label">Partners<x-metric-help text="Contacts who have sales orders, purchase orders, or both." /></p>
                             <p class="kpi-value">{{ number_format($partners->count()) }}</p>
@@ -136,10 +139,7 @@
                             <p class="kpi-value">{{ number_format($partners->where('is_dual_role', true)->count()) }}</p>
                             <p class="kpi-sub">Buy from us and sell to us</p>
                         </div>
-                        <div class="report-kpi-action">
-                            <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'partner-ledger'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
-                        </div>
-                    </dl>
+                </dl>
                     <div class="report-table-wrap--clip">
                         <table class="data-table data-table--fixed data-table--report-sm">
                             <thead>
@@ -172,8 +172,11 @@
 
             {{-- A18: Datasheet-to-Sales-Order Reference Correlation --}}
             <section id="cross-order-datasheet-panel" role="tabpanel" aria-labelledby="cross-order-datasheet-tab" data-cross-order-panel="datasheet" tabindex="0" class="report-section hidden" hidden>
-                <h2 class="report-heading">Datasheets and matching sales orders</h2>
-                <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Datasheets and matching sales orders">
+                <div class="report-head-row">
+                    <h2 class="report-heading">Datasheets and matching sales orders</h2>
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'datasheet-conversion'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Datasheets and matching sales orders">
                     <div>
                         <p class="kpi-label">Datasheets<x-metric-help text="Generated datasheets counted below, for all valve models." /></p>
                         <p class="kpi-value">{{ number_format($datasheetCorrelation->sum('datasheet_count')) }}</p>
@@ -183,9 +186,6 @@
                         <p class="kpi-label">Matching sales order value<x-metric-help text="Total value of sales orders matched to these datasheets by valve model, project, or customer name." /></p>
                         <p class="kpi-value">{{ $money($datasheetCorrelation->sum('matched_so_value')) }}</p>
                         <p class="kpi-sub">Matched sales orders</p>
-                    </div>
-                    <div class="report-kpi-action">
-                        <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'datasheet-conversion'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
                     </div>
                 </dl>
                 <div class="report-table-wrap--clip">

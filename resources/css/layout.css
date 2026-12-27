@@ -8,7 +8,7 @@
     max-width: 100%;
     font-family: var(--font-sans);
     color: var(--text-body);
-    background-color: var(--bg-surface);
+    background-color: var(--bg-body);
     -webkit-font-smoothing: antialiased;
     transition: background-color 150ms ease, color 150ms ease;
 }
@@ -32,7 +32,7 @@ html.dark .app-body {
     top: 0;
     height: 100vh;
     width: var(--sidebar-width);
-    background-color: var(--bg-surface);
+    background-color: var(--bg-sidebar);
     border-right: 1px solid var(--border-color);
     transition: width 0.2s ease, transform 0.25s ease;
 }
@@ -432,6 +432,16 @@ html.dark .app-body {
     margin-right: auto;
 }
 
+.app-main--padded {
+    padding: 0.75rem;
+}
+
+@media (min-width: 640px) {
+    .app-main--padded {
+        padding: 1rem;
+    }
+}
+
 .app-footer {
     padding: 1.5rem 0;
     text-align: center;
@@ -473,13 +483,7 @@ html.dark .app-body {
     min-width: 0;
     max-width: 100%;
     overflow-x: clip;
-    padding: 0.75rem;
-}
-
-@media (min-width: 640px) {
-    .page-container--compact {
-        padding: 1rem;
-    }
+    padding: 0;
 }
 
 .page-header {

@@ -17,7 +17,7 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('tenant.datasheets.prepare') }}">
+            <form class="panel panel-body" method="POST" action="{{ route('tenant.datasheets.prepare') }}">
                 @csrf
                 <div class="form-grid form-grid--2">
                     <div class="sm-col-span-2">

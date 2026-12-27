@@ -48,7 +48,8 @@
             </details>
         </div>
 
-        <dl class="section-band section-band--both meta-grid meta-grid--5">
+        <div class="panel panel-body mt-4">
+        <dl class="section-band section-band--both meta-grid meta-grid--5" style="margin-top: 0; border-top: 0; padding-top: 0;">
             <div><dt class="meta-label">Expected delivery</dt><dd class="meta-value">{{ $display($purchaseOrder->expected_delivery_date?->format('d M Y')) }}</dd></div>
             <div><dt class="meta-label">Supplier code</dt><dd class="meta-value">{{ $display($purchaseOrder->supplier_code) }}</dd></div>
             <div><dt class="meta-label">GST supply type</dt><dd class="meta-value">{{ \App\Support\GstTaxCalculator::supplyTypeLabel($purchaseOrder->tax_supply_type) }}</dd></div>
@@ -201,6 +202,7 @@
                 <div class="summary-row"><dt>Total tax</dt><dd class="tabular-nums">{{ $money($purchaseOrder->tax_total) }}</dd></div>
                 <div class="summary-row summary-row--total"><dt>Total</dt><dd class="tabular-nums">{{ $money($purchaseOrder->grand_total) }}</dd></div>
             </dl>
+        </div>
         </div>
     </div>
     @push('scripts')

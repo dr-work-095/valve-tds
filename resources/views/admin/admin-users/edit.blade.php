@@ -15,7 +15,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('admin.admin-users.update', $adminUser) }}" class="page-container--narrow form-stack">
+        <form method="POST" action="{{ route('admin.admin-users.update', $adminUser) }}" class="page-container--narrow panel panel-body form-stack">
             @csrf
             @method('PUT')
             <div>

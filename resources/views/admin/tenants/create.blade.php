@@ -16,7 +16,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('admin.tenants.store') }}" class="section-stack">
+        <form method="POST" action="{{ route('admin.tenants.store') }}" class="panel panel-body section-stack">
             @csrf
             <section>
                 <h2 class="section-heading">Company and plan</h2>

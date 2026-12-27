@@ -4,7 +4,7 @@
             <h1 class="page-title">Edit tax group</h1>
             <a href="{{ route('tenant.tax-groups.index') }}" class="text-link text-sm font-medium">Back to tax configuration</a>
         </div>
-        <form method="POST" action="{{ route('tenant.tax-groups.update', $taxGroup) }}">
+        <form class="panel panel-body" method="POST" action="{{ route('tenant.tax-groups.update', $taxGroup) }}">
             @method('PUT')
             @include('tenant.tax-groups.form', ['taxGroup' => $taxGroup, 'scopes' => $scopes])
             <div class="inline-row mt-6">

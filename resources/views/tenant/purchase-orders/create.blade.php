@@ -44,7 +44,7 @@
                 <ul class="alert-list">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
             </div>
         @endif
-        <form id="purchaseOrderForm" method="POST" action="{{ $editing ? route('tenant.purchase-orders.update', $purchaseOrder) : route('tenant.purchase-orders.store') }}">
+        <form id="purchaseOrderForm" class="panel panel-body" method="POST" action="{{ $editing ? route('tenant.purchase-orders.update', $purchaseOrder) : route('tenant.purchase-orders.store') }}">
             @csrf
             @if ($editing) @method('PUT') @endif
             <section>

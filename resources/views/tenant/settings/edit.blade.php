@@ -4,7 +4,7 @@
             <div role="status" class="alert alert-success mb-4">{{ session('status') }}</div>
         @endif
 
-        <form method="POST" action="{{ route('tenant.settings.update') }}" enctype="multipart/form-data">
+        <form class="panel panel-body" method="POST" action="{{ route('tenant.settings.update') }}" enctype="multipart/form-data">
             @csrf
             @method('PUT')
             <div class="form-grid form-grid--2">

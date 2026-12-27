@@ -53,7 +53,7 @@
             </div>
         @endif
 
-        <form id="salesOrderForm" method="POST" action="{{ $editing ? route('tenant.sales-orders.update', $salesOrder) : route('tenant.sales-orders.store') }}">
+        <form id="salesOrderForm" class="panel panel-body" method="POST" action="{{ $editing ? route('tenant.sales-orders.update', $salesOrder) : route('tenant.sales-orders.store') }}">
             @csrf
             @if ($editing)
                 @method('PUT')

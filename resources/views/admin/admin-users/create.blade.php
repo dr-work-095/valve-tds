@@ -15,7 +15,7 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('admin.admin-users.store') }}" class="page-container--narrow form-stack">
+        <form method="POST" action="{{ route('admin.admin-users.store') }}" class="page-container--narrow panel panel-body form-stack">
             @csrf
             <div>
                 <label for="name" class="form-label">Name</label>

@@ -19,7 +19,7 @@
             <h1 class="page-title mt-3">{{ $tenant->company_name }}</h1>
         </div>
 
-        <div class="section-stack" style="max-width: 56rem;">
+        <div class="panel panel-body section-stack" style="max-width: 56rem;">
             <section>
                 <h2 class="section-heading">Company details</h2>
                 @if ($isAdmin)

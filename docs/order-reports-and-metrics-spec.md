@@ -9,7 +9,7 @@ It is split into two phases so the team can ship immediate reporting value from 
 - **Phase A — Sales Order Execution Statuses + Immediate Reports & Metrics:** Defines the full Sales Order operational status lifecycle (11 statuses from `draft` to `delivered`/`cancelled`) and immediate reporting built on existing tenant tables (`sales_orders`, `sales_order_items`, `purchase_orders`, `purchase_order_items`, `customers`, `sales_order_purchase_order_references`, `purchase_order_sales_order_references`, `generated_datasheets`, `valve_models`, `valve_dimensions`, `materials`, and `activity_logs`).
 - **Phase B — Delivery & Receiving Tracking + Backlog Reports:** Adds lightweight dispatch and receiving (GRN) tracking to enable true quantity-based **Pending Sales Deliveries**, **Pending Purchase Receiving**, **Partial Fulfilment**, and **On-Time Delivery (OTD)** metrics.
 
-> **Implementation status (2026-12-11):** The Phase A report pages are implemented as four sidebar pages — **Overview & Schedule**, **Sales Analytics**, **Procurement Analytics**, and **Cross-Order & Links**. The Overview page presents Reports A1, A2, A3, and A3b as tabs, and the Sales Analytics page presents Reports A4–A10 as tabs. Section 5 describes the current UI: sidebar navigation, the Advanced filters modal, per-page/per-tab KPI placement, `<x-metric-help>` tooltips, and Export CSV placement. Phase B (delivery/GRN quantity tracking) remains specification only.
+> **Implementation status (2026-12-27):** Both Phase A and Phase B report pages are implemented under the collapsible **Reports** sidebar submenu with 5 child links — **Overview & schedule**, **Sales analytics**, **Purchase analytics**, **Linked orders**, and **Delivery & receiving**. Section 5 reflects the current UI: shared semantic CSS (Tailwind removed), layered `#f4f6f9` neutral canvas with white cards, soft-blue **Advanced filters** modal, grey circular **Help** button (`.btn-round-icon`), enhanced `<x-metric-help>` tooltips, and plain background-free **Export CSV** links (`.report-export-link`) right-aligned above each table. The **Download PDF** header button has been removed and the `tenant.reports.orders.export.pdf` route is marked deprecated in `routes/web.php`.
 
 ---
 
@@ -394,7 +394,7 @@ All KPIs respect the active filters (`OrderReportService::kpis()`). The six Phas
 
 All order reports share one consistent server-side (GET) filter set. **No filter input is shown directly on the report page.** All fields live inside an **Advanced filters** modal:
 
-- **Trigger:** the `Advanced filters` button beside `Download PDF` in the page header. When any non-default filter is set, the button shows an `N active` badge. Defaults are not counted (`date_basis = order_date`, `so_status = confirmed`, `po_status = approved`).
+- **Trigger:** the soft-blue **Advanced filters** button (`.btn-soft-blue`) beside the grey circular help button (`.btn-round-icon`) in the page header. When any non-default filter is set, the button shows an `N active` badge. Defaults are not counted (`date_basis = order_date`, `so_status = confirmed`, `po_status = approved`).
 - **Modal:** a native `<dialog id="advanced-filters-modal">` rendered **inside** the GET form, fixed-centered, `max-w-6xl`, scrollable (`max-h-[calc(100vh-2rem)] overflow-y-auto`), with a dimmed backdrop. Keeping the dialog inside the form means its inputs submit together with the form.
 - **Field order inside the modal:** `date_from` and `date_to` first, followed by:
   - **Date Basis** (`order_date` vs. `delivery_date` / Promised-Expected Delivery)
@@ -414,14 +414,15 @@ Consistent with [`docs/plan/README.md`](plan/README.md) and [`docs/plan/08-tradi
 
 #### 5.3.1 Navigation — Reports Sidebar
 
-The four report pages are reached from the **Reports** group in the tenant sidebar (`resources/views/components/layouts/dashboard.blade.php`). Each link uses `routeIs()` active styling with `aria-current="page"` on the current page. There is no in-page tab navigation between these pages (the former in-page tab bar was removed); `$activeTab`/`$tabAction` are still used internally to target the filter form, the PDF export `tab` parameter, and KPI-strip visibility.
+The five report pages are reached from the collapsible **Reports** submenu item (`data-nav-sub-toggle="sub-reports"`) in the tenant sidebar (`resources/views/components/layouts/dashboard.blade.php`). Section title labels (`nav-section-title`) were removed from the sidebar, and submenu open/close state is not persisted in `localStorage` — only the menu matching the active route opens on page load/refresh. Each link uses `routeIs()` active styling with `aria-current="page"` on the current page. There is no in-page tab navigation between these pages (the former in-page tab bar was removed); `$activeTab`/`$tabAction` are still used internally to target the filter form and active report view.
 
 | Page (sidebar label) | Route name | URL | Reports shown |
 |---|---|---|---|
-| Overview & Schedule | `tenant.reports.orders.index` | `GET reports/orders` | A1, A2, A3, A3b (as Overview tabs, §5.3.2) |
-| Sales Analytics | `tenant.reports.orders.sales` | `GET reports/orders/sales` | A4–A10 (as Sales tabs, §5.3.2) |
-| Procurement Analytics | `tenant.reports.orders.procurement` | `GET reports/orders/procurement` | A11–A14 (as Procurement tabs, §5.3.2) |
-| Cross-Order & Links | `tenant.reports.orders.cross-order` | `GET reports/orders/cross-order` | A15–A18 (as Cross-Order tabs, §5.3.2) |
+| Overview & schedule | `tenant.reports.orders.index` | `GET reports/orders` | A1, A2, A3, A3b (as Overview tabs, §5.3.2) |
+| Sales analytics | `tenant.reports.orders.sales` | `GET reports/orders/sales` | A4–A10 (as Sales tabs, §5.3.2) |
+| Purchase analytics | `tenant.reports.orders.procurement` | `GET reports/orders/procurement` | A11–A14 (as Procurement tabs, §5.3.2) |
+| Linked orders | `tenant.reports.orders.cross-order` | `GET reports/orders/cross-order` | A15–A18 (as Cross-Order tabs, §5.3.2) |
+| Delivery & receiving | `tenant.reports.orders.delivery-receiving` | `GET reports/orders/delivery-receiving` | Pending deliveries, pending receipts, OTD %, DC/GRN register |
 
 #### 5.3.2 Overview Tabs
 
@@ -473,20 +474,19 @@ Accessibility and persistence mirror Overview/Sales/Procurement: `data-cross-ord
 Overview, Sales, Procurement, and Cross-Order metric labels and table headers carry a help icon via the anonymous Blade component `<x-metric-help text="..." />` (`resources/views/components/metric-help.blade.php`); there are currently **135 usages: 20 on the Overview page, 49 on the Sales Analytics page, 45 on the Procurement Analytics page, and 21 on the Cross-Order & Links page**.
 
 - **Icon:** Lucide `circle-help`, rendered as `<i data-lucide="circle-help">`. The canonical `CircleHelp` icon must stay in the `createIcons()` whitelist in `resources/js/app.js` (the app uses the npm `lucide` package, not a Blade icon package).
-- **Tooltip:** a custom styled span with `role="tooltip"`, shown on hover and on keyboard focus (`group-hover` / `group-focus-within`). It deliberately has **no native `title` attribute**, to avoid a duplicate browser tooltip. The wrapper is `tabindex="0"` with `aria-label` carrying the same text, so the explanation is reachable by keyboard and screen readers.
+- **Tooltip:** a custom styled span with `role="tooltip"`, shown on hover and keyboard focus (`:hover`, `:focus`, and `:focus-within`) with `cursor: help`, a bottom pointer arrow (`::after`), `white-space: normal`, `z-index: 50`, and smooth fade + lift transition. It deliberately has **no native `title` attribute**, to avoid a duplicate browser tooltip. The wrapper is `tabindex="0"` with `aria-label` carrying the same text, so the explanation is reachable by keyboard and screen readers.
 - **Wording:** short, simple easy-English explanations written from the metric definitions in `OrderReportService::kpis()` / `buildExecutionPipeline()` (e.g. what counts, what is excluded, what a dash means).
 - **Simple labels rule:** every label, table header, filter name, button, PDF heading, and CSV column shown to users must use simple, familiar words for Indian users. Expand abbreviations (`Sales order no.` not `SO #`, `Quantity` not `Qty`, `Average per order` not `AOV`, `Change vs last month %` not `MoM %`, `Estimated profit` not `Est. margin`); avoid jargon (`Orders waiting for purchase` not `Uncovered external SOs`, `How item is made` not `Fulfilment type`, `Late sales items` not `Overdue SO lines`, `Before tax` not `Taxable`, `Final total` not `Grand total`, `Top 5 customers' share` not `Top 5 concentration`, `Average approval time` not `Avg approval turnaround`, `Average delivery time` not `Avg lead time`, `Draft orders waiting` not `Draft pipeline`, `Both customer and supplier` not `Dual-role partners`). Keep `GST`/`GSTIN` (every Indian business knows them). Order numbers themselves (e.g. `SO-2026-0001`) stay unchanged — they are data, not labels.
 - **Cross-Order & Links** carries icons on every visible metrics-grid label and table header (Late delivery risk, Estimated profit, Dates match?, Both customer and supplier, Matching sales orders, etc., explained in simple language).
 
 #### 5.3.4 Exports
 
-- **Download PDF** (page header) exports the current page/tab (`tab = $activeTab`) and respects the active filters.
-- **Export CSV** is provided per report section, respecting the active filters:
-  - **Overview:** inside each tab's primary metrics grid as the **last cell**, right-aligned and vertically centred (`items-center justify-end`). Execution pipeline and Due sales: 3rd cell of a `sm:grid-cols-3` grid. Purchase receiving: 4th cell of a `lg:grid-cols-4` grid (its Total is folded into the grid as the first KPI). Draft aging: a spanned cell (`sm:col-span-2 sm:col-start-2`). On mobile the button drops to its own right-aligned row.
-  - **Sales page:** inside each tab's per-table metrics grid as the **last cell**, right-aligned and vertically centred (`col-span-2 flex items-center justify-end sm:col-span-1`) — the same rule as Overview. Tabs with two tables get one grid (and one Export CSV) per table.
-  - **Procurement page:** inside each tab's per-table metrics grid as the **last cell**, right-aligned and vertically centred (`col-span-2 flex items-center justify-end sm:col-span-1`) — the same rule as Overview/Sales. Tabs with two tables get one grid (and one Export CSV) per table.
-  - **Cross-Order page:** inside each tab's per-table metrics grid as the **last cell**, right-aligned and vertically centred (`col-span-2 flex items-center justify-end sm:col-span-1`) — the same rule as Overview/Sales/Procurement. The tab with two tables gets one grid (and one Export CSV) per table.
-- **Formats:** CSV is a streamed response (UTF-8, safe formula-injection escaping on text fields); PDF is an on-demand **DOMPDF** summary/print view with tenant letterhead and `private, no-store` cache headers.
+- **Download PDF (removed / deprecated):** The **Download PDF** button has been removed from the reports header UI for now. The `tenant.reports.orders.export.pdf` route in `routes/web.php` is kept with a `// Deprecated: UI button removed for now` comment.
+- **Export CSV:** Provided per report section across all 5 report pages (`overview`, `sales`, `procurement`, `cross-order`, and `delivery-receiving`), respecting the active filters.
+  - Styled as a clean, background-free text link (`.report-export-link`, green text with hover underline).
+  - Placed right-aligned in a `.report-head-row` directly above each section's KPI cards / table — KPI grids no longer reserve an empty trailing slot for Export CSV.
+- **Card surfaces:** Report KPI cards (`.report-kpi-grid > div`), cycle strips (`.report-cycle-strip`), and table wrappers (`.report-table-wrap` / `.report-table-wrap--clip`) all render as crisp white bordered cards with `--radius-lg` and `--shadow-sm` over the `#f4f6f9` canvas.
+- **Formats:** CSV is a streamed response (UTF-8, safe formula-injection escaping on text fields).
 - **Listings:** Server-side **DataTables** (`serverSide: true`, `processing: true`) with allow-listed sort columns, pagination, and responsive horizontal scrolling.
 - **Database Indexing Recommendations (Phase A/B):**
   - Add indexes as report usage grows on:

@@ -4,7 +4,7 @@
             <h1 class="page-title">Add tax group</h1>
             <a href="{{ route('tenant.tax-groups.index') }}" class="text-link text-sm font-medium">Back to tax configuration</a>
         </div>
-        <form method="POST" action="{{ route('tenant.tax-groups.store') }}">
+        <form class="panel panel-body" method="POST" action="{{ route('tenant.tax-groups.store') }}">
             @include('tenant.tax-groups.form', ['scopes' => $scopes])
             <div class="inline-row mt-6">
                 <button type="submit" class="btn btn-primary btn-primary--solid">Create tax group</button>

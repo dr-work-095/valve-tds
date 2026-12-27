@@ -23,16 +23,11 @@
         <p class="page-subtitle">Sales work progress, delivery dates, purchase spending, and sales–purchase links.</p>
     </div>
     <div class="page-header-actions">
-        <a href="{{ route('tenant.reports.orders.export.pdf', array_merge($activeQuery, ['tab' => $activeTab])) }}" target="_blank" rel="noopener"
-            class="btn btn-outline-neutral btn-sm">
-            <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>
-            <span>Download PDF</span>
-        </a>
         @php $advancedFilterCount = count(array_intersect_key($activeQuery, array_flip(['date_from', 'date_to', 'date_basis', 'so_status', 'po_status', 'customer_id', 'fulfilment_type', 'supply_type', 'valve_model_id', 'material_id', 'project_reference', 'created_by_user_id']))); @endphp
         <button type="button" data-open-modal="report-help-modal" title="How reports are calculated" aria-label="How reports are calculated" class="btn-round-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
         </button>
-        <button type="button" data-open-modal="advanced-filters-modal" class="btn btn-outline-neutral btn-sm">
+        <button type="button" data-open-modal="advanced-filters-modal" class="btn btn-soft-blue btn-sm">
             <span>Advanced filters</span>
             @if ($advancedFilterCount > 0)
                 <span class="badge-count">{{ $advancedFilterCount }} active</span>

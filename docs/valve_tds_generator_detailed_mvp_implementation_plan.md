@@ -7,7 +7,7 @@
 | **Backend Framework** | **Laravel 13.\*** (PHP 8.3+ / 8.4+) |
 | **Multi-Tenancy Engine** | **stancl/tenancy v3** (Database-per-Tenant Isolation: `valvedesk_central` + `valvedesk_{tenant_uid}`) |
 | **Database Engine** | **MySQL 8.0+** (Strict mode, `utf8mb4`, InnoDB) |
-| **Frontend & Asset Bundling** | **HTML Blade Templates + Vite + Tailwind CSS + Vanilla JS / jQuery** |
+| **Frontend & Asset Bundling** | **HTML Blade Templates + Vite + Shared Semantic CSS (`tokens.css`, `layout.css`, `components.css`, `marketing.css`, `app.css`) + Vanilla JS / jQuery** |
 | **Form Input Controls** | **Native HTML Autocomplete (`<datalist>`) / Searchable Autocomplete Elements** for rapid part, material, size, and standard selection |
 | **Listing & Grid Library** | **DataTables** (jQuery-based server-side AJAX processing, search, column filters, pagination) |
 | **Document Export (MVP)** | **PDF Only** via **DOMPDF** |
@@ -173,7 +173,7 @@ Pre-seeded automatically during `ProvisionTenantDatabase` with ~25–30 standard
 
 ### Sub-Phase 1.1: Core Setup, Dual Guards & Session-Bound Tenancy
 * **Deliverables:**
-  * Fresh **Laravel 13.\*** installation configured with **Vite + Tailwind CSS + jQuery/DataTables** and `stancl/tenancy`.
+  * Fresh **Laravel 13.\*** installation configured with **Vite + Shared Semantic CSS + jQuery/DataTables** and `stancl/tenancy`.
   * Two separate authentication guards configured in `config/auth.php`:
     1. `admin` guard -> backed by central `admins` table (`/admin/*` routes).
     2. `web` guard -> backed by central `users` table (tenant app routes).
@@ -301,7 +301,7 @@ To minimize typing and eliminate spelling inconsistencies across engineering for
 ### Step 4: Application Deployment & Asset Compilation
 1. Clone repository to `/var/www/valvetds` and configure `.env` (`APP_ENV=production`, `APP_DEBUG=false`, `QUEUE_CONNECTION=redis`, `SESSION_DRIVER=redis`, central DB credentials).
 2. Install PHP dependencies (`composer install --no-dev --optimize-autoloader`).
-3. Compile frontend **Vite + Tailwind + jQuery/DataTables** assets (`npm ci && npm run build`).
+3. Compile frontend **Vite + Shared Semantic CSS + jQuery/DataTables** assets (`npm ci && npm run build`).
 4. Run central migrations (`php artisan migrate --force`) and seed the initial Super Admin record into `admins`.
 5. Set directory ownership (`www-data:www-data`) and `775` permissions on `storage/` and `bootstrap/cache/`.
 

@@ -66,7 +66,8 @@
             </details>
         </div>
 
-        <dl class="section-band section-band--both meta-grid meta-grid--6">
+        <div class="panel panel-body mt-4">
+        <dl class="section-band section-band--both meta-grid meta-grid--6" style="margin-top: 0; border-top: 0; padding-top: 0;">
             @foreach ([
                 'Customer PO / reference' => $salesOrder->customer_po_number,
                 'Project reference' => $salesOrder->project_reference,
@@ -283,6 +284,7 @@
                 </div>
             </section>
         @endif
+        </div>
     </div>
     @push('scripts')
         <script>

@@ -52,7 +52,7 @@
             </nav>
         </div>
 
-        <div id="customer-details-panel" role="tabpanel" aria-labelledby="customer-details-tab" data-customer-orders-panel="details" tabindex="0" class="tab-panel">
+        <div id="customer-details-panel" role="tabpanel" aria-labelledby="customer-details-tab" data-customer-orders-panel="details" tabindex="0" class="tab-panel panel panel-body">
             <section class="kpi-strip kpi-strip--4" aria-label="Order metrics">
                 <div>
                     <p class="kpi-label">Sales orders</p>

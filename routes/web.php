@@ -143,6 +143,7 @@ Route::middleware(['auth:web', 'tenant.initialize'])->group(function () {
         Route::get('/cross-order', [OrderReportController::class, 'crossOrder'])->name('cross-order');
         Route::get('/delivery-receiving', [OrderReportController::class, 'deliveryReceiving'])->name('delivery-receiving');
         Route::get('/export/csv', [OrderReportController::class, 'exportCsv'])->name('export.csv');
+        // Deprecated: UI button removed for now
         Route::get('/export/pdf', [OrderReportController::class, 'exportPdf'])->name('export.pdf');
     });
     Route::get('/contacts/{customer}/sales-orders/data', SalesOrderDataTableController::class)

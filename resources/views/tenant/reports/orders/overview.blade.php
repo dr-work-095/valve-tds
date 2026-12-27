@@ -27,7 +27,11 @@
         <div>
             {{-- A3b: Sales Order Execution Pipeline --}}
             <section id="overview-execution-pipeline-panel" role="tabpanel" aria-labelledby="overview-execution-pipeline-tab" data-overview-panel="execution-pipeline" tabindex="0" class="report-section">
-                <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Sales work progress">
+                <div class="report-head-row">
+                    <h2 class="report-heading">Sales work progress</h2>
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'execution-pipeline'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Sales work progress">
                     <div>
                         <p class="kpi-label">Approved sales<x-metric-help text="Total value of all approved sales orders. Draft and cancelled orders are not counted." /></p>
                         <p class="kpi-value">{{ $money($kpis['confirmed_sales_value']) }}</p>
@@ -37,9 +41,6 @@
                         <p class="kpi-label">Orders waiting for purchase<x-metric-help text="Open sales orders that need items from outside suppliers. No purchase order is made for these items yet." /></p>
                         <p class="kpi-value {{ $kpis['uncovered_so_count'] > 0 ? 'kpi-value--warning' : '' }}">{{ number_format($kpis['uncovered_so_count']) }}</p>
                         <p class="kpi-sub">Value {{ $money($kpis['uncovered_so_value']) }}</p>
-                    </div>
-                    <div class="report-kpi-action">
-                        <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'execution-pipeline'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
                     </div>
                 </dl>
 
@@ -70,7 +71,7 @@
                     </div>
                 </dl>
 
-                <div class="table-scroll">
+                <div class="report-table-wrap">
                     <table class="data-table data-table--min-640 data-table--report">
                         <thead>
                             <tr>
@@ -101,7 +102,7 @@
                                 Waiting for: 0–2 days ({{ $pipeline['hold_buckets']['0–2 days'] }}) · 3–7 days ({{ $pipeline['hold_buckets']['3–7 days'] }}) · 8–14 days ({{ $pipeline['hold_buckets']['8–14 days'] }}) · 15+ days ({{ $pipeline['hold_buckets']['15+ days'] }})
                             </p>
                         </div>
-                        <div class="table-scroll mt-2">
+                        <div class="report-table-wrap mt-2">
                             <table class="data-table data-table--min-780 data-table--report-sm">
                                 <thead>
                                     <tr>
@@ -133,7 +134,11 @@
 
             {{-- A1: Due & Overdue Sales Delivery Schedule --}}
             <section id="overview-due-sales-panel" role="tabpanel" aria-labelledby="overview-due-sales-tab" data-overview-panel="due-sales" tabindex="0" class="report-section hidden" hidden>
-                <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Sales delivery dates">
+                <div class="report-head-row">
+                    <h2 class="report-heading">Sales delivery dates</h2>
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'due-sales'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Sales delivery dates">
                     <div>
                         <p class="kpi-label">Total items due<x-metric-help text="Number of open sales order items due for delivery, and their total value. One “item” means one line in an order." /></p>
                         <p class="kpi-value">{{ number_format($dueSales['total_count']) }}</p>
@@ -143,9 +148,6 @@
                         <p class="kpi-label">Late sales items<x-metric-help text="Sales order items whose delivery date has passed but are still not delivered. The value is their total amount." /></p>
                         <p class="kpi-value {{ $kpis['overdue_sales_count'] > 0 ? 'kpi-value--danger' : '' }}">{{ number_format($kpis['overdue_sales_count']) }}</p>
                         <p class="kpi-sub">Value {{ $money($kpis['overdue_sales_value']) }}</p>
-                    </div>
-                    <div class="report-kpi-action">
-                        <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'due-sales'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
                     </div>
                 </dl>
                 <div class="report-table-wrap">
@@ -186,7 +188,11 @@
 
             {{-- A2: Expected Purchase Receiving Schedule --}}
             <section id="overview-due-purchases-panel" role="tabpanel" aria-labelledby="overview-due-purchases-tab" data-overview-panel="due-purchases" tabindex="0" class="report-section hidden" hidden>
-                <dl class="report-kpi-grid report-kpi-grid--4" aria-label="Purchase delivery dates">
+                <div class="report-head-row">
+                    <h2 class="report-heading">Purchase delivery dates</h2>
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'due-purchases'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Purchase delivery dates">
                     <div>
                         <p class="kpi-label">Total items coming<x-metric-help text="Approved purchase order items still waiting to be received, and their total value. One “item” means one line in an order." /></p>
                         <p class="kpi-value">{{ number_format($duePurchases['total_count']) }}</p>
@@ -201,9 +207,6 @@
                         <p class="kpi-label">Late purchase items<x-metric-help text="Purchase items whose delivery date has passed but the material is still not received. The value is their total amount." /></p>
                         <p class="kpi-value {{ $kpis['overdue_purchase_count'] > 0 ? 'kpi-value--warning' : '' }}">{{ number_format($kpis['overdue_purchase_count']) }}</p>
                         <p class="kpi-sub">Value {{ $money($kpis['overdue_purchase_value']) }}</p>
-                    </div>
-                    <div class="report-kpi-action">
-                        <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'due-purchases'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
                     </div>
                 </dl>
                 <div class="report-table-wrap">
@@ -242,14 +245,15 @@
 
             {{-- A3: Draft Aging & Approval Bottleneck --}}
             <section id="overview-draft-aging-panel" role="tabpanel" aria-labelledby="overview-draft-aging-tab" data-overview-panel="draft-aging" tabindex="0" class="report-section hidden" hidden>
-                <dl class="report-kpi-grid report-kpi-grid--4" aria-label="Draft orders waiting for approval">
+                <div class="report-head-row">
+                    <h2 class="report-heading">Draft orders waiting for approval</h2>
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'draft-aging'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Draft orders waiting for approval">
                     <div>
                         <p class="kpi-label">Draft orders waiting<x-metric-help text="Total draft (not yet approved) sales orders and purchase orders still waiting for approval." /></p>
                         <p class="kpi-value">{{ $kpis['draft_sales_count'] + $kpis['draft_purchase_count'] }}</p>
                         <p class="kpi-sub">Sales {{ $kpis['draft_sales_count'] }} · Purchase {{ $kpis['draft_purchase_count'] }}</p>
-                    </div>
-                    <div class="report-kpi-action report-kpi-action--span2">
-                        <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'draft-aging'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
                     </div>
                 </dl>
 
@@ -279,7 +283,7 @@
                         <dd>{{ $draftAging['avg_approval_days'] !== null ? $draftAging['avg_approval_days'].' d' : '—' }}</dd>
                     </div>
                 </dl>
-                <div class="table-scroll">
+                <div class="report-table-wrap">
                     <table class="data-table data-table--min-780 data-table--report">
                         <thead>
                             <tr>

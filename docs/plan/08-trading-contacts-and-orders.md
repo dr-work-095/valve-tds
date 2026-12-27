@@ -163,11 +163,12 @@ definitions live in
   users (expand `SO`/`PO` and abbreviations such as `AOV`/`MoM`/`Qty`;
   avoid `uncovered`, `fulfilment`, `overdue`, `taxable`, `grand total`,
   `concentration`, `turnaround`, `lead time`); keep `GST`/`GSTIN`.
-- **Exports:** `Download PDF` in the page header exports the current page with
-  the active filters; `Export CSV` is per report section — on Overview, Sales,
-  Procurement, and Cross-Order it sits as the last, right-aligned, vertically
-  centred cell of each per-table metrics grid. CSV is streamed with
-  formula-injection escaping; PDF is on-demand DOMPDF.
+- **Exports:** The **Download PDF** button has been removed from the reports
+  header UI (the `tenant.reports.orders.export.pdf` route is marked deprecated in
+  `routes/web.php`). **Export CSV** is provided per report section across all 5
+  report pages as a clean, background-free text link (`.report-export-link`)
+  right-aligned in `.report-head-row` directly above each table. CSV is streamed
+  with formula-injection escaping.
 - **Guest feature pages:** Signed-out visitors can read public overviews for
   Sales Orders, Purchase Orders, Datasheets, Reports, and each of the five
   report areas. These pages contain no tenant data and link to sign-in; the
@@ -175,10 +176,26 @@ definitions live in
 
 ## User interface
 
-All three modules follow the existing tenant catalog UI:
+All three modules follow the shared semantic CSS design system (Tailwind CSS was
+removed in favor of `tokens.css`, `layout.css`, `components.css`,
+`marketing.css`, and `app.css`):
 
-- Responsive DataTables listings with search, sorting, and pagination
-- Compact Blade forms
+- Layered neutral canvas (`#f4f6f9` body, `#f8fafc` sidebar, `#f1f5f9` table
+  headers) with crisp white bordered `.panel` cards (`--radius-lg`,
+  `--shadow-sm`) across listings, forms, view pages, and reports
+- Single-line responsive DataTables listing toolbars (`.panel-toolbar`) with
+  TomSelect status filters on both **Sales orders** and **Purchase orders**
+  (`draft` / `approved`), search, sorting, and pagination
+- Keyboard shortcuts on listing pages: `/` focuses the search input, `Escape`
+  clears the focused search input and refreshes results (or blurs if empty)
+- Joined `input-group` controls (`.input-row` + `.btn-square-add`) for
+  Customer/Supplier/Client TomSelect dropdowns paired with quick-create `+`
+  buttons
+- Reordered collapsible tenant sidebar with no section title labels
+  (`nav-section-title` removed) and no `localStorage` persistence — only the
+  active menu opens on page load/refresh
+- Compact Blade forms wrapped in `.panel.panel-body` with consistent
+  `app-main--padded` page padding (excluded on the full-screen datasheet editor)
 - Dynamic add/remove line-item rows
 - Live line and summary totals in the browser
 - Server-side validation and server-calculated authoritative totals

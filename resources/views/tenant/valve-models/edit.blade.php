@@ -17,7 +17,7 @@
                 <button type="button" data-tab="bom" id="bom" class="model-tab tab-btn">BOM</button>
             </nav>
         </div>
-        <div data-tab-panel="details" class="tab-panel">
+        <div data-tab-panel="details" class="tab-panel panel panel-body">
             <form method="POST" action="{{ route('tenant.valve-models.update', $valveModel) }}" enctype="multipart/form-data">
                 @method('PUT')
                 @include('tenant.valve-models.form', ['valveModel' => $valveModel])
@@ -27,7 +27,7 @@
                 </div>
             </form>
         </div>
-        <div data-tab-panel="dimensions" class="tab-panel hidden">
+        <div data-tab-panel="dimensions" class="tab-panel panel panel-body hidden">
             <div class="report-head-row">
                 <h2 class="report-heading">Dimension matrix</h2>
                 <button type="button" data-open-modal="dimension-modal" class="btn btn-primary btn-primary--solid btn-sm">Add dimension</button>
@@ -61,7 +61,7 @@
                 </table>
             </div>
         </div>
-        <div data-tab-panel="bom" class="tab-panel hidden">
+        <div data-tab-panel="bom" class="tab-panel panel panel-body hidden">
             <div class="report-head-row">
                 <h2 class="report-heading">Bill of materials</h2>
                 <button type="button" data-open-modal="bom-modal" class="btn btn-primary btn-primary--solid btn-sm">Add BOM row</button>

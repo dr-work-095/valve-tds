@@ -357,7 +357,7 @@
             </header>
             @endunless
 
-            <main class="app-main">
+            <main @class(['app-main', 'app-main--padded' => ! $focusEditor])>
                 {{ $slot }}
                 @unless ($focusEditor)
                 <footer class="app-footer">ValveTDS · Technical documentation made simple</footer>

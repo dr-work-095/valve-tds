@@ -85,8 +85,8 @@ button {
 }
 
 .app-datatable table.dataTable thead th {
-    border-bottom: 1px solid var(--border-subtle) !important;
-    background: var(--bg-muted) !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    background: var(--bg-table-head) !important;
     padding: 0.875rem 1rem !important;
     color: var(--text-muted) !important;
     font-size: 0.6875rem;

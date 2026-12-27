@@ -4,11 +4,13 @@
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
     /* Surfaces */
-    --bg-body: #f8fafc;
+    --bg-body: #f4f6f9;
     --bg-surface: #ffffff;
+    --bg-sidebar: #f8fafc;
+    --bg-table-head: #f1f5f9;
     --bg-subtle: #f1f5f9;
     --bg-muted: #f8fafc;
-    --bg-hover: #f8fafc;
+    --bg-hover: #f1f5f9;
     --bg-backdrop: rgb(15 23 42 / 20%);
 
     /* Text */
@@ -92,6 +94,8 @@
 html.dark {
     --bg-body: #0f172a;
     --bg-surface: #1e293b;
+    --bg-sidebar: #162032;
+    --bg-table-head: rgb(15 23 42 / 55%);
     --bg-subtle: #334155;
     --bg-muted: rgb(15 23 42 / 50%);
     --bg-hover: rgb(51 65 85 / 50%);

@@ -27,8 +27,11 @@
         <div>
             {{-- A11: Procurement Spend Summary --}}
             <section id="procurement-spend-panel" role="tabpanel" aria-labelledby="procurement-spend-tab" data-procurement-panel="spend" tabindex="0" class="report-section">
-                <h2 class="report-heading">Monthly purchase summary</h2>
-                <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Monthly purchases">
+                <div class="report-head-row">
+                    <h2 class="report-heading">Monthly purchase summary</h2>
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'procurement-summary'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Monthly purchases">
                     <div>
                         <p class="kpi-label">Approved purchases<x-metric-help text="Total value of all approved purchase orders. The small text below shows how many purchase orders there are." /></p>
                         <p class="kpi-value">{{ $money($kpis['approved_purchase_value']) }}</p>
@@ -38,9 +41,6 @@
                         <p class="kpi-label">Late purchase items<x-metric-help text="Purchase items whose delivery date has passed but the material is still not received. The value is their total amount." /></p>
                         <p class="kpi-value {{ $kpis['overdue_purchase_count'] > 0 ? 'kpi-value--warning' : '' }}">{{ number_format($kpis['overdue_purchase_count']) }}</p>
                         <p class="kpi-sub">Value {{ $money($kpis['overdue_purchase_value']) }}</p>
-                    </div>
-                    <div class="report-kpi-action">
-                        <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'procurement-summary'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
                     </div>
                 </dl>
                 <div class="report-table-wrap--clip">
@@ -80,8 +80,11 @@
             {{-- A12 & A13: Suppliers & Supply Mix --}}
             <div id="procurement-suppliers-supply-panel" role="tabpanel" aria-labelledby="procurement-suppliers-supply-tab" data-procurement-panel="suppliers-supply" tabindex="0" class="hidden" hidden>
                 <section class="report-section">
+                    <div class="report-head-row">
                     <h2 class="report-heading">Purchases by supplier</h2>
-                    <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Purchases by supplier">
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'suppliers'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Purchases by supplier">
                         <div>
                             <p class="kpi-label">Top 3 suppliers' share<x-metric-help text="Share of total purchases going to the top 3 suppliers, as a percentage. A high number means purchases depend heavily on a few suppliers." /></p>
                             <p class="kpi-value">{{ $top3SpendShare }}%</p>
@@ -92,10 +95,7 @@
                             <p class="kpi-value">{{ number_format($supplierRows->count()) }}</p>
                             <p class="kpi-sub">With purchase orders</p>
                         </div>
-                        <div class="report-kpi-action">
-                            <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'suppliers'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
-                        </div>
-                    </dl>
+                </dl>
                     <div class="report-table-wrap--clip">
                         <table class="data-table data-table--fixed data-table--report">
                             <thead>
@@ -129,8 +129,11 @@
                 </section>
 
                 <section class="report-subsection">
+                    <div class="report-head-row">
                     <h2 class="report-heading">Purchases by type and item kind</h2>
-                    <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Purchases by type and item kind">
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'supply-mix'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Purchases by type and item kind">
                         <div>
                             <p class="kpi-label">Purchase groups<x-metric-help text="Number of purchase type and item kind combinations below. For example, buying materials counts as one group." /></p>
                             <p class="kpi-value">{{ number_format($supplyMix->count()) }}</p>
@@ -141,10 +144,7 @@
                             <p class="kpi-value">{{ $money($supplyMix->sum('line_total')) }}</p>
                             <p class="kpi-sub">All purchase types</p>
                         </div>
-                        <div class="report-kpi-action">
-                            <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'supply-mix'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
-                        </div>
-                    </dl>
+                </dl>
                     <div class="report-table-wrap--clip">
                         <table class="data-table data-table--fixed data-table--report">
                             <thead>
@@ -178,8 +178,11 @@
 
             {{-- A14: Material & Valve Procurement Demand --}}
             <section id="procurement-material-demand-panel" role="tabpanel" aria-labelledby="procurement-material-demand-tab" data-procurement-panel="material-demand" tabindex="0" class="report-section hidden" hidden>
-                <h2 class="report-heading">Materials and valves bought, and their prices</h2>
-                <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Materials and valves bought">
+                <div class="report-head-row">
+                    <h2 class="report-heading">Materials and valves bought, and their prices</h2>
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'material-demand'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Materials and valves bought">
                     <div>
                         <p class="kpi-label">Items shown<x-metric-help text="Materials and valve types bought in purchase orders below." /></p>
                         <p class="kpi-value">{{ number_format($materialValveDemand->count()) }}</p>
@@ -189,9 +192,6 @@
                         <p class="kpi-label">Total paid<x-metric-help text="Total amount paid for the materials and valves below, including tax." /></p>
                         <p class="kpi-value">{{ $money($materialValveDemand->sum('line_total')) }}</p>
                         <p class="kpi-sub">Standard items only</p>
-                    </div>
-                    <div class="report-kpi-action">
-                        <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'material-demand'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
                     </div>
                 </dl>
                 <div class="report-table-wrap--clip">
@@ -233,8 +233,11 @@
             {{-- Purchase Tax Register, HSN Summary & Team Activity --}}
             <div id="procurement-tax-team-panel" role="tabpanel" aria-labelledby="procurement-tax-team-tab" data-procurement-panel="tax-team" tabindex="0" class="hidden" hidden>
                 <section class="report-section">
+                    <div class="report-head-row">
                     <h2 class="report-heading">Purchase discount and GST details<x-metric-help text="Every purchase item grouped by tax rate (for example 18% or 5%). For each rate: how many items, discount received, amount before tax, tax paid and final total. Your accountant can use the before-tax and tax columns for GST filing and input tax credit. You can also download this table with Export CSV and share it ready for tax filing." /></h2>
-                    <dl class="report-kpi-grid report-kpi-grid--4" aria-label="Purchase GST details">
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'purchase-tax-register'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Purchase GST details">
                         <div>
                             <p class="kpi-label">Draft orders waiting<x-metric-help text="Total draft (not yet approved) sales orders and purchase orders still waiting for approval." /></p>
                             <p class="kpi-value">{{ $kpis['draft_sales_count'] + $kpis['draft_purchase_count'] }}</p>
@@ -250,10 +253,7 @@
                             <p class="kpi-value">{{ $money($purchaseTaxRegister->sum('tax_amount')) }}</p>
                             <p class="kpi-sub">All tax rates combined</p>
                         </div>
-                        <div class="report-kpi-action">
-                            <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'purchase-tax-register'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
-                        </div>
-                    </dl>
+                </dl>
                     <div class="report-table-wrap--clip">
                         <table class="data-table data-table--fixed data-table--report-sm">
                             <thead>
@@ -293,7 +293,7 @@
                 <section class="report-section">
                     <div class="report-head-row">
                         <h2 class="report-heading">Purchase HSN / SAC summary</h2>
-                        <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'purchase-hsn-summary'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
+                        <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'purchase-hsn-summary'])) }}" class="report-export-link">Export CSV</a>
                     </div>
                     <div class="report-table-wrap--clip">
                         <table class="data-table data-table--fixed data-table--report-sm">
@@ -332,8 +332,11 @@
                 </section>
 
                 <section class="report-subsection">
-                    <h2 class="report-heading">Work by purchase team members</h2>
-                    <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Purchase team work">
+                    <div class="report-head-row">
+                        <h2 class="report-heading">Work by purchase team members</h2>
+                        <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'procurement-team'])) }}" class="report-export-link">Export CSV</a>
+                    </div>
+                    <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Purchase team work">
                         <div>
                             <p class="kpi-label">Team members<x-metric-help text="Team members who created at least one purchase order." /></p>
                             <p class="kpi-value">{{ number_format($procurementTeam->count()) }}</p>
@@ -344,10 +347,7 @@
                             <p class="kpi-value">{{ $money($procurementTeam->sum('approved_value')) }}</p>
                             <p class="kpi-sub">Approved orders only</p>
                         </div>
-                        <div class="report-kpi-action">
-                            <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'procurement-team'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
-                        </div>
-                    </dl>
+                </dl>
                     <div class="report-table-wrap--clip">
                         <table class="data-table data-table--fixed data-table--report-sm">
                             <thead>

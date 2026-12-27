@@ -27,8 +27,11 @@
         <div>
             {{-- A4: Monthly Order Book --}}
             <section id="sales-order-book-panel" role="tabpanel" aria-labelledby="sales-order-book-tab" data-sales-panel="order-book" tabindex="0" class="report-section">
-                <h2 class="report-heading">Monthly sales orders and money received</h2>
-                <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Monthly sales">
+                <div class="report-head-row">
+                    <h2 class="report-heading">Monthly sales orders and money received</h2>
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'sales-summary'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Monthly sales">
                     <div>
                         <p class="kpi-label">Approved sales<x-metric-help text="Total value of all approved sales orders. Draft and cancelled orders are not counted." /></p>
                         <p class="kpi-value">{{ $money($kpis['confirmed_sales_value']) }}</p>
@@ -38,9 +41,6 @@
                         <p class="kpi-label">Late sales items<x-metric-help text="Sales order items whose delivery date has passed but are still not delivered. The value is their total amount." /></p>
                         <p class="kpi-value {{ $kpis['overdue_sales_count'] > 0 ? 'kpi-value--danger' : '' }}">{{ number_format($kpis['overdue_sales_count']) }}</p>
                         <p class="kpi-sub">Value {{ $money($kpis['overdue_sales_value']) }}</p>
-                    </div>
-                    <div class="report-kpi-action">
-                        <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'sales-summary'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
                     </div>
                 </dl>
                 <div class="report-table-wrap--clip">
@@ -86,8 +86,11 @@
             {{-- A5 & A6: Customer-Wise Sales & Projects --}}
             <div id="sales-customers-projects-panel" role="tabpanel" aria-labelledby="sales-customers-projects-tab" data-sales-panel="customers-projects" tabindex="0" class="hidden" hidden>
                 <section class="report-section">
+                    <div class="report-head-row">
                     <h2 class="report-heading">Sales by customer</h2>
-                    <dl class="report-kpi-grid report-kpi-grid--4" aria-label="Sales by customer">
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'customers'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Sales by customer">
                         <div>
                             <p class="kpi-label">Top 5 customers' share<x-metric-help text="Share of total sales coming from the top 5 customers, as a percentage. A high number means sales depend heavily on a few customers." /></p>
                             <p class="kpi-value">{{ $customerConcentration['top5_share'] }}%</p>
@@ -103,10 +106,7 @@
                             <p class="kpi-value">{{ $customerConcentration['dormant_customers']->count() }}</p>
                             <p class="kpi-sub">No order in last 60 days</p>
                         </div>
-                        <div class="report-kpi-action">
-                            <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'customers'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
-                        </div>
-                    </dl>
+                </dl>
                     <div class="report-table-wrap--clip">
                         <table class="data-table data-table--fixed data-table--report">
                             <thead>
@@ -142,8 +142,11 @@
                 </section>
 
                 <section class="report-subsection">
+                    <div class="report-head-row">
                     <h2 class="report-heading">Sales by project / customer order</h2>
-                    <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Sales by project">
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'projects'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Sales by project">
                         <div>
                             <p class="kpi-label">Projects / customer orders<x-metric-help text="Number of project or customer purchase order (PO) numbers found on sales orders." /></p>
                             <p class="kpi-value">{{ number_format($projectRows->count()) }}</p>
@@ -154,10 +157,7 @@
                             <p class="kpi-value">{{ $money($projectRows->sum('grand_total')) }}</p>
                             <p class="kpi-sub">Combined final total</p>
                         </div>
-                        <div class="report-kpi-action">
-                            <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'projects'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
-                        </div>
-                    </dl>
+                </dl>
                     <div class="report-table-wrap--clip">
                         <table class="data-table data-table--fixed data-table--report-sm">
                             <thead>
@@ -188,8 +188,11 @@
             {{-- A7 & A8: Sales Fulfilment Mix & Valve Demand --}}
             <div id="sales-fulfilment-demand-panel" role="tabpanel" aria-labelledby="sales-fulfilment-demand-tab" data-sales-panel="fulfilment-demand" tabindex="0" class="hidden" hidden>
                 <section class="report-section">
+                    <div class="report-head-row">
                     <h2 class="report-heading">How sales items are made</h2>
-                    <dl class="report-kpi-grid report-kpi-grid--3" aria-label="How sales items are made">
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'fulfilment-mix'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--2" aria-label="How sales items are made">
                         <div>
                             <p class="kpi-label">Orders waiting for purchase<x-metric-help text="Open sales orders that need items from outside suppliers. No purchase order is made for these items yet." /></p>
                             <p class="kpi-value {{ $kpis['uncovered_so_count'] > 0 ? 'kpi-value--warning' : '' }}">{{ number_format($kpis['uncovered_so_count']) }}</p>
@@ -200,10 +203,7 @@
                             <p class="kpi-value">{{ $money($fulfilmentMix->sum('line_total')) }}</p>
                             <p class="kpi-sub">All types combined</p>
                         </div>
-                        <div class="report-kpi-action">
-                            <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'fulfilment-mix'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
-                        </div>
-                    </dl>
+                </dl>
                     <div class="report-table-wrap--clip">
                         <table class="data-table data-table--fixed data-table--report-sm">
                             <thead>
@@ -231,8 +231,11 @@
                 </section>
 
                 <section class="report-subsection">
+                    <div class="report-head-row">
                     <h2 class="report-heading">Which valves are sold most</h2>
-                    <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Which valves are sold most">
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'valve-demand'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Which valves are sold most">
                         <div>
                             <p class="kpi-label">Standard valve orders<x-metric-help text="Orders counted across standard (catalog) valve types in the table below. An order with several standard types is counted once per type." /></p>
                             <p class="kpi-value">{{ number_format($valveDemand->where('is_catalog', true)->sum('order_count')) }}</p>
@@ -243,10 +246,7 @@
                             <p class="kpi-value">{{ number_format($valveDemand->where('is_catalog', false)->sum('order_count')) }}</p>
                             <p class="kpi-sub">Custom and service items</p>
                         </div>
-                        <div class="report-kpi-action">
-                            <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'valve-demand'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
-                        </div>
-                    </dl>
+                </dl>
                     <div class="report-table-wrap--clip">
                         <table class="data-table data-table--fixed data-table--report">
                             <thead>
@@ -285,8 +285,11 @@
             {{-- A9 & A10: Tax Register, HSN Summary & Sales Team --}}
             <div id="sales-tax-team-panel" role="tabpanel" aria-labelledby="sales-tax-team-tab" data-sales-panel="tax-team" tabindex="0" class="hidden" hidden>
                 <section class="report-section">
+                    <div class="report-head-row">
                     <h2 class="report-heading">Sales discount and GST details</h2>
-                    <dl class="report-kpi-grid report-kpi-grid--4" aria-label="Sales GST details">
+                    <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'sales-tax-register'])) }}" class="report-export-link">Export CSV</a>
+                </div>
+                <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Sales GST details">
                         <div>
                             <p class="kpi-label">Draft orders waiting<x-metric-help text="Total draft (not yet approved) sales orders and purchase orders still waiting for approval." /></p>
                             <p class="kpi-value">{{ $kpis['draft_sales_count'] + $kpis['draft_purchase_count'] }}</p>
@@ -302,10 +305,7 @@
                             <p class="kpi-value">{{ $money($salesTaxRegister->sum('tax_amount')) }}</p>
                             <p class="kpi-sub">All tax rates combined</p>
                         </div>
-                        <div class="report-kpi-action">
-                            <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'sales-tax-register'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
-                        </div>
-                    </dl>
+                </dl>
                     <div class="report-table-wrap--clip">
                         <table class="data-table data-table--fixed data-table--report-sm">
                             <thead>
@@ -348,7 +348,7 @@
                 <section class="report-section">
                     <div class="report-head-row">
                         <h2 class="report-heading">Sales HSN / SAC summary</h2>
-                        <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'sales-hsn-summary'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
+                        <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'sales-hsn-summary'])) }}" class="report-export-link">Export CSV</a>
                     </div>
                     <div class="report-table-wrap--clip">
                         <table class="data-table data-table--fixed data-table--report-sm">
@@ -387,8 +387,11 @@
                 </section>
 
                 <section class="report-subsection">
-                    <h2 class="report-heading">Work by sales team members</h2>
-                    <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Sales team work">
+                    <div class="report-head-row">
+                        <h2 class="report-heading">Work by sales team members</h2>
+                        <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'sales-team'])) }}" class="report-export-link">Export CSV</a>
+                    </div>
+                    <dl class="report-kpi-grid report-kpi-grid--2" aria-label="Sales team work">
                         <div>
                             <p class="kpi-label">Team members<x-metric-help text="Team members who created at least one sales order." /></p>
                             <p class="kpi-value">{{ number_format($salesTeam->count()) }}</p>
@@ -399,10 +402,7 @@
                             <p class="kpi-value">{{ $money($salesTeam->sum('confirmed_value')) }}</p>
                             <p class="kpi-sub">Approved orders only</p>
                         </div>
-                        <div class="report-kpi-action">
-                            <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'sales-team'])) }}" class="btn btn-outline-neutral btn-sm">Export CSV</a>
-                        </div>
-                    </dl>
+                </dl>
                     <div class="report-table-wrap--clip">
                         <table class="data-table data-table--fixed data-table--report-sm">
                             <thead>
