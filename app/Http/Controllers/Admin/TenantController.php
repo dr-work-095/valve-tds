@@ -56,7 +56,7 @@ class TenantController extends Controller
 
         $tenant = DB::connection('central')->transaction(function () use ($validated, $planLimits, $subscriptions, $actor): Tenant {
             $plan = Plan::on('central')->whereKey($validated['plan_id'])->lockForUpdate()->firstOrFail();
-            $tenant = Tenant::create([
+            $tenant = Tenant::createWithUniqueUid([
                 'company_name' => $validated['company_name'],
                 'created_by_admin_id' => $actor->getKey(),
                 'admin_notes' => $validated['admin_notes'] ?? null,

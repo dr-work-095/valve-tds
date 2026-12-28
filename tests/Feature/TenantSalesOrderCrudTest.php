@@ -109,6 +109,42 @@ class TenantSalesOrderCrudTest extends TestCase
         tenancy()->end();
     }
 
+    public function test_non_draft_sales_order_cannot_be_updated_or_deleted(): void
+    {
+        [$tenant, $user] = $this->createTenantUser();
+        $this->prepareTenantDatabase($tenant);
+        [$customer] = $this->createOrderReferences($tenant);
+        $salesOrder = $this->createSalesOrder($tenant, $customer);
+
+        tenancy()->initialize($tenant);
+        $salesOrder->update(['status' => 'approved']);
+        tenancy()->end();
+
+        $this->actingAs($user, 'web')->put(route('tenant.sales-orders.update', $salesOrder), [
+            ...$this->validOrderPayload($customer),
+            'action' => 'draft',
+            'items' => [[
+                'valve_selection' => '',
+                'description' => 'Must not be saved',
+                'quantity' => 1,
+                'unit' => 'Nos',
+                'unit_price' => 10,
+                'fulfilment_type' => 'trading',
+            ]],
+        ])->assertForbidden();
+
+        $this->actingAs($user, 'web')
+            ->delete(route('tenant.sales-orders.destroy', $salesOrder))
+            ->assertForbidden();
+
+        tenancy()->initialize($tenant);
+        $salesOrder->refresh();
+        $this->assertSame('approved', $salesOrder->status);
+        $this->assertSame('Initial line', $salesOrder->items()->firstOrFail()->description);
+        $this->assertNull($salesOrder->deleted_at);
+        tenancy()->end();
+    }
+
     public function test_sales_order_can_be_saved_as_draft(): void
     {
         [$tenant, $user] = $this->createTenantUser();

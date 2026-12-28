@@ -8,7 +8,6 @@ use App\Http\Requests\Admin\UpdatePlanRequest;
 use App\Models\Plan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class PlanController extends Controller
@@ -36,9 +35,8 @@ class PlanController extends Controller
     public function store(StorePlanRequest $request): RedirectResponse
     {
         $validated = $request->validated();
-        $plan = Plan::create([
+        $plan = Plan::createWithUniqueCode([
             ...$validated,
-            'code' => $this->uniqueCode($validated['name']),
             'currency' => 'INR',
         ]);
 
@@ -65,20 +63,5 @@ class PlanController extends Controller
         $plan->delete();
 
         return redirect()->route('admin.plans.index')->with('status', 'Plan deleted.');
-    }
-
-    private function uniqueCode(string $name): string
-    {
-        $base = substr(Str::slug($name), 0, 90);
-        $base = $base === '' ? 'plan' : $base;
-        $code = $base;
-        $suffix = 2;
-
-        while (Plan::query()->where('code', $code)->exists()) {
-            $code = $base.'-'.$suffix;
-            $suffix++;
-        }
-
-        return $code;
     }
 }

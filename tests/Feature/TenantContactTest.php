@@ -86,6 +86,8 @@ class TenantContactTest extends TestCase
             'gstin' => '24AABCG1234A1Z9',
             'state_code' => '24',
             'state_name' => 'Gujarat',
+            'billing_address' => '123 Industrial Estate',
+            'shipping_address' => '456 Dispatch Yard',
             'is_active' => true,
         ]);
         Customer::create([
@@ -101,7 +103,9 @@ class TenantContactTest extends TestCase
             ->assertJsonCount(1, 'results')
             ->assertJsonPath('results.0.text', 'Flow Control Industries — FCI-001')
             ->assertJsonPath('results.0.state_code', '24')
-            ->assertJsonPath('results.0.state_name', 'Gujarat');
+            ->assertJsonPath('results.0.state_name', 'Gujarat')
+            ->assertJsonPath('results.0.billing_address', '123 Industrial Estate')
+            ->assertJsonPath('results.0.shipping_address', '456 Dispatch Yard');
     }
 
     public function test_contact_quick_create_returns_json_and_resolves_state(): void

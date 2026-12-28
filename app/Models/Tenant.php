@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
 use Stancl\Tenancy\Database\Concerns\HasDatabase;
@@ -118,6 +120,40 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         }
 
         return substr($tenantUid, 0, 64);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public static function createWithUniqueUid(array $attributes): Tenant
+    {
+        $slug = preg_replace('/[^a-z0-9]/', '', Str::lower((string) ($attributes['company_name'] ?? ''))) ?? '';
+        $base = 'tenant_'.($slug !== '' ? $slug : 'company');
+        $candidate = substr($base, 0, 64);
+        $suffix = 2;
+
+        while (true) {
+            try {
+                return DB::connection('central')->transaction(function () use ($attributes, $candidate): Tenant {
+                    return static::on('central')->create([
+                        ...$attributes,
+                        'tenant_uid' => $candidate,
+                    ]);
+                });
+            } catch (UniqueConstraintViolationException $exception) {
+                $isTenantUidCollision = in_array('tenant_uid', $exception->columns, true)
+                    || in_array('tenants.tenant_uid', $exception->columns, true)
+                    || str_contains(strtolower((string) $exception->index), 'tenant_uid')
+                    || str_contains(strtolower($exception->getMessage()), 'tenants.tenant_uid');
+
+                if (! $isTenantUidCollision) {
+                    throw $exception;
+                }
+
+                $candidate = substr($base.$suffix, 0, 64);
+                $suffix++;
+            }
+        }
     }
 
     public function provisioningStatus(): string

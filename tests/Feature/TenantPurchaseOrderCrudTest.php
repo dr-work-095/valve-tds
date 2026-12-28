@@ -102,6 +102,45 @@ class TenantPurchaseOrderCrudTest extends TestCase
             ->assertRedirect(route('tenant.purchase-orders.index'));
     }
 
+    public function test_non_draft_purchase_order_cannot_be_updated_or_deleted(): void
+    {
+        [$tenant, $user] = $this->createTenantUser();
+        $this->prepareTenantDatabase($tenant);
+        [$supplier, $model, $dimension] = $this->createReferences($tenant);
+        $order = $this->createOrder($tenant, $supplier);
+
+        tenancy()->initialize($tenant);
+        $order->update(['status' => 'approved']);
+        tenancy()->end();
+
+        $this->actingAs($user, 'web')->put(route('tenant.purchase-orders.update', $order), [
+            'supplier_id' => $supplier->id,
+            'order_date' => '2026-12-02',
+            'action' => 'draft',
+            'notes' => 'Must not be saved',
+            'items' => [[
+                'item_selection' => 'valve:'.$model->id.':'.$dimension->id,
+                'description' => 'Must not be saved',
+                'quantity' => 1,
+                'unit' => 'Nos',
+                'unit_price' => 10,
+                'tax_percentage' => 18,
+                'supply_type' => 'purchase',
+            ]],
+        ])->assertForbidden();
+
+        $this->actingAs($user, 'web')
+            ->delete(route('tenant.purchase-orders.destroy', $order))
+            ->assertForbidden();
+
+        tenancy()->initialize($tenant);
+        $order->refresh();
+        $this->assertSame('approved', $order->status);
+        $this->assertSame('Initial item', $order->items()->firstOrFail()->description);
+        $this->assertNull($order->deleted_at);
+        tenancy()->end();
+    }
+
     public function test_listing_detail_and_inline_pdf_are_available(): void
     {
         [$tenant, $user] = $this->createTenantUser();

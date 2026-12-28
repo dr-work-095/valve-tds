@@ -161,7 +161,6 @@ class SalesOrderController extends Controller
         SalesOrderManager $manager,
     ): RedirectResponse {
         $salesOrder = SalesOrder::findOrFail($salesOrder);
-        $this->ensureDraft($salesOrder);
         $manager->update($salesOrder, $request->validated());
         $salesOrder = $salesOrder->fresh();
         $message = $salesOrder->status === 'approved'
@@ -179,12 +178,10 @@ class SalesOrderController extends Controller
             ->with('status', $message);
     }
 
-    public function destroy(int $salesOrder): RedirectResponse
+    public function destroy(int $salesOrder, SalesOrderManager $manager): RedirectResponse
     {
         $salesOrder = SalesOrder::findOrFail($salesOrder);
-        $this->ensureDraft($salesOrder);
-        $orderNumber = $salesOrder->order_number;
-        $salesOrder->delete();
+        $orderNumber = $manager->delete($salesOrder);
         $this->activities->addActivityForCurrentUser(
             'sales_order',
             (int) $salesOrder->getKey(),

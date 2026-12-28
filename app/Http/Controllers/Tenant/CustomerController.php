@@ -97,7 +97,16 @@ class CustomerController extends Controller
             })
             ->orderBy('name')
             ->limit($limit)
-            ->get(['id', 'name', 'code', 'gstin', 'state_code', 'state_name']);
+            ->get([
+                'id',
+                'name',
+                'code',
+                'gstin',
+                'state_code',
+                'state_name',
+                'billing_address',
+                'shipping_address',
+            ]);
 
         $results = $customers->map(function (Customer $customer): array {
             $label = $customer->name;

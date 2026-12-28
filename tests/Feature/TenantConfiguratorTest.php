@@ -454,6 +454,25 @@ class TenantConfiguratorTest extends TestCase
         ])->render();
         $this->assertStringContainsString('<tr><td class="label">Fire-safe Test Standard</td><td>API 607</td></tr>', $legacyPdfHtml);
 
+        $this->actingAs($sales, 'web')->post(route('tenant.datasheets.store'), [
+            'client_name' => 'Duplicate Number Client',
+            'document_number' => 'TDS-TEST',
+            'document_revision' => 'Rev 3',
+            'valve_model_id' => $model->id,
+            'dimension_id' => $dimension->id,
+            'bom_materials' => [[
+                'bom_template_id' => $bom->id,
+                'material_id' => $bom->standard_material_id,
+            ]],
+        ])->assertRedirect(route('tenant.datasheets.index'));
+
+        tenancy()->initialize($tenant);
+        $duplicate = GeneratedDatasheet::where('document_number', 'TDS-TEST-1')
+            ->where('revision', 'Rev 3')
+            ->firstOrFail();
+        $this->assertSame('TDS-TEST-1', $duplicate->document_number);
+        $this->assertSame('Rev 3', $duplicate->revision);
+
         $model->update(['name' => 'Renamed Model']);
         $bom->update(['part_name' => 'Renamed Part']);
         tenancy()->end();

@@ -75,6 +75,20 @@ class TenantManagementTest extends TestCase
         $this->assertNotSame($firstTenant->getKey(), $secondTenant->getKey());
     }
 
+    public function test_create_with_unique_uid_retries_a_preexisting_tenant_uid(): void
+    {
+        Tenant::create([
+            'company_name' => 'North Plant',
+            'tenant_uid' => 'tenant_northplant',
+        ]);
+
+        $tenant = Tenant::createWithUniqueUid([
+            'company_name' => 'North Plant',
+        ]);
+
+        $this->assertSame('tenant_northplant2', $tenant->tenant_uid);
+    }
+
     public function test_tenant_management_requires_an_active_admin_guard(): void
     {
         $inactiveAdmin = Admin::create([

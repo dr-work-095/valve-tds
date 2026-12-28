@@ -119,7 +119,6 @@ class PurchaseOrderController extends Controller
         PurchaseOrderManager $manager,
     ): RedirectResponse {
         $purchaseOrder = PurchaseOrder::findOrFail($purchaseOrder);
-        $this->ensureDraft($purchaseOrder);
         $manager->update($purchaseOrder, $request->validated());
         $purchaseOrder = $purchaseOrder->fresh();
         $message = $purchaseOrder->status === 'approved'
@@ -135,12 +134,10 @@ class PurchaseOrderController extends Controller
             ->with('status', $purchaseOrder->status === 'approved' ? 'Purchase order saved and approved.' : 'Purchase order saved as draft.');
     }
 
-    public function destroy(int $purchaseOrder): RedirectResponse
+    public function destroy(int $purchaseOrder, PurchaseOrderManager $manager): RedirectResponse
     {
         $purchaseOrder = PurchaseOrder::findOrFail($purchaseOrder);
-        $this->ensureDraft($purchaseOrder);
-        $orderNumber = $purchaseOrder->order_number;
-        $purchaseOrder->delete();
+        $orderNumber = $manager->delete($purchaseOrder);
         $this->activities->addActivityForCurrentUser(
             'purchase_order',
             (int) $purchaseOrder->getKey(),

@@ -51,6 +51,13 @@ class SalesOrderManager
     public function update(SalesOrder $salesOrder, array $data): SalesOrder
     {
         return DB::connection('tenant')->transaction(function () use ($salesOrder, $data): SalesOrder {
+            $salesOrder = SalesOrder::query()
+                ->whereKey($salesOrder->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($salesOrder->status === 'draft', 403, 'Only draft sales orders can be changed.');
+
             $customer = Customer::query()->findOrFail($data['customer_id']);
             [$supplyType, $placeOfSupply] = $this->resolveTaxContext($customer, $data);
 
@@ -75,6 +82,23 @@ class SalesOrderManager
             $this->updateTotals($salesOrder);
 
             return $salesOrder;
+        });
+    }
+
+    public function delete(SalesOrder $salesOrder): string
+    {
+        return DB::connection('tenant')->transaction(function () use ($salesOrder): string {
+            $salesOrder = SalesOrder::query()
+                ->whereKey($salesOrder->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($salesOrder->status === 'draft', 403, 'Only draft sales orders can be changed.');
+
+            $orderNumber = $salesOrder->order_number;
+            $salesOrder->delete();
+
+            return $orderNumber;
         });
     }
 

@@ -46,7 +46,9 @@ class ValveModelDataTableController extends Controller
 
         $models = $query->orderBy($orderColumn, $orderDirection)->orderBy('id')
             ->skip((int) ($validated['start'] ?? 0))
-            ->take((int) ($validated['length'] ?? 10))->get();
+            ->take((int) ($validated['length'] ?? 10))
+            ->withExists(['dimensions', 'bomTemplates'])
+            ->get();
 
         return response()->json([
             'draw' => (int) ($validated['draw'] ?? 0),

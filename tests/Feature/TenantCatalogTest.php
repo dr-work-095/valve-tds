@@ -660,7 +660,14 @@ class TenantCatalogTest extends TestCase
             'At least one dimension row is required.',
             'At least one BOM row is required.',
         ], $readiness->missingRequirements($model));
+        tenancy()->end();
+        $this->actingAs($admin, 'web')
+            ->getJson(route('tenant.valve-models.data', ['start' => 0, 'length' => 10]))
+            ->assertOk()
+            ->assertJsonPath('data.0.readiness_missing.0', 'At least one dimension row is required.')
+            ->assertJsonPath('data.0.readiness_missing.1', 'At least one BOM row is required.');
 
+        tenancy()->initialize($tenant);
         ValveDimension::create([
             'valve_model_id' => $model->id,
             'size_inch' => '3"',

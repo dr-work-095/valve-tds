@@ -34,6 +34,26 @@ class AdminPlanManagementTest extends TestCase
         $this->assertSame(1, $plan->interval_count);
     }
 
+    public function test_duplicate_plan_names_generate_unique_codes(): void
+    {
+        $admin = $this->createAdmin();
+
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.plans.store'), $this->planPayload([
+                'name' => 'Monthly Plan',
+            ]))
+            ->assertRedirect();
+
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.plans.store'), $this->planPayload([
+                'name' => 'Monthly Plan',
+            ]))
+            ->assertRedirect();
+
+        $this->assertModelExists(Plan::where('code', 'monthly-plan')->firstOrFail());
+        $this->assertModelExists(Plan::where('code', 'monthly-plan-2')->firstOrFail());
+    }
+
     public function test_sales_cannot_access_or_create_catalog_plans(): void
     {
         $sales = $this->createAdmin(AdminRole::Sales);

@@ -22,6 +22,7 @@ use App\Support\DatasheetSnapshotBuilder;
 use App\Support\TenantPlanLimits;
 use App\Support\UserActivityService;
 use App\Support\ValveModelReadiness;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -341,24 +342,15 @@ class DatasheetController extends Controller
                 $documentNumber = 'TDS-'.now()->format('Y-m').'-'.str_pad((string) (GeneratedDatasheet::count() + 1), 4, '0', STR_PAD_LEFT);
             }
 
-            $base = $documentNumber;
-            $suffix = 1;
-            while (GeneratedDatasheet::where('document_number', $base)->where('revision', $validated['document_revision'])->exists()) {
-                $base = $documentNumber.'-'.$suffix;
-                $suffix++;
-            }
-
-            $datasheet = GeneratedDatasheet::create([
+            $datasheet = $this->createWithUniqueDocumentRevision([
                 'created_by_user_id' => (int) Auth::guard('web')->id(),
                 'valve_model_id' => (int) $validated['valve_model_id'],
                 'customer_id' => isset($validated['customer_id']) ? (int) $validated['customer_id'] : null,
-                'document_number' => $base,
-                'revision' => $validated['document_revision'],
                 'client_name' => $validated['client_name'],
                 'project_reference' => $validated['project_reference'] ?? null,
                 'selected_specs' => $snapshot,
                 'status' => 'queued',
-            ]);
+            ], $documentNumber, $validated['document_revision']);
 
             GenerateDatasheetPdfJob::dispatch(
                 (int) $tenant->getKey(),
@@ -414,7 +406,7 @@ class DatasheetController extends Controller
                 ->map(fn (GeneratedDatasheet $row): int => (int) filter_var($row->revision, FILTER_SANITIZE_NUMBER_INT))
                 ->max();
 
-            return GeneratedDatasheet::create([
+            return $this->createWithUniqueRevision([
                 ...$locked->only([
                     'created_by_user_id',
                     'valve_model_id',
@@ -426,9 +418,8 @@ class DatasheetController extends Controller
                     'selected_specs',
                 ]),
                 'parent_datasheet_id' => $rootId,
-                'revision' => 'Rev '.$nextRevision,
                 'status' => 'queued',
-            ]);
+            ], $nextRevision);
         });
 
         GenerateDatasheetPdfJob::dispatch(
@@ -496,6 +487,76 @@ class DatasheetController extends Controller
         );
 
         return redirect()->route('tenant.datasheets.index')->with('status', 'PDF generation retry queued.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function createWithUniqueDocumentRevision(
+        array $attributes,
+        string $documentNumber,
+        string $revision,
+    ): GeneratedDatasheet {
+        $candidate = $documentNumber;
+        $suffix = 1;
+
+        while (true) {
+            try {
+                return DB::connection('tenant')->transaction(function () use ($attributes, $candidate, $revision): GeneratedDatasheet {
+                    return GeneratedDatasheet::create([
+                        ...$attributes,
+                        'document_number' => $candidate,
+                        'revision' => $revision,
+                    ]);
+                });
+            } catch (UniqueConstraintViolationException $exception) {
+                $isDocumentRevisionCollision = in_array('document_number', $exception->columns, true)
+                    || in_array('revision', $exception->columns, true)
+                    || str_contains(strtolower((string) $exception->index), 'document_revision')
+                    || str_contains(strtolower($exception->getMessage()), 'generated_datasheets_document_revision_unique')
+                    || str_contains(strtolower($exception->getMessage()), 'document_number')
+                    || str_contains(strtolower($exception->getMessage()), 'revision');
+
+                if (! $isDocumentRevisionCollision) {
+                    throw $exception;
+                }
+
+                $candidate = $documentNumber.'-'.$suffix;
+                $suffix++;
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function createWithUniqueRevision(array $attributes, int $revisionNumber): GeneratedDatasheet
+    {
+        while (true) {
+            $revision = 'Rev '.$revisionNumber;
+
+            try {
+                return DB::connection('tenant')->transaction(function () use ($attributes, $revision): GeneratedDatasheet {
+                    return GeneratedDatasheet::create([
+                        ...$attributes,
+                        'revision' => $revision,
+                    ]);
+                });
+            } catch (UniqueConstraintViolationException $exception) {
+                $isDocumentRevisionCollision = in_array('document_number', $exception->columns, true)
+                    || in_array('revision', $exception->columns, true)
+                    || str_contains(strtolower((string) $exception->index), 'document_revision')
+                    || str_contains(strtolower($exception->getMessage()), 'generated_datasheets_document_revision_unique')
+                    || str_contains(strtolower($exception->getMessage()), 'document_number')
+                    || str_contains(strtolower($exception->getMessage()), 'revision');
+
+                if (! $isDocumentRevisionCollision) {
+                    throw $exception;
+                }
+
+                $revisionNumber++;
+            }
+        }
     }
 
     private function buildSnapshot(array $validated, DatasheetSnapshotBuilder $snapshotBuilder): array

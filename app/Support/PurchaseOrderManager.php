@@ -48,6 +48,13 @@ class PurchaseOrderManager
     public function update(PurchaseOrder $purchaseOrder, array $data): PurchaseOrder
     {
         return DB::connection('tenant')->transaction(function () use ($purchaseOrder, $data): PurchaseOrder {
+            $purchaseOrder = PurchaseOrder::query()
+                ->whereKey($purchaseOrder->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($purchaseOrder->status === 'draft', 403, 'Only draft purchase orders can be changed.');
+
             $supplier = Customer::query()->findOrFail($data['supplier_id']);
             [$supplyType, $placeOfSupply] = $this->resolveTaxContext($supplier, $data);
 
@@ -69,6 +76,23 @@ class PurchaseOrderManager
             $this->updateTotals($purchaseOrder);
 
             return $purchaseOrder;
+        });
+    }
+
+    public function delete(PurchaseOrder $purchaseOrder): string
+    {
+        return DB::connection('tenant')->transaction(function () use ($purchaseOrder): string {
+            $purchaseOrder = PurchaseOrder::query()
+                ->whereKey($purchaseOrder->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless($purchaseOrder->status === 'draft', 403, 'Only draft purchase orders can be changed.');
+
+            $orderNumber = $purchaseOrder->order_number;
+            $purchaseOrder->delete();
+
+            return $orderNumber;
         });
     }
 
