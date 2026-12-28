@@ -92,7 +92,7 @@
                         <span class="mkt-step-num">{{ $report['number'] }}</span>
                         <h3 class="mkt-card-title">{{ $report['title'] }}</h3>
                         <p class="mkt-card-text">{{ $report['description'] }}</p>
-                        <span style="display: inline-flex; margin-top: 1.25rem; font-size: 0.875rem; font-weight: 800; color: #020617;">View report &rarr;</span>
+                        <span class="mkt-feature-link">View report &rarr;</span>
                     </a>
                 @endforeach
             </div>

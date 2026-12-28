@@ -8,192 +8,194 @@
     <title>ValveDesk · Valve datasheets, orders &amp; reports</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="mkt-body mkt-theme-blue">
-    <div class="mkt-shell">
-        <div class="mkt-bg-top"></div>
-        <div class="mkt-blob-left"></div>
-        <div class="mkt-blob-right"></div>
-
+<body class="guest-body">
+    <div class="guest-shell">
         <x-public-navigation />
 
-        <main class="mkt-container">
-            <div class="mkt-hero mkt-hero--home">
-                <section>
-                    <div class="mkt-pill-badge">
-                        <span class="mkt-pill-dot"></span>
-                        For valve manufacturers &amp; traders
-                    </div>
-                    <h1 class="mkt-h1">
-                        Datasheets &amp; orders, <span>made simple.</span>
-                    </h1>
-                    <p class="mkt-lead">
-                        Manage valve datasheets, sales orders, purchase orders, challans, and GST reports in one clean workspace.
-                    </p>
-                    <div class="mkt-hero-actions">
-                        <a href="{{ route('login') }}" class="mkt-btn-primary">
-                            Sign in to workspace
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                <path d="M5 12h14m-5-5 5 5-5 5"/>
-                            </svg>
-                        </a>
-                        <a href="#features" class="mkt-btn-secondary">Explore features</a>
-                    </div>
-                    <div class="mkt-benefit-pills">
-                        <span class="mkt-benefit-pill"><span class="mkt-dot-blue"></span>Datasheets &amp; PDFs</span>
-                        <span class="mkt-benefit-pill"><span class="mkt-dot-emerald"></span>SO &amp; PO tracking</span>
-                        <span class="mkt-benefit-pill"><span class="mkt-dot-cyan"></span>GST-ready reports</span>
-                    </div>
-                </section>
+        <main>
+            <section class="guest-container guest-hero">
+                <div class="guest-eyebrow-pill">
+                    <span class="guest-eyebrow-dot"></span>
+                    For valve manufacturers &amp; traders
+                </div>
+                <h1 class="guest-hero-title">
+                    One workspace for <span>datasheets, orders &amp; reports</span>
+                </h1>
+                <p class="guest-hero-lead">
+                    Create valve technical datasheets, track sales and purchase orders, record challans, and check GST reports — all in one simple place.
+                </p>
+                <div class="guest-hero-actions">
+                    <a href="{{ route('login') }}" class="guest-btn-primary">
+                        Sign in to workspace
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M5 12h14m-5-5 5 5-5 5"/>
+                        </svg>
+                    </a>
+                    <a href="#features" class="guest-btn-secondary">Explore features</a>
+                </div>
+                <div class="guest-trust-row">
+                    <span class="guest-trust-item"><span class="guest-trust-check">✓</span>Datasheets &amp; revisions</span>
+                    <span class="guest-trust-item"><span class="guest-trust-check">✓</span>Sales &amp; purchase tracking</span>
+                    <span class="guest-trust-item"><span class="guest-trust-check">✓</span>GST-ready CSV reports</span>
+                </div>
+            </section>
 
-                <section class="mkt-preview-wrap" aria-label="ValveDesk workspace preview">
-                    <div class="mkt-preview-glow"></div>
-                    <div class="mkt-preview-card">
-                        <div class="mkt-preview-head">
-                            <div>
-                                <p class="mkt-kv-label mkt-preview-title">Datasheet workspace</p>
-                                <p class="mkt-kv-label">Document overview</p>
-                            </div>
-                            <span class="mkt-badge-ready">Ready</span>
+            <section class="guest-container guest-mockup-wrap" aria-label="ValveDesk workspace preview">
+                <div class="guest-mockup">
+                    <div class="guest-mockup-bar">
+                        <div class="guest-mockup-dots" aria-hidden="true">
+                            <span></span><span></span><span></span>
                         </div>
-                        <div class="mkt-preview-body">
-                            <div class="mkt-preview-subcard">
-                                <div class="mkt-preview-subcard-head">
-                                    <div>
-                                        <p class="mkt-eyebrow mkt-preview-eyebrow">Technical datasheet</p>
-                                        <h2 class="mkt-preview-doc-title">Control Valve</h2>
-                                        <p class="mkt-kv-label mkt-preview-doc-ref">VD-CS-001 · Revision 02</p>
-                                    </div>
-                                    <span class="mkt-brand-icon mkt-preview-doc-icon">
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                                            <path d="M3 8h5l3-3h2l3 3h5v8h-5l-3 3h-2l-3-3H3z"/>
-                                            <path d="M8 8v8m8-8v8"/>
-                                        </svg>
-                                    </span>
+                        <div class="guest-mockup-url">valvedesk.in / sales-orders</div>
+                        <span class="guest-mockup-badge">Live workspace</span>
+                    </div>
+                    <div class="guest-mockup-body">
+                        <div class="guest-mockup-sidebar" aria-hidden="true">
+                            <span class="guest-mockup-nav">Dashboard</span>
+                            <span class="guest-mockup-nav">Datasheets</span>
+                            <span class="guest-mockup-nav is-active">Sales orders</span>
+                            <span class="guest-mockup-nav">Purchase orders</span>
+                            <span class="guest-mockup-nav">Contacts</span>
+                            <span class="guest-mockup-nav">Reports</span>
+                        </div>
+                        <div class="guest-mockup-main">
+                            <div class="guest-mockup-kpis">
+                                <div class="guest-mockup-kpi">
+                                    <p class="guest-mockup-kpi-label">Approved sales</p>
+                                    <p class="guest-mockup-kpi-val">₹ 18,97,334</p>
+                                    <p class="guest-mockup-kpi-sub">24 orders this month</p>
                                 </div>
-                                <div class="mkt-kv-grid">
-                                    <div><p class="mkt-kv-label">Valve type</p><p class="mkt-kv-val">Globe control</p></div>
-                                    <div><p class="mkt-kv-label">Line size</p><p class="mkt-kv-val">2 inch</p></div>
-                                    <div><p class="mkt-kv-label">Pressure class</p><p class="mkt-kv-val">ASME 300</p></div>
-                                    <div><p class="mkt-kv-label">Status</p><p class="mkt-kv-val">Ready to share</p></div>
+                                <div class="guest-mockup-kpi">
+                                    <p class="guest-mockup-kpi-label">Pending dispatch</p>
+                                    <p class="guest-mockup-kpi-val">6 orders</p>
+                                    <p class="guest-mockup-kpi-sub">Ready for challan</p>
                                 </div>
-                                <div class="mkt-progress-track">
-                                    <div class="mkt-progress-fill" style="width: 100%;"></div>
+                                <div class="guest-mockup-kpi">
+                                    <p class="guest-mockup-kpi-label">Datasheets made</p>
+                                    <p class="guest-mockup-kpi-val">48 PDFs</p>
+                                    <p class="guest-mockup-kpi-sub">All revisions saved</p>
                                 </div>
-                                <div class="mkt-progress-meta">
-                                    <span>Datasheet complete</span>
-                                    <strong>100%</strong>
+                            </div>
+                            <div class="guest-mockup-table">
+                                <div class="guest-mockup-row guest-mockup-row--head">
+                                    <span>Order no.</span>
+                                    <span>Customer</span>
+                                    <span>Amount</span>
+                                    <span>Status</span>
+                                </div>
+                                <div class="guest-mockup-row">
+                                    <strong>SO-2026-014</strong>
+                                    <span>Flow Control Industries</span>
+                                    <span>₹ 1,45,200</span>
+                                    <span class="guest-pill guest-pill--green">Dispatched</span>
+                                </div>
+                                <div class="guest-mockup-row">
+                                    <strong>SO-2026-015</strong>
+                                    <span>Apex Valve Solutions</span>
+                                    <span>₹ 82,450</span>
+                                    <span class="guest-pill guest-pill--blue">In Production</span>
+                                </div>
+                                <div class="guest-mockup-row">
+                                    <strong>SO-2026-016</strong>
+                                    <span>Precision Piping Ltd</span>
+                                    <span>₹ 2,18,900</span>
+                                    <span class="guest-pill guest-pill--amber">Ready</span>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </section>
-            </div>
-
-            <section id="features" class="mkt-section mkt-section--top-border" aria-labelledby="features-heading">
-                <div class="mkt-split">
-                    <div>
-                        <p class="mkt-eyebrow">Everything in one place</p>
-                        <h2 id="features-heading" class="mkt-h2">Built for daily valve sales, engineering, and purchase work</h2>
-                        <p class="mkt-p">Stop switching between spreadsheets and Word files. Keep valve models, customer orders, supplier POs, and reports connected.</p>
-                    </div>
-                    <div class="mkt-feature-list">
-                        <article class="mkt-feature-row">
-                            <div class="mkt-card-icon mkt-theme-blue">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h5M8 16h7"/><path d="m14.5 10 4-4 2 2-4 4"/></svg>
-                            </div>
-                            <div>
-                                <h3 class="mkt-card-title mkt-feature-title">Valve datasheets &amp; PDFs</h3>
-                                <p class="mkt-card-text">Pick a saved valve model, fill project details, track revisions, and download a clean customer-ready PDF in seconds.</p>
-                                <a href="{{ route('features.show', ['feature' => 'datasheets']) }}" class="mkt-feature-link">
-                                    Learn more
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
-                                </a>
-                            </div>
-                        </article>
-                        <article class="mkt-feature-row">
-                            <div class="mkt-card-icon mkt-theme-cyan">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h12l2 3v15l-3-2-3 2-3-2-3 2-3-2V6z"/><path d="M9 9h6M9 13h6"/></svg>
-                            </div>
-                            <div>
-                                <h3 class="mkt-card-title mkt-feature-title">Sales orders &amp; challans</h3>
-                                <p class="mkt-card-text">Create GST sales orders, track production and dispatch status step by step, and record delivery challans against each item.</p>
-                                <a href="{{ route('features.show', ['feature' => 'sales-orders']) }}" class="mkt-feature-link">
-                                    Learn more
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
-                                </a>
-                            </div>
-                        </article>
-                        <article class="mkt-feature-row">
-                            <div class="mkt-card-icon mkt-theme-emerald">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M3 4h2l2.4 10.5a2 2 0 0 0 2 1.5h7.8a2 2 0 0 0 2-1.6L21 7H6"/></svg>
-                            </div>
-                            <div>
-                                <h3 class="mkt-card-title mkt-feature-title">Purchase orders &amp; goods receipts</h3>
-                                <p class="mkt-card-text">Raise POs for materials or outsourcing, link them to sales orders, and record accepted and rejected qty on arrival.</p>
-                                <a href="{{ route('features.show', ['feature' => 'purchase-orders']) }}" class="mkt-feature-link">
-                                    Learn more
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
-                                </a>
-                            </div>
-                        </article>
-                        <article class="mkt-feature-row">
-                            <div class="mkt-card-icon mkt-theme-violet">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
-                            </div>
-                            <div>
-                                <h3 class="mkt-card-title mkt-feature-title">Order &amp; GST reports</h3>
-                                <p class="mkt-card-text">See pending deliveries, overdue items, supplier spend, HSN/SAC tax summaries, and export any table directly to CSV.</p>
-                                <a href="{{ route('features.show', ['feature' => 'reports']) }}" class="mkt-feature-link">
-                                    Learn more
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
-                                </a>
-                            </div>
-                        </article>
                     </div>
                 </div>
             </section>
 
-            <section id="how-it-works" class="mkt-section" aria-labelledby="how-it-works-heading">
-                <div class="mkt-dark-band mkt-split">
-                    <div>
-                        <p class="mkt-eyebrow mkt-dark-eyebrow">How it works</p>
-                        <h2 id="how-it-works-heading" class="mkt-h2">From catalog setup to dispatch in three simple steps</h2>
-                        <p class="mkt-p">Set up your valve models once, then create accurate datasheets and orders faster every day.</p>
+            <section id="features" class="guest-container guest-section" aria-labelledby="features-heading">
+                <div class="guest-section-head">
+                    <p class="guest-section-kicker">Features</p>
+                    <h2 id="features-heading" class="guest-section-title">Everything your valve business needs daily</h2>
+                    <p class="guest-section-desc">Replace scattered Excel sheets and Word files with four connected modules built for real shop-floor and office work.</p>
+                </div>
+                <div class="guest-bento">
+                    <article class="guest-feature-card">
+                        <div class="guest-feature-icon guest-feature-icon--blue">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h5M8 16h7"/><path d="m14.5 10 4-4 2 2-4 4"/></svg>
+                        </div>
+                        <h3 class="guest-feature-title">Valve datasheets &amp; PDFs</h3>
+                        <p class="guest-feature-text">Start from a saved valve model, fill operating details, keep every revision, and download a clean PDF ready to send to customers.</p>
+                        <a href="{{ route('features.show', ['feature' => 'datasheets']) }}" class="guest-feature-cta">
+                            Explore datasheets
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+                        </a>
+                    </article>
+
+                    <article class="guest-feature-card">
+                        <div class="guest-feature-icon guest-feature-icon--cyan">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h12l2 3v15l-3-2-3 2-3-2-3 2-3-2V6z"/><path d="M9 9h6M9 13h6"/></svg>
+                        </div>
+                        <h3 class="guest-feature-title">Sales orders &amp; challans</h3>
+                        <p class="guest-feature-text">Raise GST sales orders, update order status from production to dispatch, and record delivery challans item by item.</p>
+                        <a href="{{ route('features.show', ['feature' => 'sales-orders']) }}" class="guest-feature-cta">
+                            Explore sales orders
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+                        </a>
+                    </article>
+
+                    <article class="guest-feature-card">
+                        <div class="guest-feature-icon guest-feature-icon--green">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M3 4h2l2.4 10.5a2 2 0 0 0 2 1.5h7.8a2 2 0 0 0 2-1.6L21 7H6"/></svg>
+                        </div>
+                        <h3 class="guest-feature-title">Purchase orders &amp; goods receipts</h3>
+                        <p class="guest-feature-text">Create POs for raw materials or outsourcing, link them directly to sales orders, and log accepted and rejected qty on arrival.</p>
+                        <a href="{{ route('features.show', ['feature' => 'purchase-orders']) }}" class="guest-feature-cta">
+                            Explore purchase orders
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+                        </a>
+                    </article>
+
+                    <article class="guest-feature-card">
+                        <div class="guest-feature-icon guest-feature-icon--violet">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+                        </div>
+                        <h3 class="guest-feature-title">Order &amp; GST reports</h3>
+                        <p class="guest-feature-text">Check pending deliveries, overdue items, supplier spend, HSN/SAC tax summaries, and export any table directly to CSV.</p>
+                        <a href="{{ route('features.show', ['feature' => 'reports']) }}" class="guest-feature-cta">
+                            Explore reports
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+                        </a>
+                    </article>
+                </div>
+            </section>
+
+            <section id="how-it-works" class="guest-section guest-steps-band" aria-labelledby="how-it-works-heading">
+                <div class="guest-container">
+                    <div class="guest-section-head">
+                        <p class="guest-section-kicker">How it works</p>
+                        <h2 id="how-it-works-heading" class="guest-section-title">Up and running in three simple steps</h2>
+                        <p class="guest-section-desc">Set up your catalog once, then prepare datasheets and orders faster every single day.</p>
                     </div>
-                    <ol class="mkt-step-list mkt-dark-step-list">
-                        <li class="mkt-feature-row mkt-dark-step-row">
-                            <span class="mkt-step-num mkt-dark-step-num">01</span>
-                            <div>
-                                <h3 class="mkt-dark-step-title">Add your models &amp; contacts</h3>
-                                <p class="mkt-dark-step-text">Save valve models, dimensions, materials, tax slabs, and customer/supplier details once for your whole team.</p>
-                            </div>
+                    <ol class="guest-steps-grid">
+                        <li class="guest-step-card">
+                            <span class="guest-step-badge">01</span>
+                            <h3 class="guest-step-title">Add models &amp; contacts</h3>
+                            <p class="guest-step-text">Save your valve models, dimensions, materials, tax slabs, and customer/supplier details in one place.</p>
                         </li>
-                        <li class="mkt-feature-row mkt-dark-step-row">
-                            <span class="mkt-step-num mkt-dark-step-num">02</span>
-                            <div>
-                                <h3 class="mkt-dark-step-title">Create datasheets &amp; orders</h3>
-                                <p class="mkt-dark-step-text">Generate revised TDS sheets and raise GST-calculated sales or purchase orders with live totals.</p>
-                            </div>
+                        <li class="guest-step-card">
+                            <span class="guest-step-badge">02</span>
+                            <h3 class="guest-step-title">Create sheets &amp; orders</h3>
+                            <p class="guest-step-text">Generate revised technical datasheets and GST-calculated sales or purchase orders with live totals.</p>
                         </li>
-                        <li class="mkt-feature-row mkt-dark-step-row">
-                            <span class="mkt-step-num mkt-dark-step-num">03</span>
-                            <div>
-                                <h3 class="mkt-dark-step-title">Track delivery &amp; review reports</h3>
-                                <p class="mkt-dark-step-text">Update order status, record challans or goods receipts, and check pending balances anytime.</p>
-                            </div>
+                        <li class="guest-step-card">
+                            <span class="guest-step-badge">03</span>
+                            <h3 class="guest-step-title">Track delivery &amp; reports</h3>
+                            <p class="guest-step-text">Update order status, record challans or goods receipts, and check pending balances anytime.</p>
                         </li>
                     </ol>
                 </div>
             </section>
 
-            <section class="mkt-section mkt-section--flush-top" aria-labelledby="workspace-heading">
-                <div class="mkt-cta-soft">
-                    <div>
-                        <p class="mkt-eyebrow">Your company workspace</p>
-                        <h2 id="workspace-heading" class="mkt-h2 mkt-cta-soft-title">Ready to open your workspace?</h2>
-                        <p class="mkt-p mkt-cta-soft-text">Sign in to access your isolated company catalog, orders, datasheets, and reports.</p>
-                    </div>
-                    <a href="{{ route('login') }}" class="mkt-btn-primary">
+            <section class="guest-container guest-section" aria-labelledby="workspace-heading">
+                <div class="guest-cta-card">
+                    <h2 id="workspace-heading" class="guest-cta-title">Ready to open your workspace?</h2>
+                    <p class="guest-cta-text">Sign in to manage your company catalog, datasheets, orders, and GST reports in one secure place.</p>
+                    <a href="{{ route('login') }}" class="guest-btn-primary">
                         Sign in to ValveDesk
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
                     </a>
@@ -201,9 +203,9 @@
             </section>
         </main>
 
-        <footer class="mkt-container mkt-footer">
+        <footer class="guest-container guest-footer">
             <p>&copy; {{ date('Y') }} ValveDesk</p>
-            <nav class="mkt-footer-links" aria-label="Footer navigation">
+            <nav class="guest-footer-links" aria-label="Footer navigation">
                 <a href="{{ route('features.show', ['feature' => 'datasheets']) }}">Datasheets</a>
                 <a href="{{ route('features.show', ['feature' => 'sales-orders']) }}">Sales Orders</a>
                 <a href="{{ route('features.show', ['feature' => 'purchase-orders']) }}">Purchase Orders</a>

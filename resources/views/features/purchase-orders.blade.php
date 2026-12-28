@@ -140,7 +140,7 @@
                         'Reports for supplier spend',
                     ] as $benefit)
                         <li class="mkt-dark-item">
-                            <span class="mkt-dark-check" style="background: #22d3ee; color: #020617;">✓</span>
+                            <span class="mkt-dark-check">✓</span>
                             {{ $benefit }}
                         </li>
                     @endforeach

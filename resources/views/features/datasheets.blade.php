@@ -55,7 +55,7 @@
                                     <p class="mkt-kv-val" style="font-size: 1.25rem; margin-top: 0.5rem;">Globe Control Valve</p>
                                     <p class="mkt-kv-label" style="color: #475569; margin-top: 0.25rem;">Apex Process Systems · Project APS-42</p>
                                 </div>
-                                <span class="mkt-brand-icon" style="background: #020617; box-shadow: none;">
+                                <span class="mkt-brand-icon mkt-preview-doc-icon">
                                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="16" cy="12" r="2" fill="currentColor" stroke="none"/></svg>
                                 </span>
                             </div>
@@ -140,7 +140,7 @@
                         'Retry generation if a PDF needs to be recreated',
                     ] as $point)
                         <p class="mkt-dark-item" style="margin: 0;">
-                            <span class="mkt-dark-check" style="background: #22d3ee; color: #020617;">✓</span>
+                            <span class="mkt-dark-check">✓</span>
                             {{ $point }}
                         </p>
                     @endforeach
