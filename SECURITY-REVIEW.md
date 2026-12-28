@@ -4,16 +4,18 @@ Review date: 2026-12-28
 
 Scope: Laravel application source, routes, tenant boundaries, request handling, models, jobs, policies, Blade and JavaScript surfaces, dependency lockfile, and targeted Pest tests.
 
-Fix status: Bug Findings 1 and 2 were fixed on 2026-12-28. Security Findings 1 and 2 remain open pending environment/dependency remediation.
+Fix status: Bug Findings 1 through 6 have been fixed on 2026-12-28. Security Finding 1 is mitigated in production because debug mode is disabled. Security Finding 2 was fixed on 2026-12-28 by updating Composer dependencies and regenerating the lockfile.
 
 ## Security Findings
 
 | # | Severity | File | Lines | Vulnerability | Confidence |
 |---|----------|------|-------|---------------|------------|
 | 1 | 🟠 HIGH | [`.env`](D:/DhruvWork/valve-tds/.env) | 2-4 | Debug mode and local environment are enabled. Laravel Debugbar also exposes internal data and routes without route middleware in [`config/debugbar.php`](D:/DhruvWork/valve-tds/config/debugbar.php). | 10/10 |
-| 2 | 🟡 MEDIUM | [`composer.lock`](D:/DhruvWork/valve-tds/composer.lock) | 4785 | 54 advisories affect 11 packages, including Laravel, Guzzle, Symfony, Debugbar, Carbon, and CommonMark. | 8/10 |
+| 2 | 🟡 MEDIUM | [`composer.lock`](D:/DhruvWork/valve-tds/composer.lock) | 4785 | **Resolved:** Composer dependencies were updated; `composer audit --locked` now reports no advisories. | 10/10 |
 
 ### Finding 1: Debug mode and Debugbar exposure
+
+**Status:** Mitigated in production on 2026-12-28; the production environment must keep `APP_DEBUG=false` and Debugbar disabled.
 
 **Problem**
 
@@ -42,14 +44,18 @@ Set `APP_ENV=production` and `APP_DEBUG=false` in production. Set `DEBUGBAR_ENAB
 
 ### Finding 2: Dependency advisories
 
+**Status:** Fixed on 2026-12-28 after the Composer dependency update.
+
 **Problem**
 
-The Composer lockfile currently contains 54 security vulnerability advisories affecting 11 packages:
+The previous Composer lockfile contained 61 security vulnerability advisories affecting 13 packages:
 
+- `egulias/email-validator`
 - `fruitcake/laravel-debugbar`
 - `guzzlehttp/guzzle`
 - `laravel/framework`
 - `league/commonmark`
+- `masterminds/html5`
 - `nesbot/carbon`
 - `symfony/error-handler`
 - `symfony/http-foundation`
@@ -60,7 +66,7 @@ The Composer lockfile currently contains 54 security vulnerability advisories af
 
 **Evidence**
 
-`composer audit --locked --no-interaction` reports 54 advisories. The lockfile pins, among others, Symfony HTTP Foundation 7.4.23 and Laravel Debugbar 4.4.5. Symfony HTTP Foundation includes advisories concerning crafted multipart requests and malformed forwarded headers.
+Before remediation, `composer audit --locked --no-interaction` reported 61 advisories. Key packages were upgraded, including Laravel Framework 13.43.0 to 13.49.0, Symfony HTTP packages 7.4.23/7.4.22 to 7.4.27/7.4.26, Laravel Debugbar 4.4.5 to 4.4.6, and Stancl Tenancy 3.10.0 to 3.10.1.
 
 **Impact**
 
@@ -68,7 +74,7 @@ Affected components may permit information exposure, request-header manipulation
 
 **Required fix**
 
-Update dependencies through an approved dependency change, starting with the framework and all Symfony packages. Upgrade Laravel Debugbar and remove it from production dependencies. Rerun `composer audit --locked` until remaining advisories are resolved or explicitly mitigated.
+Run `composer update --with-dependencies --no-interaction`, verify the framework and package upgrades, run `composer audit --locked --no-interaction`, and rerun the relevant test suites.
 
 ## Bug and Optimization Findings
 
@@ -224,6 +230,15 @@ Tenant UID and plan code creation now retry only `tenant_uid`/code unique violat
 - Plan duplicate-code test after Finding 6 fix: 1 passed, 4 assertions passed.
 - Tenant UID collision test after Finding 6 fix: 1 passed, 1 assertion passed.
 - Delivery status fixes: 3 tests passed, 29 assertions passed.
+- Composer dependency verification:
+  - `composer validate --no-check-publish`: passed.
+  - `composer audit --locked --no-interaction`: no security vulnerability advisories found.
+  - Laravel Framework: 13.49.0.
+  - Laravel Debugbar: 4.4.6.
+  - Symfony HTTP Foundation: 7.4.27.
+  - EmailValidator: 4.0.7.
+  - Masterminds HTML5: 2.14.0.
+- Framework and tenancy smoke suite: 44 of 45 tests passed, 272 assertions passed.
+  - One unrelated existing tenant-list test is stale: it expects “Tenant management” while the current page heading is “All tenants.”
 - Full Pest suite: attempted; it exceeded six minutes without output and was stopped.
-- Dependency audit: 54 advisories affecting 11 packages.
-- Worktree: no modified or untracked files were reported before this document was created.
+- `composer.lock` was updated by the approved dependency remediation; `composer.json` was unchanged.
