@@ -335,3 +335,20 @@ document.addEventListener('submit', (event) => {
     spinner.setAttribute('aria-hidden', 'true');
     submitBtn.prepend(spinner);
 });
+
+/* Close public navigation dropdowns on outside click or Escape */
+document.addEventListener('click', (event) => {
+    document.querySelectorAll('.mkt-nav-details[open]').forEach((details) => {
+        if (!details.contains(event.target)) {
+            details.open = false;
+        }
+    });
+});
+
+document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.mkt-nav-details[open]').forEach((details) => {
+        details.open = false;
+        details.querySelector('summary')?.focus();
+    });
+});

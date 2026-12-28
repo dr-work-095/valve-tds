@@ -4,23 +4,24 @@
         || (request()->routeIs('features.show') && request()->route('feature') === 'reports');
 @endphp
 
-<header class="mkt-container mkt-header">
-    <a href="{{ route('home') }}" class="mkt-brand" aria-label="ValveDesk home">
-        <span class="mkt-brand-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path d="M4 7h16M4 12h16M4 17h16"/>
-                <circle cx="8" cy="7" r="2" fill="currentColor" stroke="none"/>
-                <circle cx="16" cy="12" r="2" fill="currentColor" stroke="none"/>
-                <circle cx="10" cy="17" r="2" fill="currentColor" stroke="none"/>
-            </svg>
-        </span>
-        <span class="mkt-brand-text">Valve<span>Desk</span></span>
-    </a>
+<header class="mkt-header-wrap">
+    <div class="mkt-container mkt-header">
+        <a href="{{ route('home') }}" class="mkt-brand" aria-label="ValveDesk home">
+            <span class="mkt-brand-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M4 7h16M4 12h16M4 17h16"/>
+                    <circle cx="8" cy="7" r="2" fill="currentColor" stroke="none"/>
+                    <circle cx="16" cy="12" r="2" fill="currentColor" stroke="none"/>
+                    <circle cx="10" cy="17" r="2" fill="currentColor" stroke="none"/>
+                </svg>
+            </span>
+            <span class="mkt-brand-text">Valve<span>Desk</span></span>
+        </a>
 
-    <div class="mkt-header-right">
-        <nav class="mkt-nav" aria-label="Main navigation">
-            <details @if ($featuresActive) open @endif class="mkt-nav-details">
-                <summary aria-label="Features" class="mkt-nav-summary">
+        <div class="mkt-header-right">
+            <nav class="mkt-nav" aria-label="Main navigation">
+                <details class="mkt-nav-details">
+                    <summary aria-label="Features" @class(['mkt-nav-summary', 'is-active' => $featuresActive])>
                     <svg class="mkt-nav-mobile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                         <path d="M4 6h16M4 12h16M4 18h16"/>
                     </svg>
@@ -91,5 +92,6 @@
                 <path d="m9 18 6-6-6-6"/>
             </svg>
         </a>
+    </div>
     </div>
 </header>
