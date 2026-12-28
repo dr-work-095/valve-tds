@@ -160,15 +160,15 @@
         <section class="mkt-dark-band" aria-labelledby="report-details-title">
             <div class="mkt-split" style="align-items: center;">
                 <div>
-                    <p class="mkt-eyebrow" style="color: #93c5fd;">Good to know</p>
-                    <h2 id="report-details-title" class="mkt-h2">Private and practical</h2>
+                    <p class="mkt-eyebrow mkt-dark-eyebrow">Good to know</p>
+                    <h2 id="report-details-title" class="mkt-h2">Built for daily use</h2>
                 </div>
                 <ul class="mkt-grid-2 mkt-step-list">
                     @foreach ([
-                        'Only your company data is shown',
-                        'Date and status filters update the result',
-                        'Excel CSV files are ready to open',
-                        'PDF downloads use the same selected filters',
+                        'Date and status filters update every table',
+                        'CSV files open directly in Excel',
+                        'Click any order number to open full details',
+                        'Help icons explain every number clearly',
                     ] as $point)
                         <li class="mkt-dark-item">
                             <span class="mkt-dark-check">✓</span>

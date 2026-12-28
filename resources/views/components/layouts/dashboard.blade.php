@@ -113,6 +113,14 @@
                                             @if (request()->routeIs('admin.admin-users.create')) aria-current="page" @endif>Add admin user</a>
                                     </div>
                                 </div>
+
+                                <a href="{{ route('admin.seo-pages.index') }}"
+                                    @class(['nav-link', 'is-active' => request()->routeIs('admin.seo-pages.*')])
+                                    title="SEO pages"
+                                    @if (request()->routeIs('admin.seo-pages.*')) aria-current="page" @endif>
+                                    <i data-lucide="globe" class="nav-icon" aria-hidden="true"></i>
+                                    <span class="nav-label">SEO pages</span>
+                                </a>
                             @endif
                         </div>
                     @else

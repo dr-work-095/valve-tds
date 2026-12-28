@@ -8,9 +8,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="{{ $description }}">
-    <link rel="canonical" href="{{ url()->current() }}">
-    <title>{{ $pageTitle }}</title>
+    <x-seo-meta
+        :fallback-title="$pageTitle"
+        :fallback-description="$description"
+    />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="mkt-body">

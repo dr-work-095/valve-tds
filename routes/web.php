@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\PlanController;
+use App\Http\Controllers\Admin\SeoPageController;
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\TenantDataTableController;
 use App\Http\Controllers\Admin\TenantMetricsController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Admin\TenantSubscriptionController;
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PublicFeatureController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\Tenant\CompanySettingsController;
 use App\Http\Controllers\Tenant\CustomerController;
 use App\Http\Controllers\Tenant\CustomerDataTableController;
@@ -52,6 +54,9 @@ Route::get('/features/reports/{report}', [PublicFeatureController::class, 'repor
 Route::get('/features/{feature}', [PublicFeatureController::class, 'show'])
     ->name('features.show');
 
+Route::get('/sitemap.xml', [SitemapController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('seo.robots');
+
 Route::middleware('guest:web')->group(function () {
     Route::get('/login', [TenantSessionController::class, 'create'])->name('login');
     Route::post('/login', [TenantSessionController::class, 'store'])->middleware('throttle:6,1')->name('login.store');
@@ -77,6 +82,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('plans', PlanController::class)
             ->except(['show'])
             ->middleware('can:viewAny,App\\Models\\Plan');
+        Route::get('/seo-pages', [SeoPageController::class, 'index'])->name('seo-pages.index');
+        Route::get('/seo-pages/{seoPage}/edit', [SeoPageController::class, 'edit'])->name('seo-pages.edit');
+        Route::put('/seo-pages/{seoPage}', [SeoPageController::class, 'update'])->name('seo-pages.update');
         Route::get('/tenants/data', TenantDataTableController::class)->name('tenants.data');
         Route::get('/tenants/{tenant}/billing', [TenantSubscriptionController::class, 'show'])
             ->name('tenants.billing.show');

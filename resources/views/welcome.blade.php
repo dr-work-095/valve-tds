@@ -3,9 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="ValveDesk helps industrial valve companies manage datasheets, sales orders, purchase orders, deliveries, and reports in one workspace.">
-    <link rel="canonical" href="https://valvedesk.in">
-    <title>ValveDesk · Valve datasheets, orders &amp; reports</title>
+    <x-seo-meta
+        page-key="home"
+        fallback-title="ValveDesk · Valve datasheets, orders & reports"
+        fallback-description="ValveDesk helps industrial valve companies manage datasheets, sales orders, purchase orders, deliveries, and reports in one workspace."
+        fallback-canonical="https://valvedesk.in"
+    />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="guest-body">
