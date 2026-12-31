@@ -175,57 +175,97 @@
                 updateSelectedClient();
             }
 
+            function syncDimensionTomSelect(placeholderText, options = [], selectedValue = '', isDisabled = true) {
+                const ts = dimensionSelect.tomselect;
+                if (ts) {
+                    ts.clear(true);
+                    ts.clearOptions();
+                    ts.settings.placeholder = placeholderText;
+                    if (ts.input && ts.input.hasAttribute('placeholder')) {
+                        ts.input.setAttribute('placeholder', placeholderText);
+                    }
+                    const placeholderEl = ts.control?.querySelector('.items-placeholder');
+                    if (placeholderEl) {
+                        placeholderEl.textContent = placeholderText;
+                    }
+                    options.forEach((opt) => {
+                        ts.addOption({ value: String(opt.value), text: opt.text });
+                    });
+                    ts.refreshOptions(false);
+                    if (selectedValue && options.some((opt) => String(opt.value) === String(selectedValue))) {
+                        ts.setValue(String(selectedValue), true);
+                    }
+                    if (isDisabled) {
+                        ts.disable();
+                    } else {
+                        ts.enable();
+                    }
+                    return;
+                }
+
+                dimensionSelect.replaceChildren(new Option(placeholderText, ''));
+                options.forEach((opt) => {
+                    dimensionSelect.add(new Option(
+                        opt.text,
+                        opt.value,
+                        false,
+                        String(opt.value) === String(selectedValue),
+                    ));
+                });
+                dimensionSelect.disabled = isDisabled;
+            }
+
             async function loadDimensions() {
-                dimensionSelect.replaceChildren(new Option('Loading dimensions…', ''));
-                dimensionSelect.disabled = true;
+                syncDimensionTomSelect('Loading dimensions…', [], '', true);
                 updateNextButton();
                 dimensionError.classList.add('hidden');
 
-                if (!modelSelect.value) {
-                    dimensionSelect.replaceChildren(new Option('Select a valve model first', ''));
+                const modelValue = modelSelect?.tomselect?.getValue() || modelSelect.value;
+                if (!modelValue) {
+                    syncDimensionTomSelect('Select a valve model first', [], '', true);
                     updateNextButton();
                     return;
                 }
 
                 try {
-                    const response = await fetch(lookupUrl.replace('__MODEL__', encodeURIComponent(modelSelect.value)));
+                    const response = await fetch(lookupUrl.replace('__MODEL__', encodeURIComponent(modelValue)));
                     if (!response.ok) {
                         throw new Error('The valve dimensions could not be loaded.');
                     }
 
                     const data = await response.json();
-                    dimensionSelect.replaceChildren(new Option(
-                        data.dimensions.length ? 'Select a dimension' : 'No dimensions available',
-                        '',
-                    ));
-                    data.dimensions.forEach((dimension) => {
-                        const label = [
+                    const options = data.dimensions.map((dimension) => ({
+                        value: dimension.id,
+                        text: [
                             dimension.size_dn,
                             dimension.size_inch,
                             dimension.pressure_class,
                             dimension.end_connection,
-                        ].filter(Boolean).join(' / ');
-                        dimensionSelect.add(new Option(
-                            label,
-                            dimension.id,
-                            false,
-                            String(dimension.id) === oldDimensionId,
-                        ));
-                    });
-                    dimensionSelect.disabled = data.dimensions.length === 0;
+                        ].filter(Boolean).join(' / '),
+                    }));
+                    const placeholder = options.length ? 'Select a dimension' : 'No dimensions available';
+                    syncDimensionTomSelect(placeholder, options, oldDimensionId, options.length === 0);
                     updateNextButton();
                 } catch (error) {
                     console.error(error);
-                    dimensionSelect.replaceChildren(new Option('Unable to load dimensions', ''));
+                    syncDimensionTomSelect('Unable to load dimensions', [], '', true);
                     dimensionError.textContent = 'Unable to load dimensions. Please try selecting the model again.';
                     dimensionError.classList.remove('hidden');
                     updateNextButton();
                 }
             }
 
-            modelSelect.addEventListener('change', loadDimensions);
-            dimensionSelect.addEventListener('change', updateNextButton);
-            if (modelSelect.value) {
+            if (modelSelect?.tomselect) {
+                modelSelect.tomselect.on('change', loadDimensions);
+            } else {
+                modelSelect.addEventListener('change', loadDimensions);
+            }
+            if (dimensionSelect?.tomselect) {
+                dimensionSelect.tomselect.on('change', updateNextButton);
+            } else {
+                dimensionSelect.addEventListener('change', updateNextButton);
+            }
+            if (modelSelect?.tomselect?.getValue() || modelSelect.value) {
                 loadDimensions();
             }
         </script>

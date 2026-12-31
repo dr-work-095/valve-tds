@@ -54,19 +54,19 @@
                         <dd>{{ $pipeline['hold_rate'] }}% / {{ $pipeline['cancellation_rate'] }}%</dd>
                     </div>
                     <div>
-                        <dt>Approval to production start<x-metric-help text="Average days from approval to production start. A dash means no order has reached this stage yet." /></dt>
+                        <dt>Approved to start<x-metric-help text="Avg days from approval to production start. Dash = no data yet." /></dt>
                         <dd>{{ $pipeline['cycle_times']['approved_to_in_production'] !== null ? $pipeline['cycle_times']['approved_to_in_production'].' d' : '—' }}</dd>
                     </div>
                     <div>
-                        <dt>Production time<x-metric-help text="Average days taken to complete production once it starts. A dash means no order has completed production yet." /></dt>
+                        <dt>Production time<x-metric-help text="Avg days to finish production after start. Dash = no data yet." /></dt>
                         <dd>{{ $pipeline['cycle_times']['in_production_to_completed'] !== null ? $pipeline['cycle_times']['in_production_to_completed'].' d' : '—' }}</dd>
                     </div>
                     <div>
-                        <dt>Production done to ready to send<x-metric-help text="Average days from production complete to ready to send. A dash means no order has reached this stage yet." /></dt>
+                        <dt>Done to ready<x-metric-help text="Avg days from production done to ready. Dash = no data yet." /></dt>
                         <dd>{{ $pipeline['cycle_times']['completed_to_ready'] !== null ? $pipeline['cycle_times']['completed_to_ready'].' d' : '—' }}</dd>
                     </div>
                     <div>
-                        <dt>Ready to sent<x-metric-help text="Average days from ready to actually sent. A dash means no order has been sent yet." /></dt>
+                        <dt>Ready to sent<x-metric-help text="Avg days from ready to dispatched. Dash = no data yet." /></dt>
                         <dd>{{ $pipeline['cycle_times']['ready_to_dispatched'] !== null ? $pipeline['cycle_times']['ready_to_dispatched'].' d' : '—' }}</dd>
                     </div>
                 </dl>

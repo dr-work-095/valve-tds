@@ -1,33 +1,41 @@
 <dialog id="report-help-modal" class="app-dialog app-dialog--lg">
     <div class="app-dialog-header app-dialog-header--bar">
-        <h2 class="app-dialog-title">How these reports are calculated</h2>
+        <h2 class="app-dialog-title">Quick guide — How reports work</h2>
         <button type="button" data-close-modal="report-help-modal" class="app-dialog-close" aria-label="Close">&times;</button>
     </div>
     <div class="app-dialog-content report-help-stack">
-        <p><strong>Simple words:</strong> “Still to send” means ordered quantity minus sent quantity. “Still to receive” means ordered quantity minus accepted (good) quantity received. Rejected quantity is shown separately and does <strong>not</strong> reduce “still to receive” — the supplier must still send good material.</p>
+        <p><strong>Basic idea:</strong> All reports update instantly when you change the date, status, or customer/supplier in <strong>Filters</strong>. Hover over any small <strong>?</strong> icon for a quick one-line tip.</p>
+
         <div>
-            <h3 class="report-subheading">Items still to send / still to receive</h3>
+            <h3 class="report-subheading">Common questions</h3>
             <ul class="report-bullet-list">
-                <li>Only approved sales orders (not draft, cancelled or delivered) are counted for “still to send”.</li>
-                <li>Only approved purchase orders are counted for “still to receive”.</li>
-                <li>Value still to send/receive = item total × (pending quantity ÷ ordered quantity).</li>
-                <li>An item closed by the team (remaining quantity will not be sent/received) is not counted as pending.</li>
-                <li>Deliveries made before this feature was switched on are not recorded, so they show as still to send/receive until a challan is entered. This is intentional — please do not enter old challans again unless needed for stock reconciliation.</li>
+                <li><strong>What is “Pending qty”?</strong> Ordered qty minus qty already sent (for Sales) or good qty received (for Purchase).</li>
+                <li><strong>What is “Pending value”?</strong> Example: if 4 out of 10 valves are still pending, pending value is 40% of that item’s total.</li>
+                <li><strong>Does rejected qty reduce pending?</strong> <strong>No.</strong> Rejected material is tracked separately — the supplier still owes good qty.</li>
+                <li><strong>What happens when we close an item?</strong> Closed balance qty will no longer show as pending.</li>
+                <li><strong>Why is there a dash (—)?</strong> It means there is no data for that metric yet.</li>
             </ul>
         </div>
+
         <div>
-            <h3 class="report-subheading">Delivered on time %</h3>
-            <p class="mt-1">For fully sent items only: final challan date compared with promised delivery date (item date, else order date). Percentage of items sent on or before the promised date. Same logic for supplier side with goods receipt date vs expected date. A dash means no completed item yet.</p>
+            <h3 class="report-subheading">What each report page shows</h3>
+            <ul class="report-bullet-list">
+                <li><strong>Overview &amp; schedule:</strong> Order work progress, upcoming/late delivery dates, expected purchases, and drafts waiting for approval.</li>
+                <li><strong>Sales analytics:</strong> Monthly sales totals, top customers, projects, valve demand, GST register, HSN/SAC summary, and team work.</li>
+                <li><strong>Purchase analytics:</strong> Monthly buying totals, suppliers, purchase types, materials bought, GST register, HSN/SAC summary, and team work.</li>
+                <li><strong>Linked orders:</strong> Profit comparison on sales orders linked to POs, orders waiting for PO, and parties who both buy and sell.</li>
+                <li><strong>Delivery &amp; receiving:</strong> Items pending to send or receive, on-time delivery %, and the full DC / GRN register.</li>
+            </ul>
         </div>
+
         <div>
-            <h3 class="report-subheading">Sending &amp; receiving register</h3>
-            <p class="mt-1">Every challan (DC number) and goods receipt (GRN number) in date order. Value is proportional: item total × (quantity in this challan ÷ ordered quantity).</p>
+            <h3 class="report-subheading">Good to know</h3>
+            <ul class="report-bullet-list">
+                <li>Only <strong>approved</strong> orders count as pending to send or receive. Draft and cancelled orders are excluded.</li>
+                <li><strong>On time %</strong> checks fully sent/received items only — final DC or GRN date vs promised/expected date.</li>
+                <li>Click <strong>Export CSV</strong> above any table to download a file that opens directly in Excel.</li>
+            </ul>
         </div>
-        <div>
-            <h3 class="report-subheading">Other tabs</h3>
-            <p class="mt-1">Overview, Sales, Procurement and Cross-Order tabs use order status and order dates as before. Phase B quantities do not change those money totals; they only add physical movement tracking and auto-updates sales order status to “Partly sent” / “Sent” when challans are recorded (Delivered status stays manual).</p>
-        </div>
-        <p class="text-xs text-muted">Tip: hover the small ? icon next to any number or column heading on a report page for a one-line explanation.</p>
     </div>
     <div class="app-dialog-footer">
         <button type="button" data-close-modal="report-help-modal" class="btn btn-primary btn-primary--solid">Close</button>

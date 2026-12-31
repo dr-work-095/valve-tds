@@ -194,7 +194,7 @@
             .repeatable-remove-button:hover { border-color: #f87171; background: #fecaca; }
             .repeatable-remove-button:disabled { cursor: not-allowed; opacity: .55; }
             .repeatable-remove-button:focus-visible { outline: 2px solid #991b1b; outline-offset: 2px; }
-            .editor-mode-button { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; color: #475569; font-size: 14px; font-weight: 600; }
+            .editor-mode-button { border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; padding: 8px 12px; color: #475569; font-size: 14px; font-weight: 600; cursor: pointer; }
             .editor-mode-button[aria-pressed="true"] { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
             .editor-mode-button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
             #datasheet-editor[data-mode="edit"] .datasheet-scroll { overflow-x: visible; }
@@ -213,13 +213,21 @@
             #datasheet-editor[data-mode="edit"] .datasheet-page { min-width: 0; max-width: 100%; }
             #datasheet-editor[data-mode="edit"] .datasheet-table.editor-section {
                 display: block;
-                overflow: hidden;
+                overflow: visible;
                 border: 1px solid #dbe3ee;
                 border-radius: 12px;
                 border-spacing: 0;
                 background: #fff;
                 color: #1e293b;
                 margin-bottom: 16px;
+            }
+            #datasheet-editor[data-mode="edit"] .datasheet-table.editor-section tr.datasheet-title th {
+                border-top-left-radius: 11px;
+                border-top-right-radius: 11px;
+            }
+            #datasheet-editor .ts-wrapper.dropdown-active {
+                position: relative;
+                z-index: 40;
             }
             #datasheet-editor[data-mode="edit"] .datasheet-table.editor-section tbody { display: block; }
             #datasheet-editor[data-mode="edit"] .datasheet-table.editor-section colgroup { display: none; }
@@ -298,8 +306,23 @@
                 grid-template-columns: repeat(6, minmax(90px, 1fr));
             }
             #datasheet-editor[data-mode="edit"] .datasheet-table.editor-section.revision-section {
+                border: 1px solid #dbe3ee;
+                border-radius: 12px;
+                overflow: hidden;
+                background: #fff;
+            }
+            #datasheet-editor[data-mode="edit"] .datasheet-table.editor-section.revision-section tr.datasheet-subhead th {
+                padding: 10px 12px;
                 border: 0;
-                border-radius: 0;
+                background: #f8fafc;
+                color: #475569;
+                font-size: 12px;
+                font-weight: 600;
+                text-align: left;
+            }
+            #datasheet-editor[data-mode="edit"] .datasheet-table.editor-section.revision-section tr.datasheet-subhead th:first-child,
+            #datasheet-editor[data-mode="edit"] .datasheet-table.editor-section.revision-section tr.datasheet-subhead th:nth-child(2) {
+                text-align: center;
             }
             #datasheet-editor[data-mode="edit"] .datasheet-table.editor-section .sheet-input {
                 width: 100%;
@@ -326,7 +349,7 @@
             #datasheet-editor[data-mode="edit"] .document-header-table .document-brand-cell { display: none; }
             #datasheet-editor[data-mode="edit"] .document-header-table .document-details-cell {
                 display: block;
-                width: 100%;
+                width: 100% !important;
                 border: 0;
                 padding: 0;
             }
@@ -334,9 +357,16 @@
                 width: 100%;
             }
             #datasheet-editor[data-mode="edit"] .document-details-section { margin-bottom: 16px; }
-            .datasheet-page-container { max-width: 1200px; padding: 0.75rem; }
-            @media (min-width: 640px) { .datasheet-page-container { padding: 1.25rem; } }
+            .datasheet-editor-shell { width: 100%; max-width: 1200px; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; }
+            @media (min-width: 640px) { .datasheet-editor-shell { padding: 1.5rem 1.5rem 3rem; } }
+            .editor-header-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 1rem; }
+            .editor-mode-group { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--bg-surface); }
+            .editor-mode-group .editor-mode-button { border-color: transparent; background: transparent; padding: 0.375rem 0.875rem; font-size: 0.8125rem; border-radius: var(--radius-sm); }
+            .editor-mode-group .editor-mode-button[aria-pressed="true"] { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary-text); }
+            .editor-client-card { margin: 0 0 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--bg-surface); padding: 0.875rem 1rem; box-shadow: var(--shadow-sm); }
+            .datasheet-page-container { max-width: 100%; padding: 0; }
             .ds-editor-stack { display: grid; gap: 1.25rem; }
+            #datasheet-editor [hidden] { display: none !important; }
             .ds-editor-checkbox-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem 0.75rem; }
             @media (min-width: 640px) { .ds-editor-checkbox-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
             .ds-editor-checkbox-label { display: inline-flex; align-items: center; gap: 0.25rem; }
@@ -358,7 +388,7 @@
         </style>
     @endpush
 
-    <div class="page-container--compact">
+    <div class="datasheet-editor-shell">
         <div>
             @if ($errors->any())
                 <div class="alert alert-error mb-4" role="alert">
@@ -384,12 +414,12 @@
                 <input type="hidden" name="valve_model_id" value="{{ $selection['valve_model_id'] }}">
                 <input type="hidden" name="dimension_id" value="{{ $selection['dimension_id'] }}">
 
-                <div class="report-head-row">
+                <div class="editor-header-bar">
                     <div>
                         <p class="page-eyebrow">Step 2 of 2</p>
                         <h1 class="report-heading" style="margin: 0; font-size: 1.125rem;">Review and edit datasheet</h1>
                     </div>
-                    <div class="inline-row" role="group" aria-label="Editor mode">
+                    <div class="editor-mode-group" role="group" aria-label="Editor mode">
                         <button id="editor-mode-edit" type="button" class="editor-mode-button" aria-pressed="true">Edit</button>
                         <button id="editor-mode-preview" type="button" class="editor-mode-button" aria-pressed="false" data-preview-url="{{ route('tenant.datasheets.preview', $draft) }}">Preview</button>
                     </div>
@@ -410,7 +440,7 @@
                             $clientState = $editorClient['state_code'];
                         }
                     @endphp
-                    <section class="form-card mb-4" style="margin-top: 0; background: var(--bg-muted);" aria-label="Selected client details">
+                    <section class="editor-client-card" aria-label="Selected client details">
                         <h2 class="kpi-label mb-2">Selected client</h2>
                         <dl class="meta-grid meta-grid--3">
                             <div>
@@ -446,7 +476,7 @@
                                             <div class="ds-editor-brand-title">INDUSTRIAL VALVE ENGINEERING<br>DATASHEET</div>
                                             <div class="ds-editor-brand-sub">{{ $company['company_name'] ?? 'Standard Specification Form (Isolation, Automated On/Off & Control Valves)' }}</div>
                                         </td>
-                                        <td class="document-details-cell" style="width: 45%;">
+                                        <td class="document-details-cell">
                                             <table class="datasheet-table editor-section document-details-section">
                                                 <colgroup><col style="width:20%"><col style="width:30%"><col style="width:20%"><col style="width:30%"></colgroup>
                                                 <tr class="datasheet-title"><th colspan="4">DOCUMENT DETAILS</th></tr>
@@ -1203,8 +1233,10 @@
 
                 editorForm.dataset.mode = mode;
                 datasheetEditorBody.hidden = !isEditMode;
+                datasheetEditorBody.classList.toggle('hidden', !isEditMode);
                 datasheetEditorBody.inert = !isEditMode;
                 datasheetPreviewSection.hidden = isEditMode;
+                datasheetPreviewSection.classList.toggle('hidden', isEditMode);
                 editModeButton.setAttribute('aria-pressed', String(isEditMode));
                 previewModeButton.setAttribute('aria-pressed', String(!isEditMode));
                 editorModeStatus.textContent = isEditMode

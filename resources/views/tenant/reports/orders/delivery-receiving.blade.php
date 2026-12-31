@@ -12,19 +12,19 @@
                 <button id="dr-pending-send-tab" type="button" role="tab" aria-selected="true" aria-controls="dr-pending-send-panel" data-dr-tab="pending-send" title="Items still to send to customers" class="tab-btn is-active"><span>Items still to send</span></button>
                 <button id="dr-pending-receive-tab" type="button" role="tab" aria-selected="false" aria-controls="dr-pending-receive-panel" data-dr-tab="pending-receive" tabindex="-1" title="Items still to receive from suppliers" class="tab-btn"><span>Items still to receive</span></button>
                 <button id="dr-on-time-tab" type="button" role="tab" aria-selected="false" aria-controls="dr-on-time-panel" data-dr-tab="on-time" tabindex="-1" title="On-time delivery performance" class="tab-btn"><span>Delivered on time %</span></button>
-                <button id="dr-register-tab" type="button" role="tab" aria-selected="false" aria-controls="dr-register-panel" data-dr-tab="register" tabindex="-1" title="Challan and goods receipt register" class="tab-btn"><span>Sending &amp; receiving register</span></button>
+                <button id="dr-register-tab" type="button" role="tab" aria-selected="false" aria-controls="dr-register-panel" data-dr-tab="register" tabindex="-1" title="DC and GRN register" class="tab-btn"><span>DC &amp; GRN register</span></button>
             </nav>
         </div>
-        <p class="alert alert-warning mt-3">Note: Deliveries and receipts made before this feature was switched on are not recorded here. Enter a challan / goods receipt only for actual new movement, so pending quantities stay correct.</p>
+        <p class="alert alert-warning mt-3">Note: Old deliveries and receipts before this feature are not included. Only add new DC / GRN entries so pending qty stays accurate.</p>
         <section id="dr-pending-send-panel" role="tabpanel" aria-labelledby="dr-pending-send-tab" data-dr-panel="pending-send" tabindex="0" class="report-section">
             <div class="report-head-row">
                 <h2 class="report-heading">Items still to send to customers</h2>
                 <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'pending-deliveries'])) }}" class="{{ $exportBtn }}">Export CSV</a>
             </div>
             <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Items still to send">
-                <div><p class="kpi-label">Value still to send<x-metric-help text="Total value of quantity not yet sent, for approved sales orders. Item total × (still to send ÷ ordered quantity)." /></p><p class="kpi-value">{{ $money($pendingDeliveries['total_pending_value']) }}</p><p class="kpi-sub">{{ $pendingDeliveries['lines']->count() }} items waiting</p></div>
-                <div><p class="kpi-label">Not sent at all<x-metric-help text="Items never sent, even partly. Sent quantity is zero for these items." /></p><p class="kpi-value">{{ number_format($pendingDeliveries['unshipped_count']) }}</p><p class="kpi-sub">Items with nothing sent yet</p></div>
-                <div><p class="kpi-label">Partly sent<x-metric-help text="Items sent partly. Some quantity is sent, balance is still to send." /></p><p class="kpi-value">{{ number_format($pendingDeliveries['partial_count']) }}</p><p class="kpi-sub">Items partly sent</p></div>
+                <div><p class="kpi-label">Pending value<x-metric-help text="Value of qty not yet sent for approved sales orders." /></p><p class="kpi-value">{{ $money($pendingDeliveries['total_pending_value']) }}</p><p class="kpi-sub">{{ $pendingDeliveries['lines']->count() }} items pending</p></div>
+                <div><p class="kpi-label">Not sent yet<x-metric-help text="Items with zero qty sent so far." /></p><p class="kpi-value">{{ number_format($pendingDeliveries['unshipped_count']) }}</p><p class="kpi-sub">Nothing sent yet</p></div>
+                <div><p class="kpi-label">Partly sent<x-metric-help text="Items where some qty is sent and balance is pending." /></p><p class="kpi-value">{{ number_format($pendingDeliveries['partial_count']) }}</p><p class="kpi-sub">Balance pending</p></div>
             </dl>
             <div class="report-meta-strip">@foreach ($pendingDeliveries['aging_buckets'] as $label => $count)<span>{{ $label }}: <strong>{{ $count }}</strong></span>@endforeach</div>
             <div class="report-table-wrap"><table class="data-table data-table--fixed data-table--report">
@@ -58,9 +58,9 @@
                 <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'pending-receipts'])) }}" class="{{ $exportBtn }}">Export CSV</a>
             </div>
             <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Items still to receive">
-                <div><p class="kpi-label">Value still to receive<x-metric-help text="Total value of good quantity not yet received, for approved purchase orders. Item total × (still to receive ÷ ordered quantity)." /></p><p class="kpi-value">{{ $money($pendingReceipts['total_pending_value']) }}</p><p class="kpi-sub">{{ $pendingReceipts['lines']->count() }} items waiting</p></div>
-                <div><p class="kpi-label">Partly received orders<x-metric-help text="Purchase orders where at least one item is partly received. Follow up with these suppliers first." /></p><p class="kpi-value">{{ number_format($pendingReceipts['partial_po_count']) }}</p><p class="kpi-sub">Orders partly received</p></div>
-                <div><p class="kpi-label">Rejected %<x-metric-help text="Rejected quantity ÷ (accepted + rejected quantity), for pending items. Rejected quantity still counts as still to receive — supplier must send good material." /></p><p class="kpi-value">{{ $pendingReceipts['rejected_rate'] }}%</p><p class="kpi-sub">Rejected share of all checked quantity</p></div>
+                <div><p class="kpi-label">Pending value<x-metric-help text="Value of good qty not yet received for approved POs." /></p><p class="kpi-value">{{ $money($pendingReceipts['total_pending_value']) }}</p><p class="kpi-sub">{{ $pendingReceipts['lines']->count() }} items pending</p></div>
+                <div><p class="kpi-label">Partly received POs<x-metric-help text="Purchase orders with at least one partly received item." /></p><p class="kpi-value">{{ number_format($pendingReceipts['partial_po_count']) }}</p><p class="kpi-sub">Follow up with suppliers</p></div>
+                <div><p class="kpi-label">Rejected %<x-metric-help text="Rejected qty out of total checked qty. Does not reduce pending." /></p><p class="kpi-value">{{ $pendingReceipts['rejected_rate'] }}%</p><p class="kpi-sub">Out of total checked qty</p></div>
             </dl>
             <div class="report-meta-strip">@foreach ($pendingReceipts['aging_buckets'] as $label => $count)<span>{{ $label }}: <strong>{{ $count }}</strong></span>@endforeach</div>
             <div class="report-table-wrap"><table class="data-table data-table--fixed data-table--report">
@@ -95,9 +95,9 @@
                 <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'on-time-delivery'])) }}" class="{{ $exportBtn }}">Export CSV</a>
             </div>
             <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Delivered on time">
-                <div><p class="kpi-label">Sent on time %<x-metric-help text="Fully sent items whose final challan date is on or before the promised date, as a percentage of all fully sent items with a promised date." /></p><p class="kpi-value">{{ $onTime['customer_otd_pct'] !== null ? $onTime['customer_otd_pct'].'%' : '—' }}</p><p class="kpi-sub">{{ $onTime['customer_completed_count'] }} items fully sent</p></div>
-                <div><p class="kpi-label">Received on time %<x-metric-help text="Fully received items whose final goods receipt date is on or before the expected date, as a percentage of all fully received items." /></p><p class="kpi-value">{{ $onTime['supplier_otd_pct'] !== null ? $onTime['supplier_otd_pct'].'%' : '—' }}</p><p class="kpi-sub">{{ $onTime['supplier_completed_count'] }} items fully received</p></div>
-                <div><p class="kpi-label">Average late days (sent)<x-metric-help text="Average days late for fully sent items that were late. Zero means no late item." /></p><p class="kpi-value">{{ $onTime['avg_sales_slip_days'] }}</p><p class="kpi-sub">For late items only</p></div>
+                <div><p class="kpi-label">Sent on time %<x-metric-help text="Completed items sent on or before promised date." /></p><p class="kpi-value">{{ $onTime['customer_otd_pct'] !== null ? $onTime['customer_otd_pct'].'%' : '—' }}</p><p class="kpi-sub">{{ $onTime['customer_completed_count'] }} items sent</p></div>
+                <div><p class="kpi-label">Received on time %<x-metric-help text="Completed items received on or before expected date." /></p><p class="kpi-value">{{ $onTime['supplier_otd_pct'] !== null ? $onTime['supplier_otd_pct'].'%' : '—' }}</p><p class="kpi-sub">{{ $onTime['supplier_completed_count'] }} items received</p></div>
+                <div><p class="kpi-label">Avg days late (sent)<x-metric-help text="Average delay for late items only. 0 means none late." /></p><p class="kpi-value">{{ $onTime['avg_sales_slip_days'] }}</p><p class="kpi-sub">Late items only</p></div>
             </dl>
             <p class="report-note-muted">Average time to send fully: <strong>{{ $onTime['avg_sales_lead_days'] ?? '—' }}</strong> days · Average time to receive fully: <strong>{{ $onTime['avg_purchase_lead_days'] ?? '—' }}</strong> days · Average late days (received): <strong>{{ $onTime['avg_purchase_slip_days'] }}</strong></p>
             <div class="report-split-2 mt-4">
@@ -111,17 +111,17 @@
         </section>
         <section id="dr-register-panel" role="tabpanel" aria-labelledby="dr-register-tab" data-dr-panel="register" tabindex="0" class="report-section hidden" hidden>
             <div class="report-head-row">
-                <h2 class="report-heading">Sending &amp; receiving register</h2>
+                <h2 class="report-heading">DC &amp; GRN register</h2>
                 <a href="{{ route('tenant.reports.orders.export.csv', array_merge($activeQuery, ['section' => 'delivery-receipt-register'])) }}" class="{{ $exportBtn }}">Export CSV</a>
             </div>
             <dl class="report-kpi-grid report-kpi-grid--3" aria-label="Register summary">
-                <div><p class="kpi-label">Challans sent<x-metric-help text="Number of delivery challans (DC) recorded." /></p><p class="kpi-value">{{ number_format($register['sent_count']) }}</p><p class="kpi-sub">Value {{ $money($register['sent_value']) }}</p></div>
-                <div><p class="kpi-label">Goods receipts<x-metric-help text="Number of goods receipts (GRN) recorded from suppliers." /></p><p class="kpi-value">{{ number_format($register['received_count']) }}</p><p class="kpi-sub">Value {{ $money($register['received_value']) }}</p></div>
-                <div><p class="kpi-label">Total movements<x-metric-help text="Challans sent plus goods receipts, in the current filter." /></p><p class="kpi-value">{{ number_format($register['sent_count'] + $register['received_count']) }}</p><p class="kpi-sub">Sent + received</p></div>
+                <div><p class="kpi-label">Challans (DC)<x-metric-help text="Total delivery challans added." /></p><p class="kpi-value">{{ number_format($register['sent_count']) }}</p><p class="kpi-sub">Value {{ $money($register['sent_value']) }}</p></div>
+                <div><p class="kpi-label">Receipts (GRN)<x-metric-help text="Total goods receipts added from suppliers." /></p><p class="kpi-value">{{ number_format($register['received_count']) }}</p><p class="kpi-sub">Value {{ $money($register['received_value']) }}</p></div>
+                <div><p class="kpi-label">Total entries<x-metric-help text="Total DC and GRN entries in this filter." /></p><p class="kpi-value">{{ number_format($register['sent_count'] + $register['received_count']) }}</p><p class="kpi-sub">DC + GRN</p></div>
             </dl>
             <div class="report-table-wrap"><table class="data-table data-table--fixed data-table--report">
                 <thead><tr>
-                    <th>Type</th><th>Date</th><th>Challan / goods receipt no.</th><th>Order no.</th><th>Party</th><th>Party challan no.</th>
+                    <th>Type</th><th>Date</th><th>DC / GRN no.</th><th>Order no.</th><th>Party</th><th>Party challan no.</th>
                     <th class="text-right">Quantity<x-metric-help text="For sent: quantity sent in this challan. For received: good (accepted) quantity in this receipt." /></th>
                     <th class="text-right">Rejected quantity</th><th class="text-right">Value<x-metric-help text="Item total × (quantity in this challan/receipt ÷ ordered quantity)." /></th>
                 </tr></thead>

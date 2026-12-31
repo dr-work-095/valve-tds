@@ -15,20 +15,27 @@
         'delivery-receiving' => route('tenant.reports.orders.delivery-receiving'),
         default => route('tenant.reports.orders.index'),
     };
+    $headerMeta = match ($activeTab) {
+        'sales' => ['title' => 'Sales analytics', 'subtitle' => 'Monthly sales, customers, projects, valves, GST, and team work.'],
+        'procurement' => ['title' => 'Purchase analytics', 'subtitle' => 'Monthly purchases, suppliers, materials, GST, and team work.'],
+        'cross-order' => ['title' => 'Linked orders', 'subtitle' => 'Profit on linked SO/POs, orders waiting for PO, and dual parties.'],
+        'delivery-receiving' => ['title' => 'Delivery & receiving', 'subtitle' => 'Pending items to send or receive, on-time %, and DC / GRN register.'],
+        default => ['title' => 'Order reports', 'subtitle' => 'Work progress, delivery dates, expected purchases, and pending drafts.'],
+    };
 @endphp
 
 <header class="page-header">
     <div>
-        <h1 class="page-title">Order reports &amp; metrics</h1>
-        <p class="page-subtitle">Sales work progress, delivery dates, purchase spending, and sales–purchase links.</p>
+        <h1 class="page-title">{{ $headerMeta['title'] }}</h1>
+        <p class="page-subtitle">{{ $headerMeta['subtitle'] }}</p>
     </div>
     <div class="page-header-actions">
         @php $advancedFilterCount = count(array_intersect_key($activeQuery, array_flip(['date_from', 'date_to', 'date_basis', 'so_status', 'po_status', 'customer_id', 'fulfilment_type', 'supply_type', 'valve_model_id', 'material_id', 'project_reference', 'created_by_user_id']))); @endphp
-        <button type="button" data-open-modal="report-help-modal" title="How reports are calculated" aria-label="How reports are calculated" class="btn-round-icon">
+        <button type="button" data-open-modal="report-help-modal" title="How reports work" aria-label="How reports work" class="btn-round-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
         </button>
         <button type="button" data-open-modal="advanced-filters-modal" class="btn btn-soft-blue btn-sm">
-            <span>Advanced filters</span>
+            <span>Filters</span>
             @if ($advancedFilterCount > 0)
                 <span class="badge-count">{{ $advancedFilterCount }} active</span>
             @endif
